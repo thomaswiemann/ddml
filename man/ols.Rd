@@ -34,11 +34,11 @@ ols_fit <- ols(rnorm(100), cbind(rnorm(100), rnorm(100)), const = TRUE)
 ols_fit$coef
 }
 \seealso{
-Other ml_wrapper: 
-\code{\link{mdl_bigGlm}()},
-\code{\link{mdl_glm}()},
-\code{\link{mdl_glmnet}()},
-\code{\link{mdl_ranger}()},
-\code{\link{mdl_xgboost}()}
+Other ml_wrapper:
+\code{\link[=mdl_bigGlm]{mdl_bigGlm()}},
+\code{\link[=mdl_glm]{mdl_glm()}},
+\code{\link[=mdl_glmnet]{mdl_glmnet()}},
+\code{\link[=mdl_ranger]{mdl_ranger()}},
+\code{\link[=mdl_xgboost]{mdl_xgboost()}}
 }
 \concept{ml_wrapper}

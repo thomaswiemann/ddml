@@ -9,6 +9,7 @@ exclude:
   - .cursor
   - .discussion
   - .discussions
+  - discussions
 
 home:
   title: Double/Debiased Machine Learning in R
@@ -73,6 +74,7 @@ reference:
   - crosspred
   - shortstacking
   - ensemble
+  - stack_loss
   - diagnostics
 
 - title: Dataset
@@ -102,6 +104,9 @@ reference:
   - matches("as.list")
   - matches("length")
   - ensemble_weights
+  - stack_predictions
+  - get_sample_splits
+  - get_pair_splits
   - reexports
 
 articles:

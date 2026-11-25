@@ -29,11 +29,11 @@ class(glm_fit)
 \seealso{
 \code{\link[stats:glm]{stats::glm()}}
 
-Other ml_wrapper: 
-\code{\link{mdl_bigGlm}()},
-\code{\link{mdl_glmnet}()},
-\code{\link{mdl_ranger}()},
-\code{\link{mdl_xgboost}()},
-\code{\link{ols}()}
+Other ml_wrapper:
+\code{\link[=mdl_bigGlm]{mdl_bigGlm()}},
+\code{\link[=mdl_glmnet]{mdl_glmnet()}},
+\code{\link[=mdl_ranger]{mdl_ranger()}},
+\code{\link[=mdl_xgboost]{mdl_xgboost()}},
+\code{\link[=ols]{ols()}}
 }
 \concept{ml_wrapper}

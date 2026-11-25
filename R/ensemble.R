@@ -17,6 +17,8 @@
 #' @param cv_results Optional pre-computed cross-validation results.
 #' @param custom_weights Optional custom weights matrix.
 #' @param silent A boolean indicating whether to suppress progress messages.
+#' @param loss A \code{\link{stack_loss}} object specifying the stacking loss.
+#'     Default is \code{\link{stack_loss_mse}()}.
 #'
 #' @return An object of class \code{ensemble} containing:
 #'     \describe{
@@ -56,7 +58,8 @@ ensemble <- function(y, X,
                      cv_subsamples = NULL,
                      cv_results = NULL,
                      custom_weights = NULL,
-                     silent = FALSE) {
+                     silent = FALSE,
+                     loss = stack_loss_mse()) {
   # Normalize learner specs
   learners <- normalize_learners(learners)
 
@@ -69,7 +72,7 @@ ensemble <- function(y, X,
   nlearners <- length(learners)
 
   # Constant-y: return trivial average weights of correct shape
-  if (length(unique(y)) == 1) {
+  if (is.null(dim(y)) && length(unique(y)) == 1) {
     warning(paste("Outcome variable y is constant. Ensemble will",
                   "return mean(y) for all predictions."),
             call. = FALSE)
@@ -94,7 +97,8 @@ ensemble <- function(y, X,
                                 cv_subsamples = cv_subsamples,
                                 cv_results = cv_results,
                                 custom_weights = custom_weights,
-                                silent = silent)
+                                silent = silent,
+                                loss = loss)
   weights <- ens_w_res$weights
   cv_results <- ens_w_res$cv_results
   # Warn if all learner weights are zero across ensemble columns
@@ -182,6 +186,8 @@ predict.ensemble <- function(object, newdata, ...,
 #' @param cv_results Optional pre-computed cross-validation results.
 #' @param custom_weights Optional custom weights matrix.
 #' @param silent A boolean indicating whether to suppress progress messages.
+#' @param loss A \code{\link{stack_loss}} object specifying the stacking loss.
+#'     Default is \code{\link{stack_loss_mse}()}.
 #'
 #' @return A list containing:
 #'     \describe{
@@ -206,19 +212,26 @@ predict.ensemble <- function(object, newdata, ...,
 #'                       silent = TRUE)
 #' ew$weights
 #' }
-ensemble_weights <- function(y, X,
+ensemble_weights <- function(y, X = NULL,
                              type = "average",
                              learners = NULL,
                              cv_folds = 5,
                              cv_subsamples = NULL,
                              cv_results = NULL,
                              custom_weights = NULL,
-                             silent = FALSE) {
+                             silent = FALSE,
+                             loss = stack_loss_mse()) {
   # Data parameters
-  nlearners <- if (!is.null(cv_results)) {
-    ncol(cv_results$cv_resid)
+  oof_info <- NULL
+  if (!is.null(cv_results)) {
+    if (!is.null(cv_results$cv_fitted)) {
+      oof_info <- as_oof_array(cv_results$cv_fitted)
+      nlearners <- dim(oof_info$arr)[3]
+    } else {
+      nlearners <- ncol(cv_results$cv_resid)
+    }#IFELSE
   } else {
-    length(learners)
+    nlearners <- length(learners)
   }#IFELSE
   ncustom <- n_custom(custom_weights)
   ntype <- length(type)
@@ -241,15 +254,40 @@ ensemble_weights <- function(y, X,
                            learners = learners,
                            cv_folds = cv_folds,
                            cv_subsamples = cv_subsamples,
-                           silent = silent)
+                           silent = silent,
+                           loss = loss)
+    oof_info <- as_oof_array(cv_results$cv_fitted)
   }#IF
+
+  use_mse_closed <- identical(loss$name, "mse") &&
+    (is.null(oof_info) || dim(oof_info$arr)[2] == 1L) &&
+    (is.null(dim(y)) || ncol(as.matrix(y)) == 1L)
 
   # Compute weights for each ensemble type via dispatch
   weights <- matrix(0, nlearners, ntype + ncustom)
-  for (k in seq_len(ntype)) {
-    weights[, k] <- compute_w(type[k], nlearners,
-                              cv_results, y)
-  }#FOR
+  if (use_mse_closed) {
+    if (any(cv_stacking %in% type) && is.null(cv_results$cv_resid)) {
+      cv_results$cv_resid <- as.numeric(y) - oof_info$arr[, 1, ]
+    }#IF
+    for (k in seq_len(ntype)) {
+      weights[, k] <- compute_w(type[k], nlearners,
+                                cv_results, y)
+    }#FOR
+  } else {
+    if (any(cv_stacking %in% type)) {
+      if (is.null(oof_info)) {
+        oof_info <- as_oof_array(as.numeric(y) - cv_results$cv_resid)
+      }#IF
+      oof_loss_means <- eval_loss_r2(y, oof_info$arr, loss)$mspe
+    } else {
+      oof_info <- list(arr = array(0, dim = c(NROW(y), 1L, nlearners)))
+      oof_loss_means <- NULL
+    }#IFELSE
+    for (k in seq_len(ntype)) {
+      weights[, k] <- compute_w_loss(type[k], y, oof_info$arr,
+                                     oof_loss_means, loss)
+    }#FOR
+  }#IFELSE
 
   # Append custom weights
   if (ncustom > 0) {

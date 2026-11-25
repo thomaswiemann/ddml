@@ -270,14 +270,14 @@ for treatment and structural parameters." The Econometrics
 Journal, 21(1), C1-C68.
 }
 \seealso{
-Other ddml estimators: 
-\code{\link{ddml_apo}()},
-\code{\link{ddml_ate}()},
-\code{\link{ddml_attgt}()},
-\code{\link{ddml_fpliv}()},
-\code{\link{ddml_late}()},
-\code{\link{ddml_pliv}()},
-\code{\link{ddml_plm}()},
-\code{\link{ddml_policy}()}
+Other ddml estimators:
+\code{\link[=ddml_apo]{ddml_apo()}},
+\code{\link[=ddml_ate]{ddml_ate()}},
+\code{\link[=ddml_attgt]{ddml_attgt()}},
+\code{\link[=ddml_fpliv]{ddml_fpliv()}},
+\code{\link[=ddml_late]{ddml_late()}},
+\code{\link[=ddml_pliv]{ddml_pliv()}},
+\code{\link[=ddml_plm]{ddml_plm()}},
+\code{\link[=ddml_policy]{ddml_policy()}}
 }
 \concept{ddml estimators}

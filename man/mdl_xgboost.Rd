@@ -43,11 +43,11 @@ Discovery and Data Mining, 785-794.
 \seealso{
 \code{\link[xgboost:xgboost]{xgboost::xgboost()}}
 
-Other ml_wrapper: 
-\code{\link{mdl_bigGlm}()},
-\code{\link{mdl_glm}()},
-\code{\link{mdl_glmnet}()},
-\code{\link{mdl_ranger}()},
-\code{\link{ols}()}
+Other ml_wrapper:
+\code{\link[=mdl_bigGlm]{mdl_bigGlm()}},
+\code{\link[=mdl_glm]{mdl_glm()}},
+\code{\link[=mdl_glmnet]{mdl_glmnet()}},
+\code{\link[=mdl_ranger]{mdl_ranger()}},
+\code{\link[=ols]{ols()}}
 }
 \concept{ml_wrapper}

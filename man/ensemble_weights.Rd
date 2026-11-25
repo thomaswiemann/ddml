@@ -6,14 +6,15 @@
 \usage{
 ensemble_weights(
   y,
-  X,
+  X = NULL,
   type = "average",
   learners = NULL,
   cv_folds = 5,
   cv_subsamples = NULL,
   cv_results = NULL,
   custom_weights = NULL,
-  silent = FALSE
+  silent = FALSE,
+  loss = stack_loss_mse()
 )
 }
 \arguments{
@@ -40,6 +41,9 @@ See \code{\link{ddml-intro}} for the full specification.}
 \item{custom_weights}{Optional custom weights matrix.}
 
 \item{silent}{A boolean indicating whether to suppress progress messages.}
+
+\item{loss}{A \code{\link{stack_loss}} object specifying the stacking loss.
+Default is \code{\link{stack_loss_mse}()}.}
 }
 \value{
 A list containing:
@@ -70,12 +74,13 @@ ew$weights
 }
 }
 \seealso{
-Other utilities: 
-\code{\link{crosspred}()},
-\code{\link{crossval}()},
-\code{\link{ddml}()},
-\code{\link{diagnostics}()},
-\code{\link{ensemble}()},
-\code{\link{shortstacking}()}
+Other utilities:
+\code{\link[=crosspred]{crosspred()}},
+\code{\link[=crossval]{crossval()}},
+\code{\link[=ddml]{ddml()}},
+\code{\link[=diagnostics]{diagnostics()}},
+\code{\link[=ensemble]{ensemble()}},
+\code{\link[=shortstacking]{shortstacking()}},
+\code{\link[=stack_loss]{stack_loss()}}
 }
 \concept{utilities}

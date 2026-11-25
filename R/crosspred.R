@@ -53,6 +53,8 @@
 #' @param auxiliary_X An optional list of matrices of length
 #'     \code{sample_folds}, each containing additional observations to calculate
 #'     predictions for.
+#' @param loss A \code{\link{stack_loss}} object specifying the stacking loss.
+#'     Default is \code{\link{stack_loss_mse}()}.
 #'
 #' @return \code{crosspred} returns a list containing the following components:
 #'     \describe{
@@ -122,7 +124,8 @@ crosspred <- function(y, X,
                       cv_subsamples_list = NULL,
                       silent = FALSE,
                       auxiliary_X = NULL,
-                      parallel = NULL) {
+                      parallel = NULL,
+                      loss = stack_loss_mse()) {
   # Backward compatibility for renamed parameter
   if (!is.null(cv_subsamples_list)) {
     if (!is.null(cv_subsamples))
@@ -164,72 +167,60 @@ crosspred <- function(y, X,
       cv_folds = cv_folds,
       custom_ensemble_weights = custom_ensemble_weights,
       nensb = nensb, nlearners = nlearners,
-      auxiliary_X = auxiliary_X)
+      auxiliary_X = auxiliary_X,
+      loss = loss)
   }#FOLD_FUN
 
   fold_results <- with_parallel(sample_folds, fold_fun,
                                 parallel, silent)
 
-  # Assemble results from fold_results list
-  cf_fitted <- matrix(0, nobs, nensb)
+  # Assemble fold predictions and weights
   cf_fitted_bylearner <- matrix(0, nobs, nlearners)
-  auxiliary_fitted <- rep(list(NULL), sample_folds)
   auxiliary_fitted_bylearner <- rep(list(NULL), sample_folds)
   weights <- array(0, dim = c(nlearners, nensb, sample_folds))
-
   cv_resid_byfold <- rep(list(NULL), sample_folds)
+  cv_fitted_byfold <- rep(list(NULL), sample_folds)
+
   for (res in fold_results) {
     k <- res$k
-    cf_fitted[res$test_indices, ] <- res$cf_fitted_rows
     if (!is.null(res$weights_k)) weights[, , k] <- res$weights_k
-    cv_resid_byfold[[k]] <- res$cv_resid_byfold_k
-    auxiliary_fitted[[k]] <- res$auxiliary_fitted_k
+    if (!is.null(res$cv_resid_byfold_k)) {
+      cv_resid_byfold[[k]] <- res$cv_resid_byfold_k
+    }#IF
+    if (!is.null(res$cv_fitted_byfold_k)) {
+      cv_fitted_byfold[[k]] <- res$cv_fitted_byfold_k
+    }#IF
     cf_fitted_bylearner[res$test_indices, ] <-
       res$cf_fitted_bylearner_rows
-    auxiliary_fitted_bylearner[[k]] <- res$auxiliary_fitted_bylearner_k
+    if (!is.null(res$auxiliary_fitted_bylearner_k)) {
+      auxiliary_fitted_bylearner[[k]] <- res$auxiliary_fitted_bylearner_k
+    }#IF
   }#FOR
 
-  # Assign dimnames to weights and cf_fitted
   wnames <- fold_results[[1]]$weight_colnames
   dimnames(weights) <- list(
     NULL, wnames,
     paste("sample fold ", seq_len(sample_folds)))
-  colnames(cf_fitted) <- wnames
 
-  # Compute per-learner OOS residuals
-  cf_resid_bylearner <- drop(y) - cf_fitted_bylearner
-
-  # Per-learner OOS mspe and r-squared (always available)
-  oos_stats <- compute_mspe_r2(cf_resid_bylearner, y)
-  mspe <- oos_stats$mspe
-  r2 <- oos_stats$r2
-  
-  if (nlearners > 1) {
-    # Ensemble OOS mspe and r-squared
-    cf_resid_ens <- drop(y) - cf_fitted
-    oos_stats_ens <- compute_mspe_r2(cf_resid_ens, y)
-    
-    mspe <- c(mspe, oos_stats_ens$mspe)
-    r2 <- c(r2, oos_stats_ens$r2)
-    names(mspe) <- names(r2) <- c(paste0("learner_", seq_len(nlearners)), 
-                                  wnames)
-  }#IF
-
-  # Organize and return output
-  output <- list(cf_fitted = cf_fitted,
-                 weights = weights, mspe = mspe, r2 = r2,
-                 cv_resid_byfold = cv_resid_byfold,
-                 auxiliary_fitted = auxiliary_fitted,
-                 cf_fitted_bylearner = cf_fitted_bylearner,
-                 cf_resid_bylearner = cf_resid_bylearner,
-                 auxiliary_fitted_bylearner = auxiliary_fitted_bylearner)
-  return(output)
+  stack_predictions(
+    y = y,
+    cf_fitted_bylearner = cf_fitted_bylearner,
+    ensemble_type = ensemble_type,
+    loss = loss,
+    shortstack = FALSE,
+    subsamples = subsamples,
+    cv_fitted_byfold = cv_fitted_byfold,
+    cv_resid_byfold = cv_resid_byfold,
+    auxiliary_bylearner = auxiliary_fitted_bylearner,
+    custom_ensemble_weights = custom_ensemble_weights,
+    weights = weights)
 }#CROSSPRED
 
 crosspred_compute_fold <- function(
     k, y, X, learners, subsamples, cv_subsamples_k,
     ensemble_type, cv_folds, custom_ensemble_weights,
-    nensb, nlearners, auxiliary_X) {
+    nensb, nlearners, auxiliary_X,
+    loss = stack_loss_mse()) {
 
   test_idx <- subsamples[[k]]
   train_idx <- -test_idx
@@ -240,7 +231,8 @@ crosspred_compute_fold <- function(
                       ensemble_type, learners,
                       cv_folds, cv_subsamples_k,
                       custom_weights = custom_ensemble_weights,
-                      silent = TRUE)
+                      silent = TRUE,
+                      loss = loss)
   cf_fitted_rows <-
     as.numeric(stats::predict(mdl_fit,
                               newdata = X[test_idx,
@@ -250,7 +242,10 @@ crosspred_compute_fold <- function(
   weights_k <- mdl_fit$weights
   cv_resid_byfold_k <- if (!is.null(mdl_fit$cv_results)) {
     mdl_fit$cv_results$cv_resid
-  }
+  }#IF
+  cv_fitted_byfold_k <- if (!is.null(mdl_fit$cv_results)) {
+    mdl_fit$cv_results$cv_fitted
+  }#IF
   weight_colnames <- colnames(mdl_fit$weights)
 
   # Auxiliary predictions (optional)
@@ -276,6 +271,7 @@ crosspred_compute_fold <- function(
     cf_fitted_rows = cf_fitted_rows,
     weights_k = weights_k,
     cv_resid_byfold_k = cv_resid_byfold_k,
+    cv_fitted_byfold_k = cv_fitted_byfold_k,
     weight_colnames = weight_colnames,
     auxiliary_fitted_k = auxiliary_fitted_k,
     cf_fitted_bylearner_rows = cf_fitted_bylearner_rows,

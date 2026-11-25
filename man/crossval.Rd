@@ -12,7 +12,8 @@ crossval(
   cluster_variable = seq_along(y),
   cv_subsamples = NULL,
   silent = FALSE,
-  parallel = NULL
+  parallel = NULL,
+  loss = stack_loss_mse()
 )
 }
 \arguments{
@@ -56,19 +57,27 @@ reference global objects).}
 package names to load on workers (for custom learners
 that use packages not imported by \code{ddml}).}
 }}
+
+\item{loss}{A \code{\link{stack_loss}} object specifying the evaluation
+loss. Default is \code{\link{stack_loss_mse}()}.}
 }
 \value{
 \code{crossval} returns a list containing the following components:
 \describe{
-\item{\code{mspe}}{A vector of MSPE estimates,
+\item{\code{mspe}}{A vector of out-of-sample loss estimates,
 each corresponding to a base learner (in chronological
 order).}
 \item{\code{r2}}{A vector of cross-validated \eqn{R^2}
 values, each corresponding to a base learner (in
 chronological order).}
+\item{\code{cv_fitted}}{A matrix of out-of-sample predictions,
+each column corresponding to a base learner (in
+chronological order).}
 \item{\code{cv_resid}}{A matrix of out-of-sample residuals,
 each column corresponding to a base learner (in
 chronological order).}
+\item{\code{cv_loss}}{A matrix of per-observation out-of-sample
+losses, each column corresponding to a base learner.}
 \item{\code{cv_subsamples}}{Pass-through of
 \code{cv_subsamples}. See above.}
 }
@@ -122,12 +131,13 @@ cv_res <- crossval(y, X,
 cv_res$mspe
 }
 \seealso{
-Other utilities: 
-\code{\link{crosspred}()},
-\code{\link{ddml}()},
-\code{\link{diagnostics}()},
-\code{\link{ensemble}()},
-\code{\link{ensemble_weights}()},
-\code{\link{shortstacking}()}
+Other utilities:
+\code{\link[=crosspred]{crosspred()}},
+\code{\link[=ddml]{ddml()}},
+\code{\link[=diagnostics]{diagnostics()}},
+\code{\link[=ensemble]{ensemble()}},
+\code{\link[=ensemble_weights]{ensemble_weights()}},
+\code{\link[=shortstacking]{shortstacking()}},
+\code{\link[=stack_loss]{stack_loss()}}
 }
 \concept{utilities}

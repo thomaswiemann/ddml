@@ -183,5 +183,68 @@ test_that("cvc_pvalues returns NA for single learner", {
   pvals <- cvc_pvalues(fitted, splits, "y_X", bootnum = 50)
   expect_length(pvals, 1)
   expect_true(is.na(pvals))
-})
+})#TEST_THAT
+
+test_that("diagnostics supports cf_loss_bylearner, mixed learner counts, and ATT tidy", {
+  set.seed(808)
+  nobs <- 500
+  X <- matrix(rnorm(nobs * 3), nobs, 3)
+  D <- as.numeric(0.1 * X[, 1] + rnorm(nobs) > 0)
+  y <- 1.5 * D + 0.5 * X[, 2] + rnorm(nobs)
+  learners <- list(list(what = ols),
+                   list(what = ols, assign_X = 1:2))
+
+  # ATT mixes multi-learner y_X_D0/D_X with single-learner unconditional D
+  att_fit <- ddml_att(y, D, X,
+                      learners = learners,
+                      ensemble_type = "nnls1",
+                      sample_folds = 2,
+                      cv_folds = 2,
+                      silent = TRUE)
+  td_att <- tidy(diagnostics(att_fit, cvc = TRUE, bootnum = 50))
+  expect_s3_class(td_att, "data.frame")
+  expect_true(all(c("y_X_D0", "D_X", "D") %in% td_att$equation))
+  expect_equal(nrow(td_att[td_att$equation == "D", ]), 1)
+
+  # Custom ddml object with cf_loss_bylearner only (no 1D residuals)
+  subs <- list(1:100, 101:200)
+  loss_mat <- cbind(rexp(nobs, rate = 4), rexp(nobs, rate = 0.5))
+  w_theta <- matrix(c(0.9, 0.1), nrow = 2, ncol = 1,
+                    dimnames = list(NULL, "nnls1"))
+  w_lam <- matrix(1, nrow = 1, ncol = 1, dimnames = list(NULL, "nnls1"))
+  mock_fit <- ddml(
+    coefficients = matrix(0.5, 1, 1, dimnames = list("theta", "nnls1")),
+    scores = array(rnorm(nobs), dim = c(nobs, 1, 1)),
+    J = array(-1, dim = c(1, 1, 1)),
+    inf_func = array(rnorm(nobs), dim = c(nobs, 1, 1)),
+    nobs = nobs,
+    coef_names = "theta",
+    estimator_name = "Mock MNL DML",
+    ensemble_weights = list(theta = w_theta, Lambda = w_lam),
+    mspe = list(
+      theta = c(learner_1 = mean(loss_mat[, 1]),
+                learner_2 = mean(loss_mat[, 2]),
+                nnls1 = mean(0.9 * loss_mat[, 1] + 0.1 * loss_mat[, 2])),
+      Lambda = c(single = 0.25)),
+    r2 = list(theta = c(learner_1 = 0.4, learner_2 = -0.2, nnls1 = 0.38),
+              Lambda = c(single = 0.5)),
+    fitted = list(
+      theta = list(cf_loss_bylearner = loss_mat),
+      Lambda = list(cf_loss_bylearner = matrix(0.25, nobs, 1))),
+    splits = list(theta = list(subsamples = subs),
+                  Lambda = list(subsamples = subs)),
+    loss = list(theta = "mnl_nll", Lambda = "mse"))
+
+  diag_mock <- diagnostics(mock_fit, cvc = TRUE, bootnum = 200)
+  expect_gt(diag_mock$tables$theta$cvc_pval[1], 0.3)
+  expect_lt(diag_mock$tables$theta$cvc_pval[2], 0.05)
+  expect_equal(diag_mock$tables$Lambda$weight, 1)
+
+  printed <- capture_output(print(diag_mock))
+  expect_true(grepl("theta \\(loss: mnl_nll\\):", printed))
+  expect_false(grepl("Lambda \\(loss:", printed))
+
+  td_mock <- tidy(diag_mock)
+  expect_equal(nrow(td_mock), 4)
+})#TEST_THAT
 

@@ -65,6 +65,8 @@ export(ddml_replicate)
 export(diagnostics)
 export(ensemble)
 export(ensemble_weights)
+export(get_pair_splits)
+export(get_sample_splits)
 export(glance)
 export(lincom)
 export(lincom_weights_did)
@@ -77,12 +79,19 @@ export(ols)
 export(ral)
 export(ral_rep)
 export(shortstacking)
+export(stack_loss)
+export(stack_loss_mse)
+export(stack_predictions)
 export(tidy)
-importFrom(generics,glance)
-importFrom(generics,tidy)
+importFrom(generics,
+  glance,
+  tidy
+)
 importFrom(graphics,plot)
-importFrom(stats,coef)
-importFrom(stats,confint)
-importFrom(stats,hatvalues)
-importFrom(stats,nobs)
-importFrom(stats,vcov)
+importFrom(stats,
+  coef,
+  confint,
+  hatvalues,
+  nobs,
+  vcov
+)

@@ -176,7 +176,7 @@ Journal, 21(1), C1-C68.
 \code{\link{lincom_weights_did}} for constructing
 DiD aggregation weights.
 
-Other ddml inference: 
-\code{\link{summary.ddml}()}
+Other ddml inference:
+\code{\link[=summary.ddml]{summary.ddml()}}
 }
 \concept{ddml inference}

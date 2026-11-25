@@ -24,7 +24,8 @@ get_CEF <- function(y, X,
                     label = NULL,
                     auxiliary_X = NULL,
                     parallel = NULL,
-                    fitted = NULL) {
+                    fitted = NULL,
+                    loss = stack_loss_mse()) {
   # Normalize learner specs once at the entry gate
   learners <- normalize_learners(learners)
 
@@ -41,12 +42,17 @@ get_CEF <- function(y, X,
                    "fitted objects must contain",
                    "'auxiliary_fitted_bylearner'."), call. = FALSE)
       }#IF
-      res <- build_CEF_from_crossfit(
-        y, fitted$cf_fitted_bylearner,
-        ensemble_type, custom_ensemble_weights,
-        cv_resid_byfold = fitted$cv_resid_byfold,
+      res <- stack_predictions(
+        y = y,
+        cf_fitted_bylearner = fitted$cf_fitted_bylearner,
+        ensemble_type = ensemble_type,
+        loss = loss,
+        shortstack = shortstack,
         subsamples = subsamples,
-        auxiliary_fitted_bylearner = fitted$auxiliary_fitted_bylearner)
+        cv_fitted_byfold = fitted$cv_fitted_byfold,
+        cv_resid_byfold = fitted$cv_resid_byfold,
+        auxiliary_bylearner = fitted$auxiliary_fitted_bylearner,
+        custom_ensemble_weights = custom_ensemble_weights)
       return(res)
     }#IF
     if (!is.null(fitted$cf_fitted)) {
@@ -58,7 +64,9 @@ get_CEF <- function(y, X,
                   mspe = NULL, r2 = NULL,
                   auxiliary_fitted = NULL,
                   cf_fitted_bylearner = NULL,
+                  cf_loss_bylearner = NULL,
                   cf_resid_bylearner = NULL,
+                  cv_fitted_byfold = NULL,
                   cv_resid_byfold = NULL)
       return(res)
     }#IF
@@ -69,7 +77,7 @@ get_CEF <- function(y, X,
   # handles per-fold constant y via constant_y = TRUE (layer 2),
   # and predict.ensemble() returns correctly-shaped predictions
   # for constant-y ensembles (layer 3).
-  if (length(unique(y)) <= 1) {
+  if (is.null(dim(y)) && length(unique(y)) <= 1) {
     constant_val <- if (length(y) > 0) y[1] else 0
     nlearners <- if (is_single_learner(learners)) 1L
       else length(learners)
@@ -96,7 +104,9 @@ get_CEF <- function(y, X,
       ensemble_type = ensemble_type,
       mspe = NULL, r2 = NULL,
       cf_fitted_bylearner = matrix(constant_val, n, nlearners),
+      cf_loss_bylearner = matrix(0, n, nlearners),
       cf_resid_bylearner = matrix(0, n, nlearners),
+      cv_fitted_byfold = NULL,
       cv_resid_byfold = NULL,
       auxiliary_fitted = aux_fitted,
       auxiliary_fitted_bylearner = aux_fitted_bl))
@@ -115,7 +125,8 @@ get_CEF <- function(y, X,
                          subsamples = subsamples,
                          silent = silent,
                          auxiliary_X = auxiliary_X,
-                         parallel = parallel)
+                         parallel = parallel,
+                         loss = loss)
   } else {
     res <- crosspred(y, X,
                      learners = learners,
@@ -126,7 +137,8 @@ get_CEF <- function(y, X,
                      cv_subsamples = cv_subsamples,
                      silent = silent,
                      auxiliary_X = auxiliary_X,
-                     parallel = parallel)
+                     parallel = parallel,
+                     loss = loss)
   }#IFELSE
 
   # Attach ensemble_type derived from weights

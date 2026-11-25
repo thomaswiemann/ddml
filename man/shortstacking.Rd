@@ -15,7 +15,8 @@ shortstacking(
   subsamples = NULL,
   silent = FALSE,
   auxiliary_X = NULL,
-  parallel = NULL
+  parallel = NULL,
+  loss = stack_loss_mse()
 )
 }
 \arguments{
@@ -83,6 +84,9 @@ reference global objects).}
 package names to load on workers (for custom learners
 that use packages not imported by \code{ddml}).}
 }}
+
+\item{loss}{A \code{\link{stack_loss}} object specifying the stacking loss.
+Default is \code{\link{stack_loss_mse}()}.}
 }
 \value{
 \code{shortstack} returns a list containing the following components:
@@ -143,12 +147,13 @@ Double Machine Learning." Journal of Applied Econometrics, 40(3): 249-269.
 Wolpert D H (1992). "Stacked generalization." Neural Networks, 5(2), 241-259.
 }
 \seealso{
-Other utilities: 
-\code{\link{crosspred}()},
-\code{\link{crossval}()},
-\code{\link{ddml}()},
-\code{\link{diagnostics}()},
-\code{\link{ensemble}()},
-\code{\link{ensemble_weights}()}
+Other utilities:
+\code{\link[=crosspred]{crosspred()}},
+\code{\link[=crossval]{crossval()}},
+\code{\link[=ddml]{ddml()}},
+\code{\link[=diagnostics]{diagnostics()}},
+\code{\link[=ensemble]{ensemble()}},
+\code{\link[=ensemble_weights]{ensemble_weights()}},
+\code{\link[=stack_loss]{stack_loss()}}
 }
 \concept{utilities}

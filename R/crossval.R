@@ -65,18 +65,25 @@
 #'             package names to load on workers (for custom learners
 #'             that use packages not imported by \code{ddml}).}
 #'     }
+#' @param loss A \code{\link{stack_loss}} object specifying the evaluation
+#'     loss. Default is \code{\link{stack_loss_mse}()}.
 #'
 #' @return \code{crossval} returns a list containing the following components:
 #'     \describe{
-#'         \item{\code{mspe}}{A vector of MSPE estimates,
+#'         \item{\code{mspe}}{A vector of out-of-sample loss estimates,
 #'             each corresponding to a base learner (in chronological
 #'             order).}
 #'         \item{\code{r2}}{A vector of cross-validated \eqn{R^2}
 #'             values, each corresponding to a base learner (in
 #'             chronological order).}
+#'         \item{\code{cv_fitted}}{A matrix of out-of-sample predictions,
+#'             each column corresponding to a base learner (in
+#'             chronological order).}
 #'         \item{\code{cv_resid}}{A matrix of out-of-sample residuals,
 #'             each column corresponding to a base learner (in
 #'             chronological order).}
+#'         \item{\code{cv_loss}}{A matrix of per-observation out-of-sample
+#'             losses, each column corresponding to a base learner.}
 #'         \item{\code{cv_subsamples}}{Pass-through of
 #'             \code{cv_subsamples}. See above.}
 #'     }
@@ -102,7 +109,8 @@ crossval <- function(y, X,
                      cluster_variable = seq_along(y),
                      cv_subsamples = NULL,
                      silent = FALSE,
-                     parallel = NULL) {
+                     parallel = NULL,
+                     loss = stack_loss_mse()) {
   # Normalize learner specs before parallel dispatch
   learners <- normalize_learners(learners)
 
@@ -120,7 +128,8 @@ crossval <- function(y, X,
                                subsamples = cv_subsamples)
   cv_subsamples <- indx$subsamples
   cv_folds <- length(cv_subsamples)
-  nobs <- length(unlist(cv_subsamples)) # In case subsamples are user-provided
+  unlisted <- unlist(cv_subsamples)
+  nobs <- length(unlisted)
 
   # Define the computation function
   cv_fun <- function(x) {
@@ -132,23 +141,26 @@ crossval <- function(y, X,
                      y, X)
   }#CV_FUN
 
-  # Compute out-of-sample errors
+  # Compute out-of-sample predictions
   njobs <- cv_folds * nlearners
   cv_res <- with_parallel(njobs, cv_fun, parallel, silent)
 
-  # Compile residual matrix
-  cv_resid <- unlist(cv_res)
-  cv_resid <- matrix(cv_resid, nobs, nlearners)
-  cv_resid <- cv_resid[order(unlist(cv_subsamples)), , drop = FALSE]
+  # Compile residual and prediction matrices
+  ord <- order(unlisted)
+  cv_resid <- matrix(unlist(cv_res), nobs, nlearners)
+  cv_resid <- cv_resid[ord, , drop = FALSE]
+  y_eval <- y[unlisted[ord]]
+  cv_fitted <- y_eval - cv_resid
 
-  # Compute MSPE and R-squared by learner
-  cv_stats <- compute_mspe_r2(cv_resid, y)
-  mspe <- cv_stats$mspe
-  r2 <- cv_stats$r2
+  # Compute loss and R-squared by learner
+  cv_stats <- eval_loss_r2(y_eval, as_oof_array(cv_fitted)$arr, loss)
 
   # Organize and return output
-  output <- list(mspe = mspe, r2 = r2,
+  output <- list(mspe = cv_stats$mspe,
+                 r2 = cv_stats$r2,
+                 cv_fitted = cv_fitted,
                  cv_resid = cv_resid,
+                 cv_loss = cv_stats$loss_mat,
                  cv_subsamples = cv_subsamples)
   return(output)
 }#CROSSVAL

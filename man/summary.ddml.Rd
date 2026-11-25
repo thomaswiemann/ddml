@@ -58,7 +58,7 @@ summary(plm_fit, type = "HC3")
 \seealso{
 \code{\link{vcov.ral}}
 
-Other ddml inference: 
-\code{\link{lincom}()}
+Other ddml inference:
+\code{\link[=lincom]{lincom()}}
 }
 \concept{ddml inference}

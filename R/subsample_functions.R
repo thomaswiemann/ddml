@@ -1,6 +1,24 @@
-# Collection of subsampling functions
+# Sample-splitting functions ===================================================
 
-# Main entry point for constructing all sample-splitting indices.
+#' Construct Cross-Fitting and Cross-Validation Sample Splits
+#'
+#' @description Constructs outer cross-fitting fold indices and optional inner
+#'     cross-validation fold indices, respecting cluster identifiers and
+#'     optional treatment stratification.
+#'
+#' @inheritParams ddml-intro
+#' @param D Optional treatment vector for stratified or per-arm splits.
+#' @param stratify Logical; if \code{TRUE}, stratifies folds across levels of
+#'     \code{D}. Default \code{!is.null(D)}.
+#' @param subsamples Optional pre-specified list of outer fold index vectors.
+#' @param subsamples_byD Optional pre-specified per-arm outer fold lists.
+#' @param cv_subsamples Optional pre-specified inner CV fold lists.
+#' @param cv_subsamples_byD Optional pre-specified per-arm inner CV fold lists.
+#'
+#' @return A list with components \code{subsamples}, \code{subsamples_byD},
+#'     \code{cv_subsamples}, \code{cv_subsamples_byD}, and \code{aux_indx}.
+#'
+#' @export
 get_sample_splits <- function(cluster_variable,
                               sample_folds = 10,
                               cv_folds = NULL,
@@ -97,6 +115,70 @@ get_sample_splits <- function(cluster_variable,
        cv_subsamples_byD = cv_subsamples_byD,
        aux_indx = aux_indx)
 }#GET_SAMPLE_SPLITS
+
+#' Construct Leave-Two-Out Inner Cross-Validation Splits
+#'
+#' @description Given \eqn{K \ge 3} outer cross-fitting folds, constructs inner
+#'     validation folds for each outer training set \eqn{I \setminus I_k} by
+#'     reusing the remaining \eqn{K - 1} outer folds, together with the
+#'     \eqn{\binom{K}{2}} unordered fold pairs for symmetric training reuse.
+#'
+#' @param subsamples List of at least 3 outer fold index vectors partitioning
+#'     \eqn{\{1, \ldots, n\}}.
+#'
+#' @return A list with components:
+#'     \describe{
+#'         \item{\code{cv_subsamples}}{List of length \eqn{K}; element \code{k}
+#'             is a list of \eqn{K - 1} integer vectors giving the positions of
+#'             each remaining outer fold inside \code{setdiff(1:n, subsamples[[k]])}.}
+#'         \item{\code{pairs}}{List of length \eqn{\binom{K}{2}} over unordered
+#'             pairs \eqn{1 \le k_1 < k_2 \le K}, each containing \code{k1},
+#'             \code{k2}, \code{train_idx}, \code{test_k1}, \code{test_k2},
+#'             \code{pos_k2_in_train_k1}, and \code{pos_k1_in_train_k2}.}
+#'     }
+#'
+#' @export
+get_pair_splits <- function(subsamples) {
+  if (length(subsamples) < 3L) {
+    stop("'subsamples' must contain at least 3 folds.", call. = FALSE)
+  }#IF
+
+  K <- length(subsamples)
+  all_idx <- sort(unique(unlist(subsamples)))
+  train_by_k <- vector("list", K)
+  cv_subsamples <- vector("list", K)
+
+  for (k in seq_len(K)) {
+    train_k <- setdiff(all_idx, subsamples[[k]])
+    train_by_k[[k]] <- train_k
+    others <- seq_len(K)[-k]
+    cv_subsamples[[k]] <- lapply(others, function(kp) {
+      match(subsamples[[kp]], train_k)
+    })#LAPPLY
+  }#FOR
+
+  npairs <- K * (K - 1L) %/% 2L
+  pairs <- vector("list", npairs)
+  idx <- 0L
+  for (k1 in seq_len(K - 1L)) {
+    for (k2 in seq.int(k1 + 1L, K)) {
+      idx <- idx + 1L
+      j_in_k1 <- k2 - 1L
+      j_in_k2 <- k1
+      pairs[[idx]] <- list(
+        k1 = k1,
+        k2 = k2,
+        train_idx = setdiff(all_idx, c(subsamples[[k1]], subsamples[[k2]])),
+        test_k1 = subsamples[[k1]],
+        test_k2 = subsamples[[k2]],
+        pos_k2_in_train_k1 = cv_subsamples[[k1]][[j_in_k1]],
+        pos_k1_in_train_k2 = cv_subsamples[[k2]][[j_in_k2]])
+    }#FOR
+  }#FOR
+
+  list(cv_subsamples = cv_subsamples,
+       pairs = pairs)
+}#GET_PAIR_SPLITS
 
 # Internal: merge by-D subsamples into full-sample subsamples
 merge_subsamples_byD <- function(subsamples_byD, D) {

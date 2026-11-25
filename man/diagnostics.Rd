@@ -48,12 +48,13 @@ Lei J (2020). "Cross-Validation With Confidence." Journal of the American
 Statistical Association, 115(532), 1978-1997.
 }
 \seealso{
-Other utilities: 
-\code{\link{crosspred}()},
-\code{\link{crossval}()},
-\code{\link{ddml}()},
-\code{\link{ensemble}()},
-\code{\link{ensemble_weights}()},
-\code{\link{shortstacking}()}
+Other utilities:
+\code{\link[=crosspred]{crosspred()}},
+\code{\link[=crossval]{crossval()}},
+\code{\link[=ddml]{ddml()}},
+\code{\link[=ensemble]{ensemble()}},
+\code{\link[=ensemble_weights]{ensemble_weights()}},
+\code{\link[=shortstacking]{shortstacking()}},
+\code{\link[=stack_loss]{stack_loss()}}
 }
 \concept{utilities}

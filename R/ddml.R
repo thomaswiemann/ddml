@@ -457,7 +457,17 @@ summary.ddml <- function(object, type = "HC1", ...) {
   type <- match.arg(type, c("HC0", "HC1", "HC3"))
 
   # DML-specific fit labels
-  single_learner <- is_single_learner(object$learners)
+  single_learner <- if (!is.null(object$learners)) {
+    is_single_learner(object$learners) && ncol(object$coefficients) == 1L
+  } else if (!is.null(object$ensemble_weights) &&
+             length(object$ensemble_weights) > 0) {
+    ncol(object$coefficients) == 1L &&
+      all(vapply(object$ensemble_weights, function(w) {
+        is.null(w) || NROW(w) == 1L
+      }, logical(1)))
+  } else {
+    FALSE
+  }#IFELSE
   ens_type <- if (single_learner) "single base learner" else
     object$ensemble_type
   object$fit_labels <- ens_type

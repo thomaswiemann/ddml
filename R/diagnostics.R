@@ -44,7 +44,7 @@ diagnostics <- function(object, cvc = FALSE,
   }#IF
 
   eq_names <- names(object$ensemble_weights)
-  single_learner <- is_single_learner(object$learners)
+  eq_losses <- object$loss
   tables <- list()
 
   for (eq in eq_names) {
@@ -52,10 +52,10 @@ diagnostics <- function(object, cvc = FALSE,
     m <- object$mspe[[eq]]
     r <- object$r2[[eq]]
 
-    # Build per-learner table
-    nlearners <- if (single_learner) 1L else nrow(w)
-    
-    # Per-learner (and per-ensemble) OOS mspe and r2
+    eq_single <- is.null(w) || NROW(w) == 1L
+    nlearners <- if (eq_single) 1L else NROW(w)
+
+    # Per-learner (and per-ensemble) OOS loss and r2
     m_vec <- if (is.null(m) || length(m) == 0) rep(NA_real_, nlearners) else as.numeric(m)
     r_vec <- if (is.null(r) || length(r) == 0) rep(NA_real_, nlearners) else as.numeric(r)
     n_total <- length(m_vec)
@@ -64,7 +64,7 @@ diagnostics <- function(object, cvc = FALSE,
     if (!is.null(names(m))) {
       learner_names <- names(m)
     } else {
-      learner_names <- if (single_learner) "single" else paste0("learner_", seq_len(n_total))
+      learner_names <- if (eq_single) "single" else paste0("learner_", seq_len(n_total))
     }#IFELSE
 
     tbl <- data.frame(
@@ -74,7 +74,7 @@ diagnostics <- function(object, cvc = FALSE,
       stringsAsFactors = FALSE,
       row.names = NULL)
 
-    if (single_learner) {
+    if (eq_single) {
       tbl$weight <- 1
     } else {
       # Weights: average across folds if 3D array
@@ -98,7 +98,7 @@ diagnostics <- function(object, cvc = FALSE,
     }#IFELSE
 
     # CVC p-values (opt-in)
-    if (cvc && !single_learner) {
+    if (cvc && !eq_single) {
       cvc_pvals <- cvc_pvalues(object$fitted, object$splits, eq, bootnum)
       tbl$cvc_pval <- c(cvc_pvals, rep(NA_real_, n_total - length(cvc_pvals)))
     }#IF
@@ -108,6 +108,7 @@ diagnostics <- function(object, cvc = FALSE,
 
   result <- list(
     tables = tables,
+    loss = eq_losses,
     model_type = class(object)[1],
     estimator_name = object$estimator_name,
     nobs = object$nobs,
@@ -132,25 +133,29 @@ diagnostics <- function(object, cvc = FALSE,
 #     or NA_real_ vector if residuals are unavailable.
 cvc_pvalues <- function(fitted, splits, eq, bootnum = 500) {
   entry <- fitted[[eq]]
-  resid <- if (!is.null(entry)) entry$cf_resid_bylearner else NULL
+  loss_mat <- if (!is.null(entry)) entry$cf_loss_bylearner else NULL
+  if (is.null(loss_mat) && !is.null(entry) &&
+      !is.null(entry$cf_resid_bylearner)) {
+    loss_mat <- entry$cf_resid_bylearner^2
+  }#IF
   subs <- splits[[eq]]$subsamples
-  if (is.null(resid) || is.null(subs) || ncol(resid) < 2) {
-    nL <- if (!is.null(resid)) ncol(resid) else 1L
+  if (is.null(loss_mat) || is.null(subs) || ncol(loss_mat) < 2) {
+    nL <- if (!is.null(loss_mat)) ncol(loss_mat) else 1L
     return(rep(NA_real_, nL))
   }#IF
 
   # Derive fold IDs from subsamples
-  n <- nrow(resid)
+  n <- nrow(loss_mat)
   fid <- integer(n)
   for (k in seq_along(subs)) {
     fid[subs[[k]]] <- k
   }#FOR
 
-  nlearners <- ncol(resid)
+  nlearners <- ncol(loss_mat)
   pvalues <- numeric(nlearners)
   for (i in seq_len(nlearners)) {
-    pvalues[i] <- cvc_one_vs_many(
-      resid[, i], resid[, -i, drop = FALSE], fid, bootnum)
+    pvalues[i] <- cvc_one_vs_many_loss(
+      loss_mat[, i], loss_mat[, -i, drop = FALSE], fid, bootnum)
   }#FOR
   pvalues
 }#CVC_PVALUES
@@ -176,11 +181,15 @@ cvc_pvalues <- function(fitted, splits, eq, bootnum = 500) {
 #     not significantly worse than the best alternative.
 cvc_one_vs_many <- function(resid_base, resid_others, fid,
                             bootnum = 500) {
-  n <- length(resid_base)
-  K <- ncol(resid_others)
-  resid_base_mat <- matrix(resid_base, n, K)
+  cvc_one_vs_many_loss(resid_base^2, resid_others^2, fid,
+                       bootnum = bootnum)
+}#CVC_ONE_VS_MANY
 
-  zeta <- resid_base_mat^2 - resid_others^2
+cvc_one_vs_many_loss <- function(loss_base, loss_others, fid,
+                                 bootnum = 500) {
+  n <- length(loss_base)
+  K <- ncol(loss_others)
+  zeta <- matrix(loss_base, n, K) - loss_others
 
   # Demean by fold
   fid_unique <- unique(fid)
@@ -202,11 +211,11 @@ cvc_one_vs_many <- function(resid_base, resid_others, fid,
   # Multiplier bootstrap
   zeta_scaled <- sweep(zeta_til, 2, zeta_sd, FUN = "/")
   W <- matrix(stats::rnorm(n * bootnum), n, bootnum)
-  boot_stats <- crossprod(zeta_scaled, W) / sqrt(n)  # K × bootnum
+  boot_stats <- crossprod(zeta_scaled, W) / sqrt(n)
   Txb <- apply(boot_stats, 2, max)
 
   mean(Txb > Tx)
-}#CVC_ONE_VS_MANY
+}#CVC_ONE_VS_MANY_LOSS
 
 #' Print Stacking Diagnostics
 #'
@@ -226,11 +235,16 @@ print.ddml_diagnostics <- function(x, digits = 4, ...) {
 
   for (eq in names(x$tables)) {
     tbl <- x$tables[[eq]]
-    cat("  ", eq, ":\n", sep = "")
+    eq_loss <- if (!is.null(x$loss)) x$loss[[eq]] else NULL
+    if (!is.null(eq_loss) && !identical(eq_loss, "mse")) {
+      cat("  ", eq, " (loss: ", eq_loss, "):\n", sep = "")
+    } else {
+      cat("  ", eq, ":\n", sep = "")
+    }#IFELSE
 
     # Format numeric columns
     display <- tbl
-    num_cols <- c("mspe", "r2", "cvc_pval",
+    num_cols <- c("mspe", "r2", "weight", "cvc_pval",
       grep("^weight_", names(display), value = TRUE))
     for (col in num_cols) {
       if (col %in% names(display)) {
@@ -282,16 +296,21 @@ print.ddml_diagnostics <- function(x, digits = 4, ...) {
 #' @method tidy ddml_diagnostics
 tidy.ddml_diagnostics <- function(x, ...) {
   rows <- list()
+  all_cols <- "equation"
   for (eq in names(x$tables)) {
     tbl <- x$tables[[eq]]
     tbl$equation <- eq
+    all_cols <- unique(c(all_cols, setdiff(names(tbl), "equation")))
     rows[[length(rows) + 1]] <- tbl
   }#FOR
+  rows <- lapply(rows, function(tbl) {
+    missing_cols <- setdiff(all_cols, names(tbl))
+    for (col in missing_cols) {
+      tbl[[col]] <- NA_real_
+    }#FOR
+    tbl[, all_cols, drop = FALSE]
+  })#LAPPLY
   out <- do.call(rbind, rows)
-  # Reorder: equation first
-  eq_col <- which(names(out) == "equation")
-  out <- out[, c(eq_col, seq_along(out)[-eq_col]),
-             drop = FALSE]
   rownames(out) <- NULL
   out
 }#TIDY.DDML_DIAGNOSTICS

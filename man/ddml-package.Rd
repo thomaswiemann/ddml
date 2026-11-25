@@ -43,6 +43,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Thomas Wiemann \email{thomas.wiemann@chicagobooth.edu}
   \item Achim Ahrens
   \item Christian B Hansen
   \item Mark E Schaffer

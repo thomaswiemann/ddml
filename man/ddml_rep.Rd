@@ -55,7 +55,7 @@ summary(reps)
 \seealso{
 \code{\link[=ddml_replicate]{ddml_replicate()}}
 
-Other ddml replication: 
-\code{\link{ddml_replicate}()}
+Other ddml replication:
+\code{\link[=ddml_replicate]{ddml_replicate()}}
 }
 \concept{ddml replication}

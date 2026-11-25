@@ -242,14 +242,14 @@ Learning: Generalization and Optimization." Operations
 Research, 71(2), 698-722.
 }
 \seealso{
-Other ddml estimators: 
+Other ddml estimators:
 \code{\link{ddml-intro}},
-\code{\link{ddml_apo}()},
-\code{\link{ddml_ate}()},
-\code{\link{ddml_attgt}()},
-\code{\link{ddml_fpliv}()},
-\code{\link{ddml_late}()},
-\code{\link{ddml_pliv}()},
-\code{\link{ddml_plm}()}
+\code{\link[=ddml_apo]{ddml_apo()}},
+\code{\link[=ddml_ate]{ddml_ate()}},
+\code{\link[=ddml_attgt]{ddml_attgt()}},
+\code{\link[=ddml_fpliv]{ddml_fpliv()}},
+\code{\link[=ddml_late]{ddml_late()}},
+\code{\link[=ddml_pliv]{ddml_pliv()}},
+\code{\link[=ddml_plm]{ddml_plm()}}
 }
 \concept{ddml estimators}

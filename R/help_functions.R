@@ -166,103 +166,26 @@ build_CEF_from_crossfit <- function(y, cf_fitted_bylearner_eq,
                                     custom_ensemble_weights,
                                     cv_resid_byfold = NULL,
                                     subsamples = NULL,
-                                    auxiliary_fitted_bylearner = NULL) {
-  nobs <- length(y)
-  cf <- as.matrix(cf_fitted_bylearner_eq)
-
-  cf_resid_bylearner <- drop(y) - cf
-  mspe_bylearner <- colMeans(cf_resid_bylearner^2)
-
-  # Two weight-computation paths:
-  # Per-fold: uses inner-CV residuals from the training fold to
-  #   compute fold-specific weights (exact stacking).
-  # Pooled: uses OOS cross-fitted residuals from the full sample
-  #   to compute a single set of weights (approximate; exact for
-  #   short-stacking where OOS residuals ARE the stacking residuals).
-  if (!is.null(cv_resid_byfold) && !is.null(cv_resid_byfold[[1]]) &&
-      !is.null(subsamples)) {
-    K <- length(subsamples)
-    ncustom <- n_custom(custom_ensemble_weights)
-    nensb <- length(ensemble_type) + ncustom
-    cf_fitted <- matrix(0, nobs, nensb)
-    all_weights <- vector("list", K)
-    for (k in seq_len(K)) {
-      train_idx <- setdiff(seq_len(nobs), subsamples[[k]])
-      fakecv_k <- list(
-        cv_resid = cv_resid_byfold[[k]],
-        mspe = colMeans(cv_resid_byfold[[k]]^2))
-      ew_k <- ensemble_weights(
-        y[train_idx], cf[train_idx, ],
-        type = ensemble_type,
-        cv_results = fakecv_k,
-        custom_weights = custom_ensemble_weights,
-        silent = TRUE)
-      all_weights[[k]] <- ew_k$weights
-      cf_fitted[subsamples[[k]], ] <- cf[subsamples[[k]], ] %*%
-        ew_k$weights
-    }#FOR
-    weights <- array(0, dim = c(ncol(cf), nensb, K))
-    for (k in seq_len(K)) weights[, , k] <- all_weights[[k]]
-    dimnames(weights) <- list(NULL, colnames(all_weights[[1]]),
-                              paste("sample fold ", seq_len(K)))
-  } else {
-    fakecv <- list(cv_resid = cf_resid_bylearner,
-                   mspe = mspe_bylearner)
-    ew <- ensemble_weights(
-      y, cf, type = ensemble_type,
-      cv_results = fakecv,
-      custom_weights = custom_ensemble_weights,
-      silent = TRUE)
-    weights <- ew$weights
-    cf_fitted <- cf %*% weights
-  }#IFELSE
-
-  ens_names <- colnames(weights)
-  if (!is.null(ens_names)) colnames(cf_fitted) <- ens_names
-
-  auxiliary_fitted <- extrapolate_auxiliary(
-    auxiliary_fitted_bylearner, weights)
-
-  oos_stats <- compute_mspe_r2(cf_resid_bylearner, y)
-  mspe <- oos_stats$mspe
-  r2 <- oos_stats$r2
-
-  nlearners <- ncol(cf)
-  if (nlearners > 1) {
-    # Ensemble OOS mspe and r-squared
-    cf_resid_ens <- drop(y) - cf_fitted
-    oos_stats_ens <- compute_mspe_r2(cf_resid_ens, y)
-    
-    mspe <- c(mspe, oos_stats_ens$mspe)
-    r2 <- c(r2, oos_stats_ens$r2)
-    names(mspe) <- names(r2) <- c(paste0("learner_", seq_len(nlearners)), 
-                                  ens_names)
-  }#IF
-
-  list(cf_fitted = cf_fitted,
-       weights = weights,
-       ensemble_type = ens_names,
-       mspe = mspe,
-       r2 = r2,
-       auxiliary_fitted = auxiliary_fitted,
-       cf_fitted_bylearner = cf,
-       cf_resid_bylearner = cf_resid_bylearner,
-       cv_resid_byfold = cv_resid_byfold)
+                                    auxiliary_fitted_bylearner = NULL,
+                                    cv_fitted_byfold = NULL,
+                                    loss = stack_loss_mse()) {
+  stack_predictions(
+    y = y,
+    cf_fitted_bylearner = cf_fitted_bylearner_eq,
+    ensemble_type = ensemble_type,
+    loss = loss,
+    shortstack = FALSE,
+    subsamples = subsamples,
+    cv_fitted_byfold = cv_fitted_byfold,
+    cv_resid_byfold = cv_resid_byfold,
+    auxiliary_bylearner = auxiliary_fitted_bylearner,
+    custom_ensemble_weights = custom_ensemble_weights)
 }#BUILD_CEF_FROM_CROSSFIT
 
 # Apply ensemble weights to per-learner auxiliary predictions.
 extrapolate_auxiliary <- function(auxiliary_fitted_bylearner,
                                   weights) {
-  if (is.null(auxiliary_fitted_bylearner)) return(NULL)
-  K <- length(auxiliary_fitted_bylearner)
-  per_fold <- length(dim(weights)) == 3
-  auxiliary_fitted <- vector("list", K)
-  for (k in seq_len(K)) {
-    w_k <- if (per_fold) weights[, , k] else weights
-    auxiliary_fitted[[k]] <-
-      as.matrix(auxiliary_fitted_bylearner[[k]]) %*% w_k
-  }#FOR
-  auxiliary_fitted
+  blend_auxiliary(auxiliary_fitted_bylearner, weights)
 }#EXTRAPOLATE_AUXILIARY
 
 validate_fitted_splits_pair <- function(fitted, splits) {
@@ -277,8 +200,10 @@ build_fitted_entry <- function(res, save_crossval,
                                include_auxiliary = FALSE) {
   entry <- list(cf_fitted = res$cf_fitted,
                 cf_fitted_bylearner = res$cf_fitted_bylearner,
+                cf_loss_bylearner = res$cf_loss_bylearner,
                 cf_resid_bylearner = res$cf_resid_bylearner)
   if (save_crossval) {
+    entry$cv_fitted_byfold <- res$cv_fitted_byfold
     entry$cv_resid_byfold <- res$cv_resid_byfold
   }#IF
   if (include_auxiliary) {

@@ -120,12 +120,13 @@ fit <- ddml(coefficients = coef, scores = scores, J = J,
 summary(fit)
 }
 \seealso{
-Other utilities: 
-\code{\link{crosspred}()},
-\code{\link{crossval}()},
-\code{\link{diagnostics}()},
-\code{\link{ensemble}()},
-\code{\link{ensemble_weights}()},
-\code{\link{shortstacking}()}
+Other utilities:
+\code{\link[=crosspred]{crosspred()}},
+\code{\link[=crossval]{crossval()}},
+\code{\link[=diagnostics]{diagnostics()}},
+\code{\link[=ensemble]{ensemble()}},
+\code{\link[=ensemble_weights]{ensemble_weights()}},
+\code{\link[=shortstacking]{shortstacking()}},
+\code{\link[=stack_loss]{stack_loss()}}
 }
 \concept{utilities}

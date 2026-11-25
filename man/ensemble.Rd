@@ -13,7 +13,8 @@ ensemble(
   cv_subsamples = NULL,
   cv_results = NULL,
   custom_weights = NULL,
-  silent = FALSE
+  silent = FALSE,
+  loss = stack_loss_mse()
 )
 }
 \arguments{
@@ -36,6 +37,9 @@ Default is \code{"average"}.}
 \item{custom_weights}{Optional custom weights matrix.}
 
 \item{silent}{A boolean indicating whether to suppress progress messages.}
+
+\item{loss}{A \code{\link{stack_loss}} object specifying the stacking loss.
+Default is \code{\link{stack_loss_mse}()}.}
 }
 \value{
 An object of class \code{ensemble} containing:
@@ -75,12 +79,13 @@ predict(ens_fit, newdata = X)[1:5]
 }
 }
 \seealso{
-Other utilities: 
-\code{\link{crosspred}()},
-\code{\link{crossval}()},
-\code{\link{ddml}()},
-\code{\link{diagnostics}()},
-\code{\link{ensemble_weights}()},
-\code{\link{shortstacking}()}
+Other utilities:
+\code{\link[=crosspred]{crosspred()}},
+\code{\link[=crossval]{crossval()}},
+\code{\link[=ddml]{ddml()}},
+\code{\link[=diagnostics]{diagnostics()}},
+\code{\link[=ensemble_weights]{ensemble_weights()}},
+\code{\link[=shortstacking]{shortstacking()}},
+\code{\link[=stack_loss]{stack_loss()}}
 }
 \concept{utilities}

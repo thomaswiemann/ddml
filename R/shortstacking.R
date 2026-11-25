@@ -70,11 +70,8 @@ shortstacking <- function(y, X,
                           subsamples = NULL,
                           silent = FALSE,
                           auxiliary_X = NULL,
-                          parallel = NULL) {
-  # Data parameters
-  nobs <- nrow(X)
-  nlearners <- length(learners)
-
+                          parallel = NULL,
+                          loss = stack_loss_mse()) {
   if (is_single_learner(learners)) {
     stop("shortstacking cannot be estimated with a single learner.")
   }#IF
@@ -84,11 +81,10 @@ shortstacking <- function(y, X,
                              sample_folds = sample_folds,
                              subsamples = subsamples)
   subsamples <- indxs$subsamples
-  sample_folds <- length(subsamples)
 
   # Compute out-of-sample predictions for each learner.
   # Pass cv_folds = NULL to skip unnecessary CV subsample creation
-  # since shortstacking computes its own weights from OOS residuals.
+  # since shortstacking computes its own weights from OOS predictions.
   res <- crosspred(y, X,
                    learners = learners,
                    ensemble_type = "average",
@@ -96,51 +92,19 @@ shortstacking <- function(y, X,
                    subsamples = subsamples,
                    silent = silent,
                    auxiliary_X = auxiliary_X,
-                   parallel = parallel)
+                   parallel = parallel,
+                   loss = loss)
 
-  # Compute ensemble weights via subsample cross-fitted residual
-  fakecv <- list()
-  fakecv$cv_resid <- matrix(y, nobs, nlearners) -
-    res$cf_fitted_bylearner
-  weights <- ensemble_weights(y, X, learners = learners,
-                              type = ensemble_type,
-                              custom_weights = custom_ensemble_weights,
-                              cv_results = fakecv)$weights
-
-  # Compute predictions
-  cf_fitted <- res$cf_fitted_bylearner %*% weights
-
-  # Compute auxiliary predictions (optional)
-  auxiliary_fitted <- rep(list(NULL), sample_folds)
-  if (!is.null(auxiliary_X)) {
-    for (k in seq_len(sample_folds)) {
-      auxiliary_fitted[[k]] <- res$auxiliary_fitted_bylearner[[k]] %*% weights
-    }#FOR
-  }#IF
-
-  # Per-learner OOS mspe and r-squared
-  cf_resid_bylearner <- as.matrix(fakecv$cv_resid)
-  oos_stats <- compute_mspe_r2(cf_resid_bylearner, y)
-  mspe <- oos_stats$mspe
-  r2 <- oos_stats$r2
-
-  if (nlearners > 1) {
-    # Ensemble OOS mspe and r-squared
-    cf_resid_ens <- drop(y) - cf_fitted
-    oos_stats_ens <- compute_mspe_r2(cf_resid_ens, y)
-    
-    mspe <- c(mspe, oos_stats_ens$mspe)
-    r2 <- c(r2, oos_stats_ens$r2)
-    names(mspe) <- names(r2) <- c(paste0("learner_", seq_len(nlearners)), 
-                                  colnames(weights))
-  }#IF
-
-  # return shortstacking output
-  output <- list(cf_fitted = cf_fitted,
-                 weights = weights, mspe = mspe, r2 = r2,
-                 auxiliary_fitted = auxiliary_fitted,
-                 cf_fitted_bylearner = res$cf_fitted_bylearner,
-                 cf_resid_bylearner = cf_resid_bylearner,
-                 auxiliary_fitted_bylearner = res$auxiliary_fitted_bylearner)
-  return(output)
+  out <- stack_predictions(
+    y = y,
+    cf_fitted_bylearner = res$cf_fitted_bylearner,
+    ensemble_type = ensemble_type,
+    loss = loss,
+    shortstack = TRUE,
+    subsamples = subsamples,
+    auxiliary_bylearner = res$auxiliary_fitted_bylearner,
+    custom_ensemble_weights = custom_ensemble_weights)
+  out$cv_fitted_byfold <- NULL
+  out$cv_resid_byfold <- NULL
+  return(out)
 }#SHORTSTACKING

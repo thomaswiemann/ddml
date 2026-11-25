@@ -25,6 +25,7 @@
 ^\.claude$
 ^\.discussion$
 ^\.discussions$
+^discussions$
 ^GEMINI\.md$
 ^README.html$
 ^R/ddml_to_did\.R$

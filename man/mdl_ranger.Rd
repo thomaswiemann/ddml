@@ -34,11 +34,11 @@ Software 77(1), 1-17.
 \seealso{
 \code{\link[ranger:ranger]{ranger::ranger()}}
 
-Other ml_wrapper: 
-\code{\link{mdl_bigGlm}()},
-\code{\link{mdl_glm}()},
-\code{\link{mdl_glmnet}()},
-\code{\link{mdl_xgboost}()},
-\code{\link{ols}()}
+Other ml_wrapper:
+\code{\link[=mdl_bigGlm]{mdl_bigGlm()}},
+\code{\link[=mdl_glm]{mdl_glm()}},
+\code{\link[=mdl_glmnet]{mdl_glmnet()}},
+\code{\link[=mdl_xgboost]{mdl_xgboost()}},
+\code{\link[=ols]{ols()}}
 }
 \concept{ml_wrapper}
