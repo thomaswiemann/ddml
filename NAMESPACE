@@ -83,6 +83,7 @@ export(stack_loss)
 export(stack_loss_mse)
 export(stack_predictions)
 export(tidy)
+export(with_parallel)
 importFrom(generics,
   glance,
   tidy

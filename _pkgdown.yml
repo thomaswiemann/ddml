@@ -107,6 +107,7 @@ reference:
   - stack_predictions
   - get_sample_splits
   - get_pair_splits
+  - with_parallel
   - reexports
 
 articles:
