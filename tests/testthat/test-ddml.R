@@ -618,6 +618,12 @@ test_that("as.list.ddml splits by ensemble", {
   for (j in 1:2) {
     expect_s3_class(L[[j]], "ddml")
     expect_equal(ncol(L[[j]]$coefficients), 1L)
+    expect_equal(dim(L[[j]]$dfbeta), c(500L, 2L, 1L))
+    expect_equal(dfbeta(L[[j]]), dfbeta(fit, fit_idx = j),
+                 tolerance = 1e-12)
+    expect_equal(vcov(L[[j]], type = "HC3"),
+                 vcov(fit, fit_idx = j, type = "HC3"),
+                 tolerance = 1e-12)
     expect_true(is.data.frame(tidy(L[[j]])))
     expect_true(is.data.frame(glance(L[[j]])))
   }#FOR

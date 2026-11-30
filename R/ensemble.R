@@ -11,7 +11,7 @@
 #' @param type A character string indicating the type of ensemble to compute.
 #'     Default is \code{"average"}.
 #' @param learners A list of base learners. See
-#'     \code{\link{ddml-intro}} for the full specification.
+#'     \code{\link{ddml_plm}} for the full specification.
 #' @param cv_folds Number of cross-validation folds.
 #' @param cv_subsamples Optional list of subsamples for cross-validation.
 #' @param cv_results Optional pre-computed cross-validation results.
@@ -187,7 +187,7 @@ predict.ensemble <- function(object, newdata, ...,
 #'     needed to run cross-validation). When \code{cv_results} is
 #'     supplied, \code{learners} may be omitted; the number of
 #'     learners is inferred from the cross-validation residuals.
-#'     See \code{\link{ddml-intro}} for the full specification.
+#'     See \code{\link{ddml_plm}} for the full specification.
 #' @param cv_folds Number of cross-validation folds.
 #' @param cv_subsamples Optional list of subsamples for cross-validation.
 #' @param cv_results Optional pre-computed cross-validation results.

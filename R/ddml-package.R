@@ -1,8 +1,8 @@
 #' ddml: Double/Debiased Machine Learning
 #'
-#' @description Estimate common causal parameters using
-#'     double/debiased machine learning as proposed by
-#'     Chernozhukov et al. (2018). \pkg{ddml} simplifies
+#' @description Estimate common reduced form and structural parameters using
+#'     double/debiased machine learning (e.g., Chernozhukov
+#'     et al. (2018), Ahrens et al. (2026)). \pkg{ddml} simplifies
 #'     estimation based on (short-)stacking as discussed in
 #'     Ahrens et al. (2024), which leverages multiple base
 #'     learners to increase robustness to the underlying

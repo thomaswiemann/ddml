@@ -8,10 +8,12 @@
 #' @details
 #' \strong{Parameter of Interest:} \code{ddml_apo} provides a
 #'     Double/Debiased Machine Learning estimator for the average potential
-#'     outcome. Under conditional unconfoundedness and overlap, the parameter
-#'     is identified by the following reduced form conditional expectation:
+#'     outcome at a discrete treatment level \eqn{d}. Under conditional
+#'     unconfoundedness and positive overlap \eqn{\Pr(D = d \mid X) > 0} on the
+#'     covariate support where \eqn{\omega(X) \neq 0}, the parameter is
+#'     identified by the reduced-form conditional expectation:
 #'
-#' \deqn{\theta_0^{\textrm{APO}} = E[\omega(X) E[Y|D=d, X]],}
+#' \deqn{\theta_0 = E[\omega(X) E[Y|D=d, X]],}
 #'
 #' where \eqn{W \equiv (Y, D, X)} is the observed random vector and
 #'     \eqn{\omega(X)} is a known weighting function. If \eqn{\omega(X) = 1},
@@ -33,15 +35,16 @@
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
 #' @inheritParams ddml_plm
-#' @param D The endogenous variable of interest. Can be discrete or continuous.
-#' @param d The treatment level of interest. The default is \code{d = 1}.
+#' @param D The treatment variable.
+#' @param d The supported treatment level of interest (a discrete mass point of
+#'     \code{D}). The default is \code{d = 1}.
 #' @param weights A numeric vector of length \code{nobs} specifying the weights 
 #'     \eqn{\omega(X)}. If \code{weights = NULL} (the default), a vector of 1s 
 #'     is used, which estimates the Average Potential Outcome (APO).
 #' @param stratify Boolean for stratified cross-fitting: if \code{TRUE},
-#'     subsamples are constructed to be balanced across treatment levels.
+#'     subsamples are balanced across treatment levels. Default
+#'     \code{FALSE}.
 #' @param trim Number in (0, 1) for trimming the estimated propensity scores at
 #'     \code{trim} and \code{1-trim}.
 #' @param splits An optional list of sample split objects, keyed by
@@ -50,7 +53,7 @@
 #' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_apo} returns an object of S3 class
-#'     \code{ddml_apo} and \code{ddml}. See \code{\link{ddml-intro}}
+#'     \code{c("ddml_apo", "ddml", "ral")}. See \code{\link{ddml}}
 #'     for the common output structure. Additional pass-through
 #'     fields: \code{learners}, \code{learners_DX}.
 #'
@@ -81,7 +84,7 @@ ddml_apo <- function(y, D, X,
                      custom_ensemble_weights = NULL,
                      custom_ensemble_weights_DX = custom_ensemble_weights,
                      cluster_variable = seq_along(y),
-                     stratify = TRUE,
+                     stratify = FALSE,
                      trim = 0.01,
                      silent = FALSE,
                      parallel = NULL,
@@ -124,8 +127,6 @@ ddml_apo <- function(y, D, X,
     D = D_ind, stratify = stratify,
     subsamples = splits$D_X$subsamples,
     cv_subsamples = splits$D_X$cv_subsamples)
-  check_subsamples(indxs$subsamples, indxs$subsamples_byD,
-                   stratify, D_ind)
 
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
@@ -224,6 +225,7 @@ ddml_apo <- function(y, D, X,
     r2 = list(y_X = y_X_res$r2,
               D_X = D_X_res$r2),
     inf_func = inf_func, dinf_dtheta = dinf_dtheta,
+    dfbeta = compute_dfbeta(inf_func, dinf_dtheta, cluster_variable),
     scores = scores, J = J,
     coef_names = coef_names,
     estimator_name = "Average Potential Outcome",

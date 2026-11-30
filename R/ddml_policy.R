@@ -28,20 +28,21 @@
 #'
 #' \strong{Nuisance Parameters:} For each treatment level
 #'     \eqn{d_k}, the nuisance parameters are
-#'     \eqn{\eta_k = (g_k, m_k)} taking true values
-#'     \eqn{g_{k,0}(X) = E[Y \mid D = d_k, X]} and
-#'     \eqn{m_{k,0}(X) = \Pr(D = d_k \mid X)}.
-#'     Only \eqn{K-1} propensity models are estimated;
-#'     the last is derived as
-#'     \eqn{m_K(X) = 1 - \sum_{k=1}^{K-1} m_k(X)}.
+#'     \eqn{\eta_k = (\ell_k, r_k)} taking true values
+#'     \eqn{\ell_{k,0}(X) = E[Y \mid D = d_k, X]} and
+#'     \eqn{r_{k,0}(X) = \Pr(D = d_k \mid X)}.
+#'     When the policy levels exhaust the observed values of
+#'     \eqn{D}, only \eqn{K-1} propensity models are estimated
+#'     and the last is derived as
+#'     \eqn{r_K(X) = 1 - \sum_{k=1}^{K-1} r_k(X)}.
 #'
 #' \strong{Neyman Orthogonal Score / Moment Equation:} The Neyman
 #'     orthogonal score is:
 #'
 #' \deqn{m(W; \theta, \eta) = \sum_{k=1}^{K}
 #'     \omega_k(X) \left[
-#'     \frac{\mathbf{1}\{D = d_k\}\,(Y - g_k(X))}{m_k(X)}
-#'     + g_k(X) \right] - \theta}
+#'     \frac{\mathbf{1}\{D = d_k\}\,(Y - \ell_k(X))}{r_k(X)}
+#'     + \ell_k(X) \right] - \theta}
 #'
 #' \strong{Jacobian:}
 #'
@@ -50,7 +51,7 @@
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @inheritParams ddml_apo
 #' @param D The observed discrete (potentially multi-valued) treatment
 #'     variable.
@@ -69,8 +70,8 @@
 #' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_policy} returns an object of S3 class
-#'     \code{ddml_policy} and \code{ddml}. See
-#'     \code{\link{ddml-intro}} for the common output structure.
+#'     \code{c("ddml_policy", "ddml", "ral")}. See
+#'     \code{\link{ddml}} for the common output structure.
 #'     Additional pass-through fields: \code{learners},
 #'     \code{learners_DX}, \code{policy}, \code{margins}.
 #'
@@ -115,7 +116,7 @@ ddml_policy <- function(y, D, X,
                         custom_ensemble_weights_DX =
                           custom_ensemble_weights,
                         cluster_variable = seq_along(y),
-                        stratify = TRUE,
+                        stratify = FALSE,
                         trim = 0.01,
                         silent = FALSE,
                         parallel = NULL,
@@ -175,7 +176,7 @@ ddml_policy <- function(y, D, X,
 
   validate_fitted_splits_pair(fitted, splits)
 
-  # Shared main folds (stratified on multi-valued D)
+  # Shared main folds
   shared_splits <- if (!is.null(splits)) {
     splits$D_X
   } else {

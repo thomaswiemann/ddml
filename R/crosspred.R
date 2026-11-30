@@ -21,7 +21,7 @@
 #'     Run \eqn{K}-fold cross-validation on \eqn{\mathcal{T}_s}
 #'     (via \code{\link{crossval}}) to estimate the MSPE of each
 #'     base learner, and solve for fold-specific stacking weights
-#'     \eqn{\hat{w}_s = (\hat{w}_{1,s}, \ldots, \hat{w}_{J,s})'}.
+#'     \eqn{\hat{w}_s = (\hat{w}_{1,s}, \ldots, \hat{w}_{J,s})^\top}.
 #'
 #' \strong{Step 2 (Fit).}
 #'     Fit each base learner \eqn{j} on the full training set
@@ -45,7 +45,7 @@
 #'     \eqn{\mathcal{T}_s} and predictions are made for \eqn{I_s}.
 #'
 #' @inheritParams crossval
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @param subsamples List of vectors with sample indices for cross-fitting.
 #' @param cv_subsamples List of lists, each corresponding to a subsample
 #'     containing vectors with subsample indices for cross-validation.

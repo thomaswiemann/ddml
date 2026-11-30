@@ -26,7 +26,7 @@ ensemble(
 Default is \code{"average"}.}
 
 \item{learners}{A list of base learners. See
-\code{\link{ddml-intro}} for the full specification.}
+\code{\link{ddml_plm}} for the full specification.}
 
 \item{cv_folds}{Number of cross-validation folds.}
 

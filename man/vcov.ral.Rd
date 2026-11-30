@@ -26,39 +26,58 @@ variance-covariance matrix.
 }
 \details{
 Let \eqn{\hat\phi_i} denote the estimated
-influence function at observation \eqn{i}. Three
+influence function at observation \eqn{i} and
+\eqn{\Delta_i\hat\theta} the leave-one-out parameter
+perturbation (see \code{\link{dfbeta.ral}}). Three
 variance estimators are available:
 
 \strong{HC0}:
-\deqn{V_{\mathrm{HC0}} = \frac{1}{n^2}\sum_i
-  \hat\phi_i\,\hat\phi_i'}
+\deqn{V_{\mathrm{HC0}} = \frac{1}{n^2}\sum_{i=1}^{n}
+  \hat\phi_i\,\hat\phi_i^\top}
 
 \strong{HC1} (default):
-\deqn{V_{\mathrm{HC1}} = V_{\mathrm{HC0}}
-  \times \frac{n}{n - p}}
+\deqn{V_{\mathrm{HC1}} = \frac{n}{n - p}\,V_{\mathrm{HC0}}}
 
 \strong{HC3}:
-\deqn{V_{\mathrm{HC3}} = \frac{1}{n^2}\sum_i
-  \frac{\hat\phi_i\,\hat\phi_i'}
-  {(1 - \hat{h}_{\theta,i})^2}}
+\deqn{V_{\mathrm{HC3}}
+  = \sum_{i=1}^{n} (\Delta_i\hat\theta)\,(\Delta_i\hat\theta)^\top
+  = \frac{1}{n^2}\sum_{i=1}^{n} \tilde\phi_i\,\tilde\phi_i^\top,}
 
-where \eqn{\hat{h}_{\theta,i}} is the leverage;
+where \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta
+= (I_p - \hat{H}_i)^{-1}\hat\phi_i} is the jackknife
+influence function constructed holding cross-fitted
+nuisances and \eqn{\hat{J}} fixed (see
+\code{\link{dfbeta.ral}}). For unclustered joint linear/IV
+estimators where \eqn{\hat{H}_i} has rank one along
+\eqn{\hat\phi_i},
+\eqn{\tilde\phi_i = \hat\phi_i / (1 - \hat{h}_i)} with
+scalar leverage \eqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)};
 see \code{\link{hatvalues.ral}}.
 
 \strong{Cluster-robust inference.} When
 \code{cluster_variable} is non-\code{NULL} and identifies
-fewer groups than observations, the observation-level
-influence functions are aggregated to cluster-level
-influence functions
+\eqn{G < n} clusters \eqn{C_1, \ldots, C_G},
+observation-level quantities are summed within clusters to
 
-\deqn{\hat\Phi_g = \frac{G}{n} \sum_{i \in C_g} \hat\phi_i}
+\deqn{\hat\Phi_g = \frac{G}{n} \sum_{i \in C_g} \hat\phi_i,
+  \qquad
+  \tilde\Phi_g = \frac{G}{n} \sum_{i \in C_g} \tilde\phi_i
+  = G\,\Delta_g\hat\theta,}
 
-and the variance is computed as
+where \eqn{\Delta_g\hat\theta = \sum_{i \in C_g}
+\Delta_i\hat\theta = \frac{1}{G}(I_p - \hat{H}_g)^{-1}
+\hat\Phi_g}, giving
 
 \deqn{V_{\mathrm{HC0}} = \frac{1}{G^2} \sum_{g=1}^{G}
-  \hat\Phi_g\,\hat\Phi_g'.}
+  \hat\Phi_g\,\hat\Phi_g^\top, \qquad
+  V_{\mathrm{HC1}} = \frac{G}{G - p}\,V_{\mathrm{HC0}},
+  \qquad
+  V_{\mathrm{HC3}} = \frac{1}{G^2} \sum_{g=1}^{G}
+  \tilde\Phi_g\,\tilde\Phi_g^\top
+  = \sum_{g=1}^{G} (\Delta_g\hat\theta)\,(\Delta_g\hat\theta)^\top.}
 }
 \seealso{
+\code{\link{dfbeta.ral}},
 \code{\link{hatvalues.ral}},
 \code{\link{confint.ral}}
 }

@@ -16,7 +16,7 @@
 #'
 #' and the average treatment effect on the treated (ATT) is defined as
 #'
-#' \deqn{\theta_0^{\textrm{ATT}} = E[Y|D=1] - E[E[Y|D=0, X]|D = 1].}
+#' \deqn{\theta_0^{\textrm{ATT}} = E[Y|D=1] - E[E[Y|D=0, X]|D = 1],}
 #'
 #' where \eqn{W \equiv (Y, D, X)} is the observed random vector.
 #'
@@ -38,7 +38,7 @@
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @inheritParams ddml_apo
 #' @param D The binary endogenous variable of interest.
 #' @param splits An optional list of sample split objects, keyed by
@@ -48,8 +48,9 @@
 #' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_ate} and \code{ddml_att} return objects of S3
-#'     class \code{ddml_ate}/\code{ddml_att} and \code{ddml}. See
-#'     \code{\link{ddml-intro}} for the common output structure.
+#'     class \code{c("ddml_ate", "ddml", "ral")} and
+#'     \code{c("ddml_att", "ddml", "ral")}, respectively. See
+#'     \code{\link{ddml}} for the common output structure.
 #'     Additional pass-through fields: \code{learners},
 #'     \code{learners_DX}.
 #' @export
@@ -94,7 +95,7 @@ ddml_ate <- function(y, D, X,
                      custom_ensemble_weights = NULL,
                      custom_ensemble_weights_DX = custom_ensemble_weights,
                      cluster_variable = seq_along(y),
-                     stratify = TRUE,
+                     stratify = FALSE,
                      trim = 0.01,
                      silent = FALSE,
                      parallel = NULL,
@@ -138,8 +139,6 @@ ddml_ate <- function(y, D, X,
     cv_subsamples_byD = list(
       splits$y_X_D0$cv_subsamples,
       splits$y_X_D1$cv_subsamples))
-  check_subsamples(indxs$subsamples, indxs$subsamples_byD,
-                   stratify, D)
 
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
@@ -166,6 +165,7 @@ ddml_ate <- function(y, D, X,
     custom_ensemble_weights_DX = custom_ensemble_weights_DX,
     cluster_variable = cluster_variable,
     ensemble_type = ensemble_type, shortstack = shortstack,
+    stratify = stratify,
     trim = trim, parallel = parallel, silent = silent,
     splits = apo_splits_1,
     fitted = list(y_X = fitted$y_X_D1,
@@ -186,6 +186,7 @@ ddml_ate <- function(y, D, X,
     custom_ensemble_weights_DX = custom_ensemble_weights_DX,
     cluster_variable = cluster_variable,
     ensemble_type = ensemble_type, shortstack = shortstack,
+    stratify = stratify,
     trim = trim, parallel = parallel, silent = silent,
     splits = apo_splits_0,
     fitted = list(y_X = fitted$y_X_D0,

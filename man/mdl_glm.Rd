@@ -2,29 +2,40 @@
 % Please edit documentation in R/ml_wrappers.R
 \name{mdl_glm}
 \alias{mdl_glm}
+\alias{predict.mdl_glm}
 \title{Wrapper for stats::glm()}
 \usage{
 mdl_glm(y, X, ...)
+
+\method{predict}{mdl_glm}(object, newdata, ...)
 }
 \arguments{
 \item{y}{The outcome variable.}
 
 \item{X}{The feature matrix.}
 
-\item{...}{Additional arguments passed to \code{glm}. See
-\code{\link[stats:glm]{stats::glm()}} for a complete list of arguments.}
+\item{...}{Additional arguments passed to \code{\link[stats:glm]{stats::glm()}} or
+\code{\link[stats:predict.glm]{predict.glm}}.}
+
+\item{object}{A fitted \code{mdl_glm} object.}
+
+\item{newdata}{A feature matrix for prediction.}
 }
 \value{
 \code{mdl_glm} returns an object of S3 class \code{mdl_glm} as a
 simple mask of the return object of \code{\link[stats:glm]{stats::glm()}}.
+
+\code{predict.mdl_glm} returns a numeric vector of predicted
+response values.
 }
 \description{
 Simple wrapper for \code{\link[stats:glm]{stats::glm()}}.
 }
 \examples{
-glm_fit <- mdl_glm(sample(0:1, 100, replace = TRUE),
-                   matrix(rnorm(1000), 100, 10))
+X <- matrix(rnorm(1000), 100, 10)
+glm_fit <- mdl_glm(sample(0:1, 100, replace = TRUE), X, family = binomial())
 class(glm_fit)
+head(predict(glm_fit, newdata = X))
 }
 \seealso{
 \code{\link[stats:glm]{stats::glm()}}

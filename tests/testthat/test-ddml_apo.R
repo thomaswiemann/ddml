@@ -31,7 +31,7 @@ test_that("ddml_apo computes with weights", {
                              d = 0,
                              weights = weights,
                              learners = learners,
-                             stratify = FALSE,
+                             stratify = TRUE,
                              cv_folds = 3,
                              sample_folds = 3,
                              silent = TRUE)
@@ -275,4 +275,36 @@ test_that("ddml_apo classification w/ glmnet, ranger, xgboost works", {
 
   expect_true(inherits(ddml_apo_fit, "ddml_apo"))
   expect_equal(length(coef(ddml_apo_fit)), 1)
+})#TEST_THAT
+
+test_that("ddml_apo validates discrete target level representation", {
+  set.seed(42)
+  nobs <- 500
+  X <- matrix(rnorm(nobs * 3), nobs, 3)
+  D_cont <- rnorm(nobs)
+  y <- D_cont + X[, 1] + rnorm(nobs)
+
+  expect_error(
+    ddml_apo(y, D_cont, X, d = 1,
+             learners = list(what = ols),
+             sample_folds = 3, silent = TRUE),
+    "both 0 and 1 observed"
+  )
+
+  D_sparse <- c(rep(1, 2), rep(0, nobs - 2))
+  expect_error(
+    ddml_apo(y, D_sparse, X, d = 1,
+             learners = list(what = ols),
+             stratify = TRUE,
+             sample_folds = 3, silent = TRUE),
+    "smaller than the number of sample folds"
+  )
+
+  # Non-integer discrete treatment levels remain supported
+  D_disc <- sample(c(0, 0.5, 1), nobs, replace = TRUE)
+  y_disc <- 2 * (D_disc == 0.5) + X[, 1] + rnorm(nobs)
+  fit_disc <- ddml_apo(y_disc, D_disc, X, d = 0.5,
+                       learners = list(what = ols),
+                       sample_folds = 3, silent = TRUE)
+  expect_s3_class(fit_disc, "ddml_apo")
 })#TEST_THAT

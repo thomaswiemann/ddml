@@ -91,6 +91,7 @@ late_fit_short <- ddml_late(y, D, Z, X,
                             ensemble_type = 'nnls1',
                             shortstack = TRUE,
                             sample_folds = 10,
+                            stratify = TRUE,
                             silent = TRUE)
 summary(late_fit_short)
 #> DDML estimation: Local Average Treatment Effect 

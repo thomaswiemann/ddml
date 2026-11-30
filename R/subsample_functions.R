@@ -6,10 +6,11 @@
 #'     cross-validation fold indices, respecting cluster identifiers and
 #'     optional treatment stratification.
 #'
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @param D Optional treatment vector for stratified or per-arm splits.
 #' @param stratify Logical; if \code{TRUE}, stratifies folds across levels of
-#'     \code{D}. Default \code{!is.null(D)}.
+#'     \code{D} (requires \code{D} to be constant within clusters). Default
+#'     \code{FALSE}.
 #' @param subsamples Optional pre-specified list of outer fold index vectors.
 #' @param subsamples_byD Optional pre-specified per-arm outer fold lists.
 #' @param cv_subsamples Optional pre-specified inner CV fold lists.
@@ -23,7 +24,7 @@ get_sample_splits <- function(cluster_variable,
                               sample_folds = 10,
                               cv_folds = NULL,
                               D = NULL,
-                              stratify = !is.null(D),
+                              stratify = FALSE,
                               subsamples = NULL,
                               subsamples_byD = NULL,
                               cv_subsamples = NULL,
@@ -37,6 +38,8 @@ get_sample_splits <- function(cluster_variable,
   if (!is.null(cv_subsamples_byD) &&
       all(vapply(cv_subsamples_byD, is.null, logical(1))))
     cv_subsamples_byD <- NULL
+
+  fresh_splits <- is.null(subsamples) && is.null(subsamples_byD)
 
   # Auto-merge subsamples_byD into subsamples when only byD is given
   if (is.null(subsamples) && !is.null(subsamples_byD)) {
@@ -67,7 +70,7 @@ get_sample_splits <- function(cluster_variable,
         D_k <- D[-subsamples[[k]]]
         cv_tmp <- get_crossfit_indices(
           cl_k, sample_folds = cv_folds,
-          D = D_k, by_D = TRUE, stratify = FALSE)
+          D = D_k, by_D = TRUE, stratify = stratify)
         cv_subsamples[[k]] <- cv_tmp$subsamples
         cv_byD_raw[[k]] <- cv_tmp$subsamples_byD
       } else {
@@ -89,9 +92,20 @@ get_sample_splits <- function(cluster_variable,
     n_sf <- length(subsamples)
     cv_byD_raw <- rep(list(NULL), n_sf)
     for (k in seq_len(n_sf)) {
+      if (any(lengths(cv_subsamples[[k]]) == 0L)) {
+        stop("At least one fold is empty; reduce 'sample_folds'/'cv_folds' ",
+             "or set stratify = TRUE.", call. = FALSE)
+      }#IF
       D_k <- D[-subsamples[[k]]]
       cv_byD_raw[[k]] <- derive_subsamples_byD(
         cv_subsamples[[k]], D_k)
+      for (d in seq_along(cv_byD_raw[[k]])) {
+        if (any(lengths(cv_byD_raw[[k]][[d]]) == 0L)) {
+          stop("At least one fold has zero observations for a treatment ",
+               "level; reduce 'sample_folds'/'cv_folds' or set ",
+               "stratify = TRUE.", call. = FALSE)
+        }#IF
+      }#FOR
     }#FOR
     cv_subsamples_byD <- switch_list_levels(cv_byD_raw)
   }#IF
@@ -106,6 +120,10 @@ get_sample_splits <- function(cluster_variable,
   if (!by_D) {
     subsamples_byD <- NULL
     cv_subsamples_byD <- NULL
+  }#IF
+
+  if (fresh_splits) {
+    check_subsamples(subsamples, subsamples_byD, stratify, D)
   }#IF
 
   # Return output as list
@@ -226,7 +244,7 @@ get_crossfit_indices <- function(cluster_variable,
                                  sample_folds = 10,
                                  D = NULL,
                                  by_D = !is.null(D),
-                                 stratify = by_D,
+                                 stratify = FALSE,
                                  subsamples = NULL,
                                  subsamples_byD = NULL) {
 
@@ -258,6 +276,20 @@ get_crossfit_indices <- function(cluster_variable,
     }#IFELSE
     subsamples <- cl_folds$subsamples
     subsamples_byD <- cl_folds$subsamples_byD
+  }#IF
+
+  if (any(lengths(subsamples) == 0L)) {
+    stop("At least one fold is empty; reduce 'sample_folds'/'cv_folds' ",
+         "or set stratify = TRUE.", call. = FALSE)
+  }#IF
+  if (by_D) {
+    for (d in seq_along(subsamples_byD)) {
+      if (any(lengths(subsamples_byD[[d]]) == 0L)) {
+        stop("At least one fold has zero observations for a treatment ",
+             "level; reduce 'sample_folds'/'cv_folds' or set ",
+             "stratify = TRUE.", call. = FALSE)
+      }#IF
+    }#FOR
   }#IF
 
   # Return list of NULLs if by_D is FALSE
@@ -330,145 +362,49 @@ check_subsamples <- function(subsamples, subsamples_byD, stratify,
 # Stratified crossfit indices construction
 get_cf_indices_stratified <- function(cluster_variable, sample_folds,
                                       D) {
-
-  # Data parameters
   nobs <- length(cluster_variable)
   D_levels <- sort(unique(D))
   nD_levels <- length(D_levels)
-  is_D <- rep(list(NULL), nD_levels)
-  nobs_byD <- rep(0, nD_levels)
-  nclusters_byD <- rep(0, nD_levels)
-  for (d in seq_len(nD_levels)) {
-    is_D[[d]] <- which(D == D_levels[d])
-    nobs_byD[[d]] <- length(is_D[[d]])
-    nclusters_byD[d] <- length(unique(cluster_variable[is_D[[d]]]))
-  }#FOR
+  is_D <- lapply(D_levels, function(d) which(D == d))
+  nclusters_byD <- vapply(is_D, function(idx) {
+    length(unique(cluster_variable[idx]))
+  }, integer(1))#VAPPLY
 
-  # Error if number of clusters is smaller than the number of sample folds
-  if (min(nclusters_byD) < sample_folds)
-    stop(paste0("Number of clusters for at least one treatment level is ",
-                "smaller than the number of sample folds."), call. = FALSE)
+  if (min(nclusters_byD) < sample_folds) {
+    stop("Number of clusters for at least one treatment level is ",
+         "smaller than the number of sample folds.", call. = FALSE)
+  }#IF
 
-  # Check for clustering
   cluster <- (length(unique(cluster_variable)) != nobs)
 
   if (cluster) {
+    cl_fac <- factor(cluster_variable, levels = unique(cluster_variable))
+    nclusters <- nlevels(cl_fac)
+    cl_id <- as.integer(cl_fac)
+    D_cl <- D[match(seq_len(nclusters), cl_id)]
+    if (any(D != D_cl[cl_id])) {
+      stop("Stratified sampling requires 'D' to be constant within ",
+           "clusters; set stratify = FALSE.", call. = FALSE)
+    }#IF
 
-    clusters <- unique(cluster_variable)
-    nclusters <- length(clusters)
-
-    if (nclusters > 10000)
-      warning(paste0(
-        "Stratified subsample construction can take a long time",
-        " when there are many clusters. Check whether",
-        " stratification is necessary if you're short on time."),
-        call. = FALSE)
-
-    # Map cluster ids to indices in cluster_variable
-    cl_indx_list <- split(seq_along(cluster_variable),
-                          cluster_variable)
-    cl_indx_list_byD <- rep(list(NULL), nD_levels)
-    for (d in seq_len(nD_levels)) {
-      cluster_variable_d <- cluster_variable[D == D_levels[d]]
-      cl_indx_list_byD[[d]] <-
-        split(seq_along(cluster_variable_d), cluster_variable_d)
-    }#FOR
-
-    # Calculate total D counts across clusters
-    cluster_D_values <- lapply(clusters, function(cl) {
-      unique(D[cl_indx_list[[as.character(cl)]]])
-    })#LAPPLY
-    names(cluster_D_values) <- clusters
-    total_D_counts <- table(factor(unlist(cluster_D_values),
-                                   levels = D_levels))
-
-    # Calculate D counts per cluster (binary: is D level present?)
-    cluster_D_counts <- lapply(clusters, function(cl) {
-      D_values <- unique(D[cl_indx_list[[as.character(cl)]]])
-      counts <- as.numeric(D_levels %in% D_values)
-      names(counts) <- as.character(D_levels)
-      counts
-    })#LAPPLY
-    names(cluster_D_counts) <- clusters
-
-    # Create a data frame with clusters and their D counts
-    cluster_info <- data.frame(
-      cluster = clusters,
-      total_observations = lengths(cl_indx_list)[as.character(clusters)],
-      stringsAsFactors = FALSE)
-    cluster_counts_matrix <- do.call(rbind, cluster_D_counts)
-    cluster_info <- cbind(cluster_info, cluster_counts_matrix)
-    cluster_info <- cluster_info[
-      order(-cluster_info$total_observations), ]
-
-    # Assign clusters to folds to balance D counts
-    fold_counts_byD <- matrix(0, nrow = nD_levels,
-                              ncol = sample_folds)
-    rownames(fold_counts_byD) <- as.character(D_levels)
     fold_assign <- integer(nclusters)
-    names(fold_assign) <- as.character(clusters)
-    D_folds_list <- list()
-    for (D_value in D_levels) {
-      D_folds_list[[as.character(D_value)]] <-
-        vector("list", sample_folds)
-    }#FOR
-    for (i in seq_len(nrow(cluster_info))) {
-      cl <- cluster_info$cluster[i]
-      D_counts <- as.numeric(cluster_info[i, -(1:2)])
-      names(D_counts) <- colnames(cluster_info)[-(1:2)]
-
-      imbalance <- vapply(seq_len(sample_folds), function(k) {
-        new_fold_counts_byD <- fold_counts_byD
-        new_fold_counts_byD[, k] <-
-          new_fold_counts_byD[, k] + D_counts
-        range_per_D <- apply(new_fold_counts_byD, 1,
-                             function(x) max(x) - min(x))
-        sum(range_per_D)
-      }, FUN.VALUE = numeric(1))#VAPPLY
-
-      best_fold <- which.min(imbalance)
-      fold_assign[as.character(cl)] <- best_fold
-
-      fold_counts_byD[, best_fold] <-
-        fold_counts_byD[, best_fold] + D_counts
-    }#FOR
-
-    # Create subsamples from fold assignments
-    subsamples <- rep(list(NULL), sample_folds)
-    subsamples_byD <- rep(list(NULL), nD_levels)
-    for (k in seq_len(sample_folds)) {
-      subsamples[[k]] <-
-        unlist(unname(
-          cl_indx_list[names(which(fold_assign == k))]))
-      for (d in seq_len(nD_levels)) {
-        subsamples_byD[[d]][[k]] <-
-          unlist(unname(
-            cl_indx_list_byD[[d]][names(which(fold_assign == k))]))
-      }#FOR
-    }#FOR
-
-  } else {
-
-    # Non-clustered: create random subsamples by treatment level
-    is_D <- rep(list(NULL), nD_levels)
-    nobs_byD <- rep(0, nD_levels)
-    subsamples_byD <- rep(list(NULL), nD_levels)
     for (d in seq_len(nD_levels)) {
-      is_D[[d]] <- which(D == D_levels[d])
-      nobs_byD[[d]] <- length(is_D[[d]])
-      subsamples_byD[[d]] <- generate_subsamples(nobs_byD[d],
-                                                 sample_folds)
+      cl_d <- which(D_cl == D_levels[d])
+      cl_folds_d <- generate_subsamples(length(cl_d), sample_folds)
+      for (k in seq_len(sample_folds)) {
+        fold_assign[cl_d[cl_folds_d[[k]]]] <- k
+      }#FOR
     }#FOR
 
-    # Merge subsamples across treatment levels
-    subsamples <- rep(list(NULL), sample_folds)
-    for (k in seq_len(sample_folds)) {
-      for (d in seq_len(nD_levels)) {
-        subsamples[[k]] <- c(subsamples[[k]],
-          seq_len(nobs)[is_D[[d]]][subsamples_byD[[d]][[k]]])
-      }#FOR
-      subsamples[[k]] <- sort(subsamples[[k]])
-    }#FOR
+    subsamples <- lapply(seq_len(sample_folds), function(k) {
+      which(fold_assign[cl_id] == k)
+    })#LAPPLY
+    subsamples_byD <- derive_subsamples_byD(subsamples, D)
+  } else {
+    subsamples_byD <- lapply(is_D, function(idx) {
+      generate_subsamples(length(idx), sample_folds)
+    })#LAPPLY
+    subsamples <- merge_subsamples_byD(subsamples_byD, D)
   }#IFELSE
 
   list(subsamples = subsamples,

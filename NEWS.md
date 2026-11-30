@@ -10,7 +10,7 @@
 * Adds `stack_loss()`, `stack_loss_mse()`, `stack_predictions()`, `get_sample_splits()`, `get_pair_splits()`, and `with_parallel()` for general smooth convex stacking and custom nuisance pipelines; adds `loss` argument to `crossval()`, `crosspred()`, `shortstacking()`, `ensemble()`, `ensemble_weights()`, and `ddml()`.
 * Defaults `mdl_xgboost()` and `mdl_ranger()` to single-threaded execution (`nthreads = 1L` and `num.threads = 1L`).
 * Adds `fitted`/`splits` pass-through to all `ddml_*()` estimators.
-* New S3 methods: `plot()`, `as.list()`, `hatvalues()`, `nobs()`, multi-ensemble `tidy()`/`glance()`.
+* New S3 methods: `plot()`, `as.list()`, `dfbeta()`, `hatvalues()`, `nobs()`, multi-ensemble `tidy()`/`glance()`.
 * Adds uniform confidence bands via multiplier bootstrap (`confint(uniform = TRUE)`).
 * Adds HC0/HC3 variance estimators, parallel computation, stratified cross-fitting, cluster-aware splitting, and input validation.
 * Adds `broom` compatibility.

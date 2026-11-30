@@ -314,13 +314,124 @@ test_that("ddml_attgt dinf_dtheta is diagonal across cells", {
     }#FOR
   }#FOR
 
+  # HC3 adjusts each cell by its own 1 - h_{i,c} rather than summing C_ cells,
+  # and propagates linearly through rectangular contrasts R
+  for (cc in seq_len(C_)) {
+    h_cc <- -fit$dinf_dtheta[, cc, cc, 1] / n
+    phi_cc_hc3 <- fit$inf_func[, cc, 1] / (1 - h_cc)
+    expect_equal(vcov(fit, type = "HC3")[cc, cc],
+                 sum(phi_cc_hc3^2) / n^2,
+                 tolerance = 1e-12)
+  }#FOR
+
   R <- matrix(1 / C_, nrow = C_, ncol = 1,
               dimnames = list(rownames(fit$coefficients), "avg"))
   lc <- lincom(fit, R = R)
-  expected_dinf <- as.numeric(
-    rowSums(vapply(seq_len(C_),
-                   function(cc) fit$dinf_dtheta[, cc, cc, 1] * R[cc, 1]^2,
-                   numeric(n))))
-  expect_equal(as.numeric(lc$dinf_dtheta[, 1, 1, 1]),
-               expected_dinf, tolerance = 1e-12)
+  expect_null(lc$dinf_dtheta)
+  expect_equal(as.numeric(vcov(lc, type = "HC3")),
+               as.numeric(t(R) %*% vcov(fit, type = "HC3") %*% R),
+               tolerance = 1e-12)
+  lc_100 <- lincom(fit, R = 100 * R)
+  expect_equal(as.numeric(vcov(lc_100, type = "HC3")),
+               1e4 * as.numeric(vcov(lc, type = "HC3")),
+               tolerance = 1e-12)
+})#TEST_THAT
+
+test_that("ddml_attgt excludes anticipating and future-cohort controls", {
+  set.seed(101)
+  n_per <- 250
+  G <- rep(c(3, 4, 5, Inf), each = n_per)
+  n <- length(G)
+  X <- matrix(rnorm(n * 2), n, 2)
+
+  # 5-period panel with anticipation = 1:
+  # For (g = 3, t = 3), base_t = 1 and cutoff = max(3, 1) + 1 = 4, so cohort 4
+  # (anticipating at t = 3) is excluded while cohorts 5 and Inf remain controls.
+  y5 <- matrix(rnorm(n * 5), n, 5)
+  fit_a1 <- ddml_attgt(y5, X, t = 1:5, G = G,
+                       learners = list(what = ols),
+                       control_group = "notyettreated",
+                       anticipation = 1,
+                       sample_folds = 2, cv_folds = 2,
+                       silent = TRUE)
+  ci_33 <- fit_a1$cell_info[fit_a1$cell_info$group == 3 &
+                            fit_a1$cell_info$time == 3, ]
+  expect_equal(ci_33$base_period, 1L)
+  expect_equal(ci_33$n_control, 2L * n_per)
+
+  # Pre-treatment cell (g = 5, t = 1) with anticipation = 1 has base_t = 3 and
+  # cutoff = max(1, 3) + 1 = 4, excluding cohorts 3 and 4 (retaining Inf only).
+  ci_51 <- fit_a1$cell_info[fit_a1$cell_info$group == 5 &
+                            fit_a1$cell_info$time == 1, ]
+  expect_equal(ci_51$base_period, 3L)
+  expect_equal(ci_51$n_control, n_per)
+
+  # 4-period panel where G = 5 > max(t):
+  # At t = 4 with anticipation = 1, cohort 5 already anticipates treatment and
+  # must be excluded from "notyettreated"; it is never in "nevertreated".
+  y4 <- y5[, 1:4]
+  fit_nyt4 <- ddml_attgt(y4, X, t = 1:4, G = G,
+                         learners = list(what = ols),
+                         control_group = "notyettreated",
+                         anticipation = 1,
+                         sample_folds = 2, cv_folds = 2,
+                         silent = TRUE)
+  expect_false(5 %in% fit_nyt4$cell_info$group)
+  ci_33_t4 <- fit_nyt4$cell_info[fit_nyt4$cell_info$group == 3 &
+                                 fit_nyt4$cell_info$time == 3, ]
+  ci_34_t4 <- fit_nyt4$cell_info[fit_nyt4$cell_info$group == 3 &
+                                 fit_nyt4$cell_info$time == 4, ]
+  expect_equal(ci_33_t4$n_control, 2L * n_per)
+  expect_equal(ci_34_t4$n_control, n_per)
+
+  fit_nt4 <- ddml_attgt(y4, X, t = 1:4, G = G,
+                        learners = list(what = ols),
+                        control_group = "nevertreated",
+                        anticipation = 1,
+                        sample_folds = 2, cv_folds = 2,
+                        silent = TRUE)
+  expect_true(all(fit_nt4$cell_info$n_control == n_per))
+})#TEST_THAT
+
+test_that("ddml_attgt supports stratify = TRUE on cluster-constant G", {
+  set.seed(77)
+  n_cl <- 120
+  G_cl <- rep(c(3, 4, Inf), each = n_cl / 3)
+  cl_id <- rep(seq_len(n_cl), each = 4)
+  n <- length(cl_id)
+  G_const <- G_cl[cl_id]
+  X <- matrix(rnorm(n * 2), n, 2)
+  y <- matrix(rnorm(n * 4), n, 4)
+
+  set.seed(88)
+  fit_strat <- ddml_attgt(y, X, t = 1:4, G = G_const,
+                          learners = list(what = ols),
+                          cluster_variable = cl_id,
+                          stratify = TRUE,
+                          sample_folds = 3, cv_folds = 2,
+                          silent = TRUE)
+  expect_s3_class(fit_strat, "ddml_attgt")
+
+  # Mixing 0 and Inf for never-treated units normalizes to one cohort
+  G_0inf <- G_const
+  nt_idx <- which(is.infinite(G_0inf))
+  G_0inf[nt_idx[seq(1, length(nt_idx), by = 2)]] <- 0
+  set.seed(88)
+  fit_0inf <- ddml_attgt(y, X, t = 1:4, G = G_0inf,
+                         learners = list(what = ols),
+                         cluster_variable = cl_id,
+                         stratify = TRUE,
+                         sample_folds = 3, cv_folds = 2,
+                         silent = TRUE)
+  expect_equal(coef(fit_0inf), coef(fit_strat))
+
+  G_mixed <- sample(c(3, 4, Inf), n, replace = TRUE)
+  expect_error(
+    ddml_attgt(y, X, t = 1:4, G = G_mixed,
+               learners = list(what = ols),
+               cluster_variable = cl_id,
+               stratify = TRUE,
+               sample_folds = 3, cv_folds = 2,
+               silent = TRUE),
+    "constant within clusters")
 })#TEST_THAT

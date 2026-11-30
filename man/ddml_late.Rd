@@ -20,7 +20,7 @@ ddml_late(
   custom_ensemble_weights_DXZ = custom_ensemble_weights,
   custom_ensemble_weights_ZX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -44,22 +44,22 @@ single learner or stacking with multiple learners is used for
 estimation of the conditional expectation functions.
 If a single learner is used, \code{learners} is a list with
 two named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
 }
 If stacking with multiple learners is used, \code{learners} is
 a list of lists, each containing three named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
-\item{\code{assign_X} An optional vector of column indices
+\item{\code{assign_X}}{An optional vector of column indices
 corresponding to control variables in \code{X} that
 are passed to the base learner.}
 }
@@ -77,14 +77,14 @@ identical to \code{learners}.}
 \item{ensemble_type}{Ensemble method to combine base learners into
 final estimate of the conditional expectation functions.
 Possible values are:
-\itemize{
-\item{\code{"nnls"} Non-negative least squares.}
-\item{\code{"nnls1"} Non-negative least squares with the
+\describe{
+\item{\code{"nnls"}}{Non-negative least squares.}
+\item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
-\item{\code{"singlebest"} Select base learner with minimum
+\item{\code{"singlebest"}}{Select base learner with minimum
 MSPE.}
-\item{\code{"ols"} Ordinary least squares.}
-\item{\code{"average"} Simple average over base learners.}
+\item{\code{"ols"}}{Ordinary least squares.}
+\item{\code{"average"}}{Simple average over base learners.}
 }
 Multiple ensemble types may be passed as a vector of strings.}
 
@@ -98,7 +98,7 @@ user-specified ensemble weights. Each column corresponds to a
 custom ensemble specification, each row corresponds to a base
 learner in \code{learners} (in chronological order). Optional
 column names are used to name the estimation results
-corresponding the custom ensemble specification.}
+corresponding to the custom ensemble specification.}
 
 \item{custom_ensemble_weights_DXZ, custom_ensemble_weights_ZX}{Optional
 arguments to allow for different
@@ -111,7 +111,8 @@ have the same number of columns.}
 \item{cluster_variable}{A vector of cluster indices.}
 
 \item{stratify}{Boolean for stratified cross-fitting: if \code{TRUE},
-subsamples are constructed to be balanced across treatment levels.}
+subsamples are balanced across treatment levels. Default
+\code{FALSE}.}
 
 \item{trim}{Number in (0, 1) for trimming the estimated propensity scores at
 \code{trim} and \code{1-trim}.}
@@ -136,8 +137,7 @@ predictions, typically obtained from a previous fit via
 \code{fit$fitted}. When supplied (together with \code{splits}),
 base learners are not re-fitted; only ensemble weights are
 recomputed. This allows fast re-estimation with a different
-\code{ensemble_type}. See \code{\link{ddml_plm}} for
-an example.}
+\code{ensemble_type}.}
 
 \item{splits}{An optional list of sample split objects, keyed by
 equation name (\code{y_X_Z0}, \code{y_X_Z1}, \code{D_X_Z0},
@@ -156,8 +156,8 @@ weight recomputation.}
 }
 \value{
 \code{ddml_late} returns an object of S3 class
-\code{ddml_late} and \code{ddml}. See
-\code{\link{ddml-intro}} for the common output structure.
+\code{c("ddml_late", "ddml", "ral")}. See
+\code{\link{ddml}} for the common output structure.
 Additional pass-through fields: \code{learners},
 \code{learners_DXZ}, \code{learners_ZX}.
 }
@@ -173,7 +173,7 @@ monotonicity) with a binary instrument \eqn{Z} and a binary treatment
 \eqn{D}, the parameter is identified by the following reduced form
 parameter:
 
-\deqn{\theta_0^{\textrm{LATE}} = \frac{E[E[Y|Z=1, X] - E[Y|Z=0, X]]}{E[E[D|Z=1, X] - E[D|Z=0, X]]}}
+\deqn{\theta_0 = \frac{E[E[Y|Z=1, X] - E[Y|Z=0, X]]}{E[E[D|Z=1, X] - E[D|Z=0, X]]}}
 
 where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector.
 
@@ -188,7 +188,7 @@ and \eqn{p_0(X) = \Pr(Z=1|X)}.
 
 \strong{Jacobian:}
 
-\deqn{J = -E[r_1(X) - r_0(X)]}
+\deqn{J = -E[r_{1,0}(X) - r_{0,0}(X)]}
 
 See \code{\link{ddml-intro}} for how the influence function
 and inference are derived from these components.

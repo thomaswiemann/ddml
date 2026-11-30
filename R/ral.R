@@ -31,10 +31,12 @@
 #' in the \code{inf_func} slot.
 #'
 #' When an observation-level derivative
-#' \eqn{\partial \hat\phi_i / \partial \theta}
-#' is available (stored in \code{dinf_dtheta}), the estimator
-#' supports HC3 inference via leverage; see
-#' \code{\link{hatvalues.ral}}.
+#' \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
+#' is available (stored in \code{dinf_dtheta}), \code{ral()}
+#' constructs the leave-one-out parameter perturbations
+#' \eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) for HC3
+#' inference; see \code{\link{dfbeta.ral}},
+#' \code{\link{hatvalues.ral}}, and \code{\link{vcov.ral}}.
 #'
 #' The RAL framework is estimator-agnostic: it consumes
 #' pre-computed influence functions and does not prescribe how
@@ -51,9 +53,17 @@
 #'     influence function evaluated at each observation.
 #' @param dinf_dtheta Optional 4D array of dimension
 #'     \eqn{n \times p \times p \times}{n x p x p x}
-#'     \code{nfit}. The derivative of the influence function
-#'     with respect to \eqn{\theta}, used for HC3 leverage.
-#'     If \code{NULL}, HC3 is unavailable.
+#'     \code{nfit}. The derivative \eqn{\hat{A}_i = \partial
+#'     \hat\phi_i / \partial \theta^\top}, used to compute
+#'     \code{hatvalues} and default \code{dfbeta}.
+#' @param dfbeta Optional 3D array of dimension
+#'     \eqn{n \times p \times}{n x p x} \code{nfit}.
+#'     Leave-one-out parameter perturbations
+#'     \eqn{\Delta_i\hat\theta} used for HC3 inference; see
+#'     \code{\link{dfbeta.ral}}. By default, computed from
+#'     \code{inf_func}, \code{dinf_dtheta}, and
+#'     \code{cluster_variable} when \code{dinf_dtheta} is
+#'     supplied.
 #' @param nobs Integer number of observations.
 #' @param coef_names Character vector of parameter names (length \eqn{p}).
 #' @param cluster_variable Optional vector of cluster identifiers (length \eqn{n}).
@@ -64,10 +74,14 @@
 #'
 #' @return An object of class \code{ral} (or \code{c(subclass, "ral")}).
 #'
+#' @seealso \code{\link{dfbeta.ral}}, \code{\link{hatvalues.ral}},
+#'     \code{\link{vcov.ral}}, \code{\link{lincom}}
+#'
 #' @export
 ral <- function(coefficients,
                 inf_func,
                 dinf_dtheta = NULL,
+                dfbeta = NULL,
                 nobs,
                 coef_names,
                 cluster_variable = NULL,
@@ -98,11 +112,25 @@ ral <- function(coefficients,
     }#IF
   }#IF
 
+  if (missing(dfbeta)) {
+    dfbeta <- compute_dfbeta(inf_func, dinf_dtheta, cluster_variable)
+  }#IF
+  if (!is.null(dfbeta)) {
+    if (!is.numeric(dfbeta) || length(dim(dfbeta)) != 3) {
+      stop("'dfbeta' must be a 3D numeric array or NULL.", call. = FALSE)
+    }#IF
+    if (dim(dfbeta)[1] != nobs || dim(dfbeta)[2] != p ||
+        dim(dfbeta)[3] != nfit) {
+      stop("'dfbeta' dimensions must be (nobs x p x nfit).", call. = FALSE)
+    }#IF
+  }#IF
+
   # Assemble the object
   obj <- c(list(
     coefficients = coefficients,
     inf_func = inf_func,
     dinf_dtheta = dinf_dtheta,
+    dfbeta = dfbeta,
     nobs = nobs,
     nfit = nfit,
     coef_names = coef_names,
@@ -169,30 +197,40 @@ nobs.ral <- function(object, ...) {
   object$nobs
 }#NOBS.RAL
 
-#' Extract leverage (Hat Values)
+#' Extract Leverage (Hat Values)
 #'
-#' @description Computes the leverage (hat values)
-#'     for a RAL estimator. Used internally for HC3 standard
-#'     errors.
+#' @description Computes the scalar observation leverage (hat values)
+#'     for a RAL estimator.
 #'
-#' @details The leverage for observation \eqn{i}
-#'     is
+#' @details The scalar leverage for observation \eqn{i} is
 #'
 #' \deqn{h_i(\theta)
 #'   = -\mathrm{tr}\!\left(
 #'   \frac{1}{n}
 #'   \frac{\partial \phi_i(\theta)}
-#'   {\partial \theta}
+#'   {\partial \theta^\top}
 #' \right).}
 #'
 #' The sample analog replaces \eqn{\phi_i(\theta)} with its
-#' estimate \eqn{\hat\phi_i}: \eqn{\hat{h}_i = h_i(\hat\theta).}
+#' estimate \eqn{\hat\phi_i}:
+#' \eqn{\hat{h}_i = -\frac{1}{n}\,\mathrm{tr}(\hat{A}_i)}, where
+#' \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
+#' is stored in \code{dinf_dtheta}. For DML estimators with
+#' \eqn{\phi_\theta(W_i; \theta, \eta, J) = -J^{-1}\,m(W_i;
+#' \theta, \eta)} (see \code{\link{ddml-intro}}), holding
+#' \eqn{J} fixed gives
 #'
-#' The derivative \eqn{\partial \hat\phi_i / \partial \theta}
-#' is stored in the \code{dinf_dtheta} slot. For the specific
-#' form of this derivative in the DML context, see
-#' \code{\link{ddml-intro}}. For the leverage of linear
-#' combinations, see \code{\link{lincom}}.
+#' \deqn{A_i(\theta, \eta, J)
+#'   = \frac{\partial \phi_\theta(W_i; \theta, \eta, J)}
+#'   {\partial \theta^\top}
+#'   = -J^{-1}\frac{\partial m(W_i; \theta, \eta)}
+#'   {\partial \theta^\top},}
+#'
+#' so \eqn{\hat{h}_i = \frac{1}{n}\,\mathrm{tr}\!\left(
+#' \hat{J}^{-1}\,\partial m(W_i; \hat\theta, \hat\eta_{-k(i)})
+#' / \partial \theta^\top\right)}. For leave-one-out parameter
+#' perturbations and HC3 variance estimation, see
+#' \code{\link{dfbeta.ral}} and \code{\link{vcov.ral}}.
 #'
 #' @param model An object inheriting from class \code{ral}.
 #' @param fit_idx Integer index of the fit to extract leverage
@@ -200,6 +238,8 @@ nobs.ral <- function(object, ...) {
 #' @param ... Currently unused.
 #'
 #' @return A numeric vector of leverage values.
+#'
+#' @seealso \code{\link{dfbeta.ral}}, \code{\link{vcov.ral}}
 #'
 #' @importFrom stats hatvalues
 #' @method hatvalues ral
@@ -223,43 +263,223 @@ hatvalues.ral <- function(model, fit_idx = 1, ...) {
   as.vector(h)
 }#HATVALUES.RAL
 
+#' Extract Leave-One-Out Parameter Perturbations (DFBETA)
+#'
+#' @description Extracts the one-step leave-one-out parameter
+#'     perturbations for a RAL estimator, used directly for HC3
+#'     variance estimation.
+#'
+#' @details Let \eqn{\hat\phi_i} denote the estimated influence
+#'     function (\code{inf_func}) and
+#'     \eqn{\hat{H}_i = -\hat{A}_i / n} the observation hat
+#'     matrix constructed from \code{dinf_dtheta}
+#'     (\eqn{\hat{A}_i = \partial \hat\phi_i / \partial
+#'     \theta^\top}, computed holding cross-fitted nuisances
+#'     and \eqn{\hat{J}} fixed for DML estimators; see
+#'     \code{\link{hatvalues.ral}}). Without clustering, the
+#'     one-step leave-one-out parameter perturbation for
+#'     observation \eqn{i} is
+#'
+#' \deqn{\Delta_i\hat\theta
+#'   = \hat\theta - \hat\theta^{(-i)}
+#'   = \frac{1}{n}\,(I_p - \hat{H}_i)^{-1}\hat\phi_i.}
+#'
+#' When \code{cluster_variable} identifies \eqn{G < n} clusters
+#' \eqn{C_1, \ldots, C_G}, observation \eqn{i} uses the cluster
+#' hat matrix \eqn{\hat{H}_g = -\frac{1}{n}\sum_{j \in C_g}
+#' \hat{A}_j} for its cluster \eqn{g = g(i)}:
+#'
+#' \deqn{\Delta_i\hat\theta
+#'   = \frac{1}{n}\,(I_p - \hat{H}_{g(i)})^{-1}\hat\phi_i,}
+#'
+#' so summing within cluster \eqn{g} recovers the
+#' leave-one-cluster-out perturbation
+#' \eqn{\Delta_g\hat\theta = \sum_{i \in C_g} \Delta_i\hat\theta
+#' = \hat\theta - \hat\theta^{(-g)}}.
+#'
+#' @param model An object inheriting from class \code{ral}.
+#' @param fit_idx Integer index of the fit to extract
+#'     perturbations for. Defaults to 1.
+#' @param ... Currently unused.
+#'
+#' @return A numeric \eqn{n \times p}{n x p} matrix of
+#'     leave-one-out parameter perturbations.
+#'
+#' @seealso \code{\link{hatvalues.ral}}, \code{\link{vcov.ral}},
+#'     \code{\link{lincom}}
+#'
+#' @importFrom stats dfbeta
+#' @method dfbeta ral
+#' @export
+dfbeta.ral <- function(model, fit_idx = 1, ...) {
+  validate_fit_idx(model, fit_idx = fit_idx)
+  n <- model$nobs
+  p <- nrow(model$coefficients)
+  if (is.null(model$dfbeta)) {
+    warning("dfbeta: dfbeta not available; returning NA",
+            call. = FALSE)
+    return(matrix(NA_real_, n, p,
+                  dimnames = list(NULL, model$coef_names)))
+  }#IF
+  dfb <- matrix(model$dfbeta[, , fit_idx], n, p,
+                dimnames = list(NULL, model$coef_names))
+  if (anyNA(dfb)) {
+    warning("dfbeta: singular (I - H) encountered; returning NA",
+            call. = FALSE)
+  }#IF
+  dfb
+}#DFBETA.RAL
+
+# Delta_i theta = (I_p - H_{g(i)})^{-1} phi_i / n across fits
+compute_dfbeta <- function(inf_func, dinf_dtheta, cluster_variable = NULL) {
+  if (is.null(dinf_dtheta)) return(NULL)
+
+  dims <- dim(inf_func)
+  n <- dims[1]
+  p <- dims[2]
+  nfit <- dims[3]
+
+  clustered <- !is.null(cluster_variable) &&
+    length(unique(cluster_variable)) < n
+  if (clustered) {
+    u_cl <- unique(cluster_variable)
+    cl_idx <- match(cluster_variable, u_cl)
+    n_eff <- length(u_cl)
+  } else {
+    n_eff <- n
+  }#IFELSE
+
+  out <- array(NA_real_, dim = c(n, p, nfit))
+  off_diag <- if (p > 1L) !as.vector(diag(TRUE, p)) else NULL
+  diag_cols <- seq(1L, p * p, by = p + 1L)
+  I_p <- diag(p)
+
+  for (j in seq_len(nfit)) {
+    b_j <- matrix(inf_func[, , j], nrow = n, ncol = p) / n
+    A_mat <- matrix(dinf_dtheta[, , , j], nrow = n, ncol = p * p)
+    H_mat <- if (clustered) {
+      -rowsum(A_mat, cl_idx, reorder = TRUE) / n
+    } else {
+      -A_mat / n
+    }#IFELSE
+
+    if (p == 1L) {
+      denom <- 1 - H_mat[, 1]
+      denom[abs(denom) <= .Machine$double.eps] <- NA_real_
+      if (clustered) denom <- denom[cl_idx]
+      out[, 1, j] <- b_j[, 1] / denom
+      next
+    }#IF
+
+    if (!anyNA(H_mat) && all(H_mat[, off_diag, drop = FALSE] == 0)) {
+      denom <- 1 - H_mat[, diag_cols, drop = FALSE]
+      denom[abs(denom) <= .Machine$double.eps] <- NA_real_
+      if (clustered) denom <- denom[cl_idx, , drop = FALSE]
+      out[, , j] <- b_j / denom
+      next
+    }#IF
+
+    if (p == 2L) {
+      m11 <- 1 - H_mat[, 1]
+      m21 <- -H_mat[, 2]
+      m12 <- -H_mat[, 3]
+      m22 <- 1 - H_mat[, 4]
+      det_m <- m11 * m22 - m12 * m21
+      scale_m <- pmax(1, abs(m11 * m22), abs(m12 * m21))
+      det_m[!is.na(det_m) & abs(det_m) <= .Machine$double.eps * scale_m] <-
+        NA_real_
+      if (clustered) {
+        m11 <- m11[cl_idx]
+        m21 <- m21[cl_idx]
+        m12 <- m12[cl_idx]
+        m22 <- m22[cl_idx]
+        det_m <- det_m[cl_idx]
+      }#IF
+      out[, 1, j] <- (m22 * b_j[, 1] - m12 * b_j[, 2]) / det_m
+      out[, 2, j] <- (-m21 * b_j[, 1] + m11 * b_j[, 2]) / det_m
+      next
+    }#IF
+
+    if (clustered) {
+      W_inv <- array(NA_real_, dim = c(n_eff, p, p))
+      for (g in seq_len(n_eff)) {
+        M_g <- I_p - matrix(H_mat[g, ], p, p)
+        sol <- tryCatch(solve(M_g), error = function(e) NULL)
+        if (!is.null(sol)) W_inv[g, , ] <- sol
+      }#FOR
+      res_j <- matrix(0, nrow = n, ncol = p)
+      for (s in seq_len(p)) {
+        w_s <- matrix(W_inv[cl_idx, , s, drop = FALSE], nrow = n, ncol = p)
+        res_j <- res_j + w_s * b_j[, s]
+      }#FOR
+      out[, , j] <- res_j
+    } else {
+      for (i in seq_len(n)) {
+        M_i <- I_p - matrix(H_mat[i, ], p, p)
+        sol <- tryCatch(solve(M_i, b_j[i, ]), error = function(e) NULL)
+        if (!is.null(sol)) out[i, , j] <- sol
+      }#FOR
+    }#IFELSE
+  }#FOR
+
+  out
+}#COMPUTE_DFBETA
+
 #' Variance-Covariance Matrix for RAL Estimators
 #'
 #' @description Computes a heteroskedasticity-robust
 #'     variance-covariance matrix.
 #'
 #' @details Let \eqn{\hat\phi_i} denote the estimated
-#'     influence function at observation \eqn{i}. Three
+#'     influence function at observation \eqn{i} and
+#'     \eqn{\Delta_i\hat\theta} the leave-one-out parameter
+#'     perturbation (see \code{\link{dfbeta.ral}}). Three
 #'     variance estimators are available:
 #'
 #' \strong{HC0}:
-#' \deqn{V_{\mathrm{HC0}} = \frac{1}{n^2}\sum_i
-#'   \hat\phi_i\,\hat\phi_i'}
+#' \deqn{V_{\mathrm{HC0}} = \frac{1}{n^2}\sum_{i=1}^{n}
+#'   \hat\phi_i\,\hat\phi_i^\top}
 #'
 #' \strong{HC1} (default):
-#' \deqn{V_{\mathrm{HC1}} = V_{\mathrm{HC0}}
-#'   \times \frac{n}{n - p}}
+#' \deqn{V_{\mathrm{HC1}} = \frac{n}{n - p}\,V_{\mathrm{HC0}}}
 #'
 #' \strong{HC3}:
-#' \deqn{V_{\mathrm{HC3}} = \frac{1}{n^2}\sum_i
-#'   \frac{\hat\phi_i\,\hat\phi_i'}
-#'   {(1 - \hat{h}_{\theta,i})^2}}
+#' \deqn{V_{\mathrm{HC3}}
+#'   = \sum_{i=1}^{n} (\Delta_i\hat\theta)\,(\Delta_i\hat\theta)^\top
+#'   = \frac{1}{n^2}\sum_{i=1}^{n} \tilde\phi_i\,\tilde\phi_i^\top,}
 #'
-#' where \eqn{\hat{h}_{\theta,i}} is the leverage;
+#' where \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta
+#' = (I_p - \hat{H}_i)^{-1}\hat\phi_i} is the jackknife
+#' influence function constructed holding cross-fitted
+#' nuisances and \eqn{\hat{J}} fixed (see
+#' \code{\link{dfbeta.ral}}). For unclustered joint linear/IV
+#' estimators where \eqn{\hat{H}_i} has rank one along
+#' \eqn{\hat\phi_i},
+#' \eqn{\tilde\phi_i = \hat\phi_i / (1 - \hat{h}_i)} with
+#' scalar leverage \eqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)};
 #' see \code{\link{hatvalues.ral}}.
 #'
 #' \strong{Cluster-robust inference.} When
 #' \code{cluster_variable} is non-\code{NULL} and identifies
-#' fewer groups than observations, the observation-level
-#' influence functions are aggregated to cluster-level
-#' influence functions
+#' \eqn{G < n} clusters \eqn{C_1, \ldots, C_G},
+#' observation-level quantities are summed within clusters to
 #'
-#' \deqn{\hat\Phi_g = \frac{G}{n} \sum_{i \in C_g} \hat\phi_i} 
+#' \deqn{\hat\Phi_g = \frac{G}{n} \sum_{i \in C_g} \hat\phi_i,
+#'   \qquad
+#'   \tilde\Phi_g = \frac{G}{n} \sum_{i \in C_g} \tilde\phi_i
+#'   = G\,\Delta_g\hat\theta,}
 #'
-#' and the variance is computed as
+#' where \eqn{\Delta_g\hat\theta = \sum_{i \in C_g}
+#' \Delta_i\hat\theta = \frac{1}{G}(I_p - \hat{H}_g)^{-1}
+#' \hat\Phi_g}, giving
 #'
 #' \deqn{V_{\mathrm{HC0}} = \frac{1}{G^2} \sum_{g=1}^{G}
-#'   \hat\Phi_g\,\hat\Phi_g'.}
+#'   \hat\Phi_g\,\hat\Phi_g^\top, \qquad
+#'   V_{\mathrm{HC1}} = \frac{G}{G - p}\,V_{\mathrm{HC0}},
+#'   \qquad
+#'   V_{\mathrm{HC3}} = \frac{1}{G^2} \sum_{g=1}^{G}
+#'   \tilde\Phi_g\,\tilde\Phi_g^\top
+#'   = \sum_{g=1}^{G} (\Delta_g\hat\theta)\,(\Delta_g\hat\theta)^\top.}
 #'
 #' @param object An object inheriting from class \code{ral}.
 #' @param fit_idx Integer index of the fit. Defaults to 1.
@@ -270,7 +490,8 @@ hatvalues.ral <- function(model, fit_idx = 1, ...) {
 #' @return A \eqn{p \times p}{p x p} variance-covariance
 #'     matrix.
 #'
-#' @seealso \code{\link{hatvalues.ral}},
+#' @seealso \code{\link{dfbeta.ral}},
+#'     \code{\link{hatvalues.ral}},
 #'     \code{\link{confint.ral}}
 #'
 #' @method vcov ral
@@ -280,13 +501,15 @@ vcov.ral <- function(object, fit_idx = 1,
                      type = "HC1", ...) {
   type <- validate_fit_idx(object, fit_idx = fit_idx,
                            type = type)
+  n <- object$nobs
+  p <- nrow(object$coefficients)
 
-  if_j <- object$inf_func[, , fit_idx, drop = FALSE]
-  dim(if_j) <- dim(if_j)[1:2]
-  p <- ncol(if_j)
-  n <- nrow(if_j)
+  if_j <- if (type == "HC3") {
+    n * stats::dfbeta(object, fit_idx = fit_idx)
+  } else {
+    matrix(object$inf_func[, , fit_idx], nrow = n, ncol = p)
+  }#IFELSE
 
-  # Cluster aggregation: rescale to cluster-level influence functions
   clustered <- !is.null(object$cluster_variable) &&
     length(unique(object$cluster_variable)) < n
   if (clustered) {
@@ -294,12 +517,6 @@ vcov.ral <- function(object, fit_idx = 1,
     if_j <- if_j * (nrow(if_j) / n)
   }#IF
   n_eff <- nrow(if_j)
-  
-  if (type == "HC3") {
-    h <- stats::hatvalues(object, fit_idx = fit_idx)
-    if (clustered) h <- as.vector(tapply(h, object$cluster_variable, sum))
-    if_j <- if_j / (1 - h)
-  }#IF
 
   V <- crossprod(if_j) / n_eff^2
 
@@ -314,6 +531,18 @@ vcov.ral <- function(object, fit_idx = 1,
 #'
 #' @description Computes confidence intervals for one or more
 #'     parameters.
+#'
+#' @details Pointwise intervals take the form
+#'     \eqn{\hat\theta_k \pm z_{1 - \alpha/2}\,\mathrm{SE}(\hat\theta_k)}
+#'     with standard errors from \code{\link{vcov.ral}}. When
+#'     \code{uniform = TRUE}, simultaneous critical values over
+#'     \code{parm} are computed via the Gaussian multiplier
+#'     bootstrap of Chernozhukov et al. (2013), applied to
+#'     \eqn{\hat\phi_i} for \code{type = "HC0"} or \code{"HC1"}
+#'     and to \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta} (see
+#'     \code{\link{dfbeta.ral}}) for \code{type = "HC3"}
+#'     (aggregated to cluster level when
+#'     \code{cluster_variable} identifies \eqn{G < n} clusters).
 #'
 #' @param object An object inheriting from class \code{ral}.
 #' @param parm A specification of which parameters are to be
@@ -374,10 +603,18 @@ confint.ral <- function(object, parm = NULL, level = 0.95,
 
   if (uniform) {
     # Multiplier bootstrap
-    inf_func <- object$inf_func[, , fit_idx, drop = FALSE]
-    dim(inf_func) <- dim(inf_func)[1:2]
+    n <- object$nobs
+    p_all <- nrow(object$coefficients)
+    inf_func <- if (type == "HC3") {
+      if (is.null(object$dfbeta)) {
+        matrix(NA_real_, nrow = n, ncol = p_all)
+      } else {
+        n * matrix(object$dfbeta[, , fit_idx], nrow = n, ncol = p_all)
+      }#IFELSE
+    } else {
+      matrix(object$inf_func[, , fit_idx], nrow = n, ncol = p_all)
+    }#IFELSE
     cl <- object$cluster_variable
-    n <- nrow(inf_func)
     if (!is.null(cl) && length(unique(cl)) < n) {
       inf_func <- rowsum(inf_func, cl)
       inf_func <- inf_func * (nrow(inf_func) / n)
@@ -387,15 +624,19 @@ confint.ral <- function(object, parm = NULL, level = 0.95,
     xi <- matrix(stats::rnorm(bootstraps * n_eff), bootstraps, n_eff)
     bres <- xi %*% inf_func[, parm_idx, drop = FALSE] / sqrt(n_eff)
     sigma <- se_all[parm_idx] * sqrt(n_eff)
-    # Exclude degenerate components (sigma=0, e.g., reference period)
-    active <- which(sigma > 0)
-    if (length(active) == 0) {
-      bT <- rep(0, bootstraps)
+    if (anyNA(sigma) || anyNA(bres)) {
+      z <- NA_real_
     } else {
-      bT <- apply(bres[, active, drop = FALSE], 1,
-                  function(b) max(abs(b / sigma[active])))
+      # Exclude degenerate components (sigma=0, e.g., reference period)
+      active <- which(sigma > 0)
+      if (length(active) == 0) {
+        bT <- rep(0, bootstraps)
+      } else {
+        bT <- apply(bres[, active, drop = FALSE], 1,
+                    function(b) max(abs(b / sigma[active])))
+      }#IFELSE
+      z <- as.numeric(stats::quantile(bT, level, type = 1, names = FALSE))
     }#IFELSE
-    z <- as.numeric(stats::quantile(bT, level, type = 1, names = FALSE))
   } else {
     z <- stats::qnorm((1 + level) / 2)
   }#IFELSE
@@ -715,7 +956,7 @@ as.list.ral <- function(x, ...) {
   if (is.null(labels)) labels <- paste0("fit", seq_len(nfit))
 
   # Known ral fields to slice or skip
-  slice_fields <- c("coefficients", "inf_func", "dinf_dtheta")
+  slice_fields <- c("coefficients", "inf_func", "dinf_dtheta", "dfbeta")
   skip_fields <- c("nfit", "fit_labels")
 
   out <- vector("list", nfit)
@@ -724,12 +965,16 @@ as.list.ral <- function(x, ...) {
     dinf_j <- if (!is.null(x$dinf_dtheta)) {
       x$dinf_dtheta[, , , j, drop = FALSE]
     }#IF
+    dfb_j <- if (!is.null(x$dfbeta)) {
+      x$dfbeta[, , j, drop = FALSE]
+    }#IF
     sub <- setdiff(class(x), "ral")
     sub_cls <- if (length(sub) > 0) sub[1] else NULL
     obj <- ral(
       coefficients = x$coefficients[, j, drop = FALSE],
       inf_func = x$inf_func[, , j, drop = FALSE],
       dinf_dtheta = dinf_j,
+      dfbeta = dfb_j,
       nobs = x$nobs,
       coef_names = x$coef_names,
       cluster_variable = x$cluster_variable,

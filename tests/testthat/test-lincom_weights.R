@@ -166,81 +166,98 @@ test_that("simple aggregation equals group-share weighted average", {
   expect_equal(as.numeric(coef(lc)), manual_att, tolerance = 1e-10)
 })#TEST_THAT
 
-test_that("dinf_dR has correct dimensions", {
+test_that("lincom_weights_did returns R, inf_func_R, dfbeta_R, and labels", {
   fit <- make_attgt_fit()
   w <- lincom_weights_did(fit, type = "dynamic")
 
-  n <- fit$nobs
-  q <- ncol(w$R)
-  expect_equal(dim(w$dinf_dR), c(n, q, q))
-
-  # Constant across observations
-  for (i in 2:min(5, n)) {
-    expect_equal(w$dinf_dR[i, , ], w$dinf_dR[1, , ],
-                 tolerance = 1e-12)
-  }#FOR
+  expect_identical(names(w), c("R", "inf_func_R", "dfbeta_R", "labels"))
+  expect_equal(dim(w$inf_func_R), c(fit$nobs, nrow(w$R), ncol(w$R)))
+  expect_equal(dim(w$dfbeta_R), c(fit$nobs, nrow(w$R), ncol(w$R)))
 })#TEST_THAT
 
-test_that("dinf_dR is zero for group aggregation", {
+test_that("inf_func_R and dfbeta_R are zero for group aggregation", {
   fit <- make_attgt_fit()
   w <- lincom_weights_did(fit, type = "group")
 
-  expect_equal(max(abs(w$dinf_dR)), 0, tolerance = 1e-12)
+  expect_equal(max(abs(w$inf_func_R)), 0, tolerance = 1e-12)
+  expect_equal(max(abs(w$dfbeta_R)), 0, tolerance = 1e-12)
 })#TEST_THAT
 
-test_that("dinf_dR matches manual V'V computation", {
-  fit <- make_attgt_fit()
-  w <- lincom_weights_did(fit, type = "dynamic")
+test_that("dfbeta_R equals exact leave-one-(cluster)-out weight change for all types", {
+  set.seed(77)
+  n_cl <- 180
+  cl <- rep(seq_len(n_cl), each = 5)
+  n <- length(cl)
+  T_ <- 4
+  X <- matrix(rnorm(n * 2), n, 2)
+  G <- rep(rep(c(3, 4, Inf), times = c(55, 55, 70)), each = 5)
+  y <- matrix(rnorm(n * T_), n, T_)
 
-  ci <- fit$cell_info
-  theta <- coef(fit)
-  gamma <- as.numeric(crossprod(w$R, theta))
-  q <- ncol(w$R)
+  fit_uncl <- ddml_attgt(y, X, t = 1:T_, G = G,
+                         learners = list(what = ols),
+                         sample_folds = 2, cv_folds = 2,
+                         silent = TRUE)
+  fit_cl <- ddml_attgt(y, X, t = 1:T_, G = G,
+                       learners = list(what = ols),
+                       cluster_variable = cl,
+                       sample_folds = 2, cv_folds = 2,
+                       silent = TRUE)
 
-  glist <- sort(unique(ci$group))
-  nG <- length(glist)
-  pg <- sapply(glist, function(g) mean(fit$G == g))
+  for (tp in c("dynamic", "group", "calendar", "simple")) {
+    # Unclustered: each unit i matches R - R^{(-i)}
+    w_u <- lincom_weights_did(fit_uncl, type = tp)
+    for (k in seq_len(ncol(w_u$R))) {
+      active <- which(w_u$R[, k] != 0)
+      if (length(active) == 0L) next
+      g_act <- fit_uncl$cell_info$group[active]
+      for (i in c(1L, 17L, 53L, n)) {
+        G_minus <- G[-i]
+        pg_m <- vapply(g_act, function(g) mean(G_minus == g), numeric(1))
+        R_minus <- pg_m / sum(pg_m)
+        expect_equal(as.numeric(w_u$dfbeta_R[i, active, k]),
+                     as.numeric(w_u$R[active, k] - R_minus),
+                     tolerance = 1e-13)
+      }#FOR
+    }#FOR
 
-  et <- ci$time - ci$group
-  all_et <- sort(unique(et))
-  V_manual <- matrix(0, nG, q)
-  for (k in seq_along(all_et)) {
-    e <- all_et[k]
-    keepers <- which(et == e)
-    S_k <- sum(pg[match(ci$group[keepers], glist)])
-    for (j in seq_len(nG)) {
-      g <- glist[j]
-      cells <- keepers[ci$group[keepers] == g]
-      if (length(cells) > 0) {
-        V_manual[j, k] <- sum(theta[cells] - gamma[k]) / S_k
-      }#IF
+    # Clustered: cluster sum matches R - R^{(-g)} for every cluster g
+    w_c <- lincom_weights_did(fit_cl, type = tp)
+    for (k in seq_len(ncol(w_c$R))) {
+      active <- which(w_c$R[, k] != 0)
+      if (length(active) == 0L) next
+      g_act <- fit_cl$cell_info$group[active]
+      dfb_cl <- rowsum(matrix(w_c$dfbeta_R[, active, k], nrow = n,
+                              ncol = length(active)),
+                       cl, reorder = TRUE)
+      for (g_id in seq_len(n_cl)) {
+        G_minus <- G[cl != g_id]
+        pg_m <- vapply(g_act, function(g) mean(G_minus == g), numeric(1))
+        R_minus <- pg_m / sum(pg_m)
+        expect_equal(as.numeric(dfb_cl[g_id, ]),
+                     as.numeric(w_c$R[active, k] - R_minus),
+                     tolerance = 1e-13)
+      }#FOR
     }#FOR
   }#FOR
-  VtV_manual <- crossprod(V_manual)
-
-  expect_equal(w$dinf_dR[1, , ], -VtV_manual, tolerance = 1e-10)
 })#TEST_THAT
 
-test_that("HC3 with dinf_dR differs from HC3 without", {
+test_that("lincom HC3 works with dfbeta_R and warns with NA when dfbeta_R omitted", {
   fit <- make_attgt_fit()
   w <- lincom_weights_did(fit, type = "dynamic")
 
-  lc_with <- lincom(fit, R = w$R,
-                    inf_func_R = w$inf_func_R,
-                    dinf_dR = w$dinf_dR,
-                    labels = w$labels)
-  lc_without <- lincom(fit, R = w$R,
-                       inf_func_R = w$inf_func_R,
-                       labels = w$labels)
+  lc_full <- lincom(fit, R = w$R, inf_func_R = w$inf_func_R,
+                    dfbeta_R = w$dfbeta_R, labels = w$labels)
+  V_hc3 <- vcov(lc_full, type = "HC3")
+  expect_true(all(is.finite(V_hc3)))
+  expect_equal(unname(V_hc3), unname(crossprod(dfbeta(lc_full))),
+               tolerance = 1e-12)
 
-  se_with <- sqrt(diag(vcov(lc_with, type = "HC3")))
-  se_without <- sqrt(diag(vcov(lc_without, type = "HC3")))
-
-  # Should differ for dynamic (V'V != 0)
-  expect_false(all(abs(se_with - se_without) < 1e-10))
-
-  # With dinf_dR should give larger hat values (more leverage)
-  h_with <- hatvalues(lc_with)
-  h_without <- hatvalues(lc_without)
-  expect_true(all(h_with >= h_without - 1e-10))
+  # Omitting dfbeta_R when inf_func_R is supplied leaves dfbeta NULL
+  lc_no_dfb <- lincom(fit, R = w$R, inf_func_R = w$inf_func_R,
+                      labels = w$labels)
+  expect_null(lc_no_dfb$dfbeta)
+  expect_true(all(diag(vcov(lc_no_dfb, type = "HC0")) >= 0))
+  expect_true(all(diag(vcov(lc_no_dfb, type = "HC1")) >= 0))
+  expect_warning(V_na <- vcov(lc_no_dfb, type = "HC3"), "dfbeta not available")
+  expect_true(all(is.na(V_na)))
 })#TEST_THAT

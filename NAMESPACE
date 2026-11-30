@@ -9,6 +9,7 @@ S3method(coef,ral)
 S3method(coef,ral_rep)
 S3method(confint,ral)
 S3method(confint,ral_rep)
+S3method(dfbeta,ral)
 S3method(glance,ddml)
 S3method(glance,ddml_rep)
 S3method(glance,ral)
@@ -92,6 +93,7 @@ importFrom(graphics,plot)
 importFrom(stats,
   coef,
   confint,
+  dfbeta,
   hatvalues,
   nobs,
   vcov

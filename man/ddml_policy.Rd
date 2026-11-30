@@ -19,7 +19,7 @@ ddml_policy(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_DX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -52,22 +52,22 @@ single learner or stacking with multiple learners is used for
 estimation of the conditional expectation functions.
 If a single learner is used, \code{learners} is a list with
 two named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
 }
 If stacking with multiple learners is used, \code{learners} is
 a list of lists, each containing three named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
-\item{\code{assign_X} An optional vector of column indices
+\item{\code{assign_X}}{An optional vector of column indices
 corresponding to control variables in \code{X} that
 are passed to the base learner.}
 }
@@ -84,14 +84,14 @@ arguments being used in \code{what}. Omission of
 \item{ensemble_type}{Ensemble method to combine base learners into
 final estimate of the conditional expectation functions.
 Possible values are:
-\itemize{
-\item{\code{"nnls"} Non-negative least squares.}
-\item{\code{"nnls1"} Non-negative least squares with the
+\describe{
+\item{\code{"nnls"}}{Non-negative least squares.}
+\item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
-\item{\code{"singlebest"} Select base learner with minimum
+\item{\code{"singlebest"}}{Select base learner with minimum
 MSPE.}
-\item{\code{"ols"} Ordinary least squares.}
-\item{\code{"average"} Simple average over base learners.}
+\item{\code{"ols"}}{Ordinary least squares.}
+\item{\code{"average"}}{Simple average over base learners.}
 }
 Multiple ensemble types may be passed as a vector of strings.}
 
@@ -105,7 +105,7 @@ user-specified ensemble weights. Each column corresponds to a
 custom ensemble specification, each row corresponds to a base
 learner in \code{learners} (in chronological order). Optional
 column names are used to name the estimation results
-corresponding the custom ensemble specification.}
+corresponding to the custom ensemble specification.}
 
 \item{custom_ensemble_weights_DX}{Optional argument to allow for different
 custom ensemble weights for \code{learners_DX}. Setup is identical to
@@ -115,7 +115,8 @@ custom ensemble weights for \code{learners_DX}. Setup is identical to
 \item{cluster_variable}{A vector of cluster indices.}
 
 \item{stratify}{Boolean for stratified cross-fitting: if \code{TRUE},
-subsamples are constructed to be balanced across treatment levels.}
+subsamples are balanced across treatment levels. Default
+\code{FALSE}.}
 
 \item{trim}{Number in (0, 1) for trimming the estimated propensity scores at
 \code{trim} and \code{1-trim}.}
@@ -140,8 +141,7 @@ predictions, typically obtained from a previous fit via
 \code{fit$fitted}. When supplied (together with \code{splits}),
 base learners are not re-fitted; only ensemble weights are
 recomputed. This allows fast re-estimation with a different
-\code{ensemble_type}. See \code{\link{ddml_plm}} for
-an example.}
+\code{ensemble_type}.}
 
 \item{splits}{An optional list of sample split objects. For
 \code{ddml_policy}, this is typically a named list keyed
@@ -160,8 +160,8 @@ weight recomputation.}
 }
 \value{
 \code{ddml_policy} returns an object of S3 class
-\code{ddml_policy} and \code{ddml}. See
-\code{\link{ddml-intro}} for the common output structure.
+\code{c("ddml_policy", "ddml", "ral")}. See
+\code{\link{ddml}} for the common output structure.
 Additional pass-through fields: \code{learners},
 \code{learners_DX}, \code{policy}, \code{margins}.
 }
@@ -192,20 +192,21 @@ Each term in the sum is a weighted average potential outcome
 
 \strong{Nuisance Parameters:} For each treatment level
 \eqn{d_k}, the nuisance parameters are
-\eqn{\eta_k = (g_k, m_k)} taking true values
-\eqn{g_{k,0}(X) = E[Y \mid D = d_k, X]} and
-\eqn{m_{k,0}(X) = \Pr(D = d_k \mid X)}.
-Only \eqn{K-1} propensity models are estimated;
-the last is derived as
-\eqn{m_K(X) = 1 - \sum_{k=1}^{K-1} m_k(X)}.
+\eqn{\eta_k = (\ell_k, r_k)} taking true values
+\eqn{\ell_{k,0}(X) = E[Y \mid D = d_k, X]} and
+\eqn{r_{k,0}(X) = \Pr(D = d_k \mid X)}.
+When the policy levels exhaust the observed values of
+\eqn{D}, only \eqn{K-1} propensity models are estimated
+and the last is derived as
+\eqn{r_K(X) = 1 - \sum_{k=1}^{K-1} r_k(X)}.
 
 \strong{Neyman Orthogonal Score / Moment Equation:} The Neyman
 orthogonal score is:
 
 \deqn{m(W; \theta, \eta) = \sum_{k=1}^{K}
     \omega_k(X) \left[
-    \frac{\mathbf{1}\{D = d_k\}\,(Y - g_k(X))}{m_k(X)}
-    + g_k(X) \right] - \theta}
+    \frac{\mathbf{1}\{D = d_k\}\,(Y - \ell_k(X))}{r_k(X)}
+    + \ell_k(X) \right] - \theta}
 
 \strong{Jacobian:}
 

@@ -58,6 +58,7 @@ Double/Debiased Machine Learning relies on cross-fitting to avoid large bias fro
 late_fit <- ddml_late(y, D, Z, X,
                       learners = learners_single,
                       sample_folds = 3,
+                      stratify = TRUE,
                       silent = TRUE)
 summary(late_fit)
 #> DDML estimation: Local Average Treatment Effect 
@@ -98,6 +99,7 @@ late_fit <- ddml_late(y, D, Z, X,
                       ensemble_type = 'nnls1',
                       shortstack = TRUE,
                       sample_folds = 3,
+                      stratify = TRUE,
                       silent = TRUE)
 summary(late_fit)
 #> DDML estimation: Local Average Treatment Effect 
@@ -176,6 +178,7 @@ late_fit <- ddml_late(y, D, Z, X,
                                         'ols', 'average'),
                       shortstack = TRUE,
                       sample_folds = 3,
+                      stratify = TRUE,
                       silent = TRUE)
 summary(late_fit)
 #> DDML estimation: Local Average Treatment Effect 

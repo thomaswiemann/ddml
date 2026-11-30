@@ -96,6 +96,7 @@ fit_ols <- ddml_attgt(y, X, t = times, G = G,
                       learners = list(what = ols),
                       learners_qX = list(what = mdl_glm),
                       sample_folds = 10,
+                      stratify = TRUE,
                       silent = TRUE)
 summary(fit_ols)
 ```
@@ -103,12 +104,13 @@ summary(fit_ols)
 
 # Dynamic Aggregation via ``lincom``
 
-The ``lincom_weights_did`` function constructs the contrast matrix $R$ and the influence function for the estimated weights. The output is passed directly to ``lincom`` for inference. For the dynamic type, both pre-treatment (placebo) and post-treatment event times are included:
+The ``lincom_weights_did`` function constructs the contrast matrix $R$, the influence function, and the leave-one-out perturbations for the estimated weights. The output is passed directly to ``lincom`` for inference. For the dynamic type, both pre-treatment (placebo) and post-treatment event times are included:
 
 ```{r}
 w_dyn <- lincom_weights_did(fit_ols, type = "dynamic")
 lc_dyn <- lincom(fit_ols, R = w_dyn$R,
                  inf_func_R = w_dyn$inf_func_R,
+                 dfbeta_R = w_dyn$dfbeta_R,
                  labels = w_dyn$labels)
 summary(lc_dyn)
 ```
@@ -157,6 +159,7 @@ fit_stack <- ddml_attgt(y, X, t = times, G = G,
                         learners = learners_y,
                         learners_qX = learners_ps,
                         sample_folds = 5,
+                        stratify = TRUE,
                         ensemble_type = "nnls",
                         shortstack = TRUE,
                         silent = TRUE)
@@ -166,6 +169,7 @@ fit_stack <- ddml_attgt(y, X, t = times, G = G,
 w_dyn_s <- lincom_weights_did(fit_stack, type = "dynamic")
 lc_dyn_s <- lincom(fit_stack, R = w_dyn_s$R,
                    inf_func_R = w_dyn_s$inf_func_R,
+                   dfbeta_R = w_dyn_s$dfbeta_R,
                    labels = w_dyn_s$labels)
 summary(lc_dyn_s)
 ```
@@ -243,6 +247,7 @@ fit_rep <- ddml_replicate(
   learners = learners_y,
   learners_qX = learners_ps,
   sample_folds = 5,
+  stratify = TRUE,
   ensemble_type = "nnls",
   shortstack = TRUE,
   resamples = 5,
@@ -255,6 +260,7 @@ fit_rep <- ddml_replicate(
 w_dyn_r <- lincom_weights_did(fit_rep, type = "dynamic")
 lc_dyn_r <- lincom(fit_rep, R = w_dyn_r$R,
                    inf_func_R = w_dyn_r$inf_func_R,
+                   dfbeta_R = w_dyn_r$dfbeta_R,
                    labels = w_dyn_r$labels)
 summary(lc_dyn_r)
 ```

@@ -87,6 +87,7 @@ learner_gbm <- list(what = mdl_gbm,
 late_fit_gbm <- ddml_late(y, D, Z, X,
                           learners = learner_gbm,
                           sample_folds = 5,
+                          stratify = TRUE,
                           silent = TRUE)
 summary(late_fit_gbm)
 #> DDML estimation: Local Average Treatment Effect 
@@ -232,6 +233,7 @@ learner_torch <- list(what = mdl_torch,
 late_fit_torch <- ddml_late(y, D, Z, X,
                             learners = learner_torch,
                             sample_folds = 5,
+                            stratify = TRUE,
                             silent = TRUE)
 summary(late_fit_torch)
 #> DDML estimation: Local Average Treatment Effect 

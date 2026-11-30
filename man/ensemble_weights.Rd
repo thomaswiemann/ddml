@@ -30,7 +30,7 @@ Required when \code{cv_results} is not supplied (learners are
 needed to run cross-validation). When \code{cv_results} is
 supplied, \code{learners} may be omitted; the number of
 learners is inferred from the cross-validation residuals.
-See \code{\link{ddml-intro}} for the full specification.}
+See \code{\link{ddml_plm}} for the full specification.}
 
 \item{cv_folds}{Number of cross-validation folds.}
 

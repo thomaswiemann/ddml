@@ -42,22 +42,22 @@ single learner or stacking with multiple learners is used for
 estimation of the conditional expectation functions.
 If a single learner is used, \code{learners} is a list with
 two named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
 }
 If stacking with multiple learners is used, \code{learners} is
 a list of lists, each containing three named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
-\item{\code{assign_X} An optional vector of column indices
+\item{\code{assign_X}}{An optional vector of column indices
 corresponding to control variables in \code{X} that
 are passed to the base learner.}
 }
@@ -75,14 +75,14 @@ identical to \code{learners}.}
 \item{ensemble_type}{Ensemble method to combine base learners into
 final estimate of the conditional expectation functions.
 Possible values are:
-\itemize{
-\item{\code{"nnls"} Non-negative least squares.}
-\item{\code{"nnls1"} Non-negative least squares with the
+\describe{
+\item{\code{"nnls"}}{Non-negative least squares.}
+\item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
-\item{\code{"singlebest"} Select base learner with minimum
+\item{\code{"singlebest"}}{Select base learner with minimum
 MSPE.}
-\item{\code{"ols"} Ordinary least squares.}
-\item{\code{"average"} Simple average over base learners.}
+\item{\code{"ols"}}{Ordinary least squares.}
+\item{\code{"average"}}{Simple average over base learners.}
 }
 Multiple ensemble types may be passed as a vector of strings.}
 
@@ -96,7 +96,7 @@ user-specified ensemble weights. Each column corresponds to a
 custom ensemble specification, each row corresponds to a base
 learner in \code{learners} (in chronological order). Optional
 column names are used to name the estimation results
-corresponding the custom ensemble specification.}
+corresponding to the custom ensemble specification.}
 
 \item{custom_ensemble_weights_DX, custom_ensemble_weights_ZX}{Optional
 arguments to allow for different
@@ -128,8 +128,7 @@ predictions, typically obtained from a previous fit via
 \code{fit$fitted}. When supplied (together with \code{splits}),
 base learners are not re-fitted; only ensemble weights are
 recomputed. This allows fast re-estimation with a different
-\code{ensemble_type}. See \code{\link{ddml_plm}} for
-an example.}
+\code{ensemble_type}.}
 
 \item{splits}{An optional list of sample split objects, typically
 obtained from a previous fit via \code{fit$splits}. Must be
@@ -148,7 +147,7 @@ weight recomputation.}
 }
 \value{
 \code{ddml_pliv} returns an object of S3 class
-\code{ddml_pliv} and \code{ddml}. See \code{\link{ddml-intro}}
+\code{c("ddml_pliv", "ddml", "ral")}. See \code{\link{ddml}}
 for the common output structure. Additional pass-through
 fields: \code{learners}, \code{learners_DX},
 \code{learners_ZX}.
@@ -161,21 +160,24 @@ Estimator for the partially linear IV coefficient.
 Machine Learning estimator for the partially linear instrumental variable
 (IV) coefficient \eqn{\theta_0}, defined by the partially linear IV model:
 
-\deqn{Y = \theta_0 D + g_0(X) + \varepsilon, \quad E[Z\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
+\deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[Z\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
 
-where \eqn{W \equiv (Y, D, X, Z, \varepsilon)} is a random vector such that
-\eqn{E[Cov(D, Z|X)] \neq 0}, and \eqn{g_0(X)} is an unknown nuisance function.
+where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector
+such that \eqn{E[\mathrm{Cov}(Z, D|X)]} has full column rank,
+and \eqn{g_0(X)} is an unknown nuisance function.
 
-\strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
+\strong{Neyman Orthogonal Score:} In the just-identified case, the Neyman
+orthogonal score is:
 
-\deqn{m(W; \theta, \eta) = [(Y - \ell(X)) - \theta(D - r_D(X))](Z - r_Z(X))}
+\deqn{m(W; \theta, \eta) = (Z - r_Z(X))[(Y - \ell(X)) - (D - r_D(X))^\top \theta]}
 
 where the nuisance parameters are \eqn{\eta = (\ell, r_D, r_Z)} taking
-true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_{D,0}(X) = E[D|X]}, and \eqn{r_{Z,0}(X) = E[Z|X]}.
+true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_{D,0}(X) = E[D|X]}, and
+\eqn{r_{Z,0}(X) = E[Z|X]}.
 
 \strong{Jacobian:}
 
-\deqn{J = -E[(D - r_D(X))(Z - r_Z(X))^\top]}
+\deqn{J = -E[(Z - r_{Z,0}(X))(D - r_{D,0}(X))^\top]}
 
 See \code{\link{ddml-intro}} for how the influence function
 and inference are derived from these components.

@@ -159,6 +159,146 @@ test_that("hatvalues.ral warns when dinf_dtheta is NULL", {
   expect_warning(hatvalues(obj), "dinf_dtheta")
 })#TEST_THAT
 
+# dfbeta.ral ===================================================================
+
+test_that("dfbeta.ral matches stats::dfbeta(lm) for p = 1, 2, 4", {
+  set.seed(12)
+  n <- 60
+  y <- rnorm(n)
+
+  for (p in c(1L, 2L, 4L)) {
+    X_lm <- if (p == 1L) {
+      matrix(1, n, 1, dimnames = list(NULL, "(Intercept)"))
+    } else {
+      cbind("(Intercept)" = 1,
+            matrix(rnorm(n * (p - 1L)), n, p - 1L,
+                   dimnames = list(NULL, paste0("x", seq_len(p - 1L)))))
+    }#IFELSE
+    lm_fit <- stats::lm.fit(X_lm, y)
+    lm_obj <- stats::lm(y ~ X_lm - 1)
+    XtX_inv <- solve(crossprod(X_lm) / n)
+    u <- lm_fit$residuals
+
+    inf_func <- array((X_lm * u) %*% XtX_inv, dim = c(n, p, 1))
+    dinf_dtheta <- array(NA_real_, dim = c(n, p, p, 1))
+    UX <- X_lm %*% XtX_inv
+    for (k in seq_len(p)) {
+      dinf_dtheta[, , k, 1] <- -UX * X_lm[, k]
+    }#FOR
+    coef_mat <- matrix(lm_fit$coefficients, p, 1,
+                       dimnames = list(colnames(X_lm), "ols"))
+    obj <- ral(coef_mat, inf_func, dinf_dtheta = dinf_dtheta,
+               nobs = n, coef_names = colnames(X_lm))
+
+    dfb <- dfbeta(obj)
+    expect_equal(unname(dfb), unname(stats::dfbeta(lm_obj)),
+                 tolerance = 1e-12)
+    expect_equal(unname(crossprod(dfb)),
+                 unname(vcov(obj, type = "HC3")),
+                 tolerance = 1e-12)
+  }#FOR
+})#TEST_THAT
+
+test_that("dfbeta.ral supports cluster_variable for p = 1, 2, 3", {
+  set.seed(21)
+  n <- 90
+  G <- 15
+  cl <- rep(seq_len(G), each = n / G)
+
+  for (p in c(1L, 2L, 3L)) {
+    inf <- array(rnorm(n * p), dim = c(n, p, 1))
+    # Small negative-definite per-unit derivatives so I_p - H_g is nonsingular
+    dinf <- array(0, dim = c(n, p, p, 1))
+    for (i in seq_len(n)) {
+      z_i <- rnorm(p, sd = 0.4)
+      dinf[i, , , 1] <- -tcrossprod(z_i)
+    }#FOR
+    nm <- paste0("b", seq_len(p))
+    obj <- ral(matrix(0, p, 1, dimnames = list(nm, "f1")),
+               inf, dinf_dtheta = dinf,
+               nobs = n, coef_names = nm,
+               cluster_variable = cl)
+
+    dfb <- dfbeta(obj)
+    expect_equal(dim(dfb), c(n, p))
+    expect_equal(colnames(dfb), nm)
+
+    # Exact cluster-by-cluster check: Delta_g = sum_{i in C_g} Delta_i
+    dfb_cl <- rowsum(dfb, cl, reorder = TRUE)
+    u_cl <- sort(unique(cl))
+    for (g_idx in seq_along(u_cl)) {
+      idx_g <- which(cl == u_cl[g_idx])
+      H_g <- -apply(dinf[idx_g, , , 1, drop = FALSE], c(2, 3), sum) / n
+      phi_sum_g <- colSums(matrix(inf[idx_g, , 1], nrow = length(idx_g), ncol = p)) / n
+      expected_g <- solve(diag(p) - matrix(H_g, p, p), phi_sum_g)
+      expect_equal(as.numeric(dfb_cl[g_idx, ]), as.numeric(expected_g),
+                   tolerance = 1e-12)
+    }#FOR
+
+    expect_equal(unname(crossprod(dfb_cl)),
+                 unname(vcov(obj, type = "HC3")),
+                 tolerance = 1e-12)
+  }#FOR
+})#TEST_THAT
+
+test_that("dfbeta.ral validates dimensions and warns on NULL or singular H", {
+  n <- 20
+  coef <- matrix(1, 1, 1, dimnames = list("x", "f1"))
+  inf <- array(rnorm(n), dim = c(n, 1, 1))
+
+  expect_error(ral(coef, inf, dfbeta = array(0, c(n, 2, 1)),
+                   nobs = n, coef_names = "x"),
+               "dfbeta")
+
+  obj_null <- ral(coef, inf, nobs = n, coef_names = "x")
+  expect_warning(dfb_na <- dfbeta(obj_null), "dfbeta not available")
+  expect_equal(dim(dfb_na), c(n, 1))
+  expect_true(all(is.na(dfb_na)))
+  expect_warning(V_na <- vcov(obj_null, type = "HC3"), "dfbeta not available")
+  expect_true(all(is.na(V_na)))
+  expect_warning(ci_na <- confint(obj_null, type = "HC3", uniform = TRUE,
+                                  bootstraps = 49),
+                 "dfbeta not available")
+  expect_true(all(is.na(ci_na)))
+
+  # Unit 1 has h_1 = 1 (dinf = -n)
+  dinf_sing <- array(-1, dim = c(n, 1, 1, 1))
+  dinf_sing[1, 1, 1, 1] <- -n
+  obj_sing <- ral(coef, inf, dinf_dtheta = dinf_sing,
+                  nobs = n, coef_names = "x")
+  expect_warning(dfb_s <- dfbeta(obj_sing), "singular")
+  expect_true(is.na(dfb_s[1, 1]))
+  expect_true(all(is.finite(dfb_s[-1, 1])))
+})#TEST_THAT
+
+test_that("confint.ral uniform HC3 uses jackknife influence draws", {
+  set.seed(55)
+  n <- 80
+  p <- 2
+  coef <- matrix(c(0, 0), p, 1, dimnames = list(c("a", "b"), "f1"))
+  inf <- array(rnorm(n * p), dim = c(n, p, 1))
+  # Heterogeneous leverages across parameters
+  dinf <- array(0, dim = c(n, p, p, 1))
+  dinf[, 1, 1, 1] <- -n * rep(c(0.45, 0.05), length.out = n)
+  dinf[, 2, 2, 1] <- -n * 0.05
+  obj <- ral(coef, inf, dinf_dtheta = dinf,
+             nobs = n, coef_names = c("a", "b"))
+
+  set.seed(101)
+  ci_hc3 <- confint(obj, type = "HC3", uniform = TRUE, bootstraps = 299)
+
+  # Manual multiplier bootstrap on tilde_phi = n * dfbeta
+  set.seed(101)
+  xi <- matrix(stats::rnorm(299 * n), 299, n)
+  tilde_phi <- n * dfbeta(obj)
+  sigma <- sqrt(diag(vcov(obj, type = "HC3"))) * sqrt(n)
+  bres <- (xi %*% tilde_phi) / sqrt(n)
+  bT <- apply(bres, 1, function(b) max(abs(b / sigma)))
+  z_manual <- as.numeric(stats::quantile(bT, 0.95, type = 1, names = FALSE))
+
+  expect_equal(attr(ci_hc3, "crit_val"), z_manual, tolerance = 1e-12)
+})#TEST_THAT
+
 # vcov.ral =====================================================================
 
 test_that("vcov.ral produces valid covariance matrix", {
@@ -450,7 +590,9 @@ test_that("as.list.ral splits by fit", {
                  dimnames = list(c("a", "b"),
                                  c("f1", "f2", "f3")))
   inf <- array(rnorm(n * p * nfit), dim = c(n, p, nfit))
-  obj <- ral(coef, inf, nobs = n,
+  dinf <- array(-0.5 * rep(as.vector(diag(p)), each = n),
+                dim = c(n, p, p, nfit))
+  obj <- ral(coef, inf, dinf_dtheta = dinf, nobs = n,
              coef_names = c("a", "b"))
 
   L <- as.list(obj)
@@ -460,6 +602,8 @@ test_that("as.list.ral splits by fit", {
     expect_s3_class(L[[j]], "ral")
     expect_equal(ncol(L[[j]]$coefficients), 1L)
     expect_equal(L[[j]]$coefficients[, 1], coef[, j])
+    expect_equal(dfbeta(L[[j]]), dfbeta(obj, fit_idx = j),
+                 tolerance = 1e-12)
   }#FOR
 })#TEST_THAT
 

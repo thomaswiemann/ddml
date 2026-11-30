@@ -5,30 +5,33 @@
 #' @description Estimator for the partially linear IV coefficient.
 #'
 #' @details
-#' \strong{Parameter of Interest:} \code{ddml_pliv} provides a Double/Debiased 
-#'     Machine Learning estimator for the partially linear instrumental variable 
+#' \strong{Parameter of Interest:} \code{ddml_pliv} provides a Double/Debiased
+#'     Machine Learning estimator for the partially linear instrumental variable
 #'     (IV) coefficient \eqn{\theta_0}, defined by the partially linear IV model:
 #'
-#' \deqn{Y = \theta_0 D + g_0(X) + \varepsilon, \quad E[Z\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
+#' \deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[Z\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
 #'
-#' where \eqn{W \equiv (Y, D, X, Z, \varepsilon)} is a random vector such that
-#'     \eqn{E[Cov(D, Z|X)] \neq 0}, and \eqn{g_0(X)} is an unknown nuisance function.
+#' where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector
+#'     such that \eqn{E[\mathrm{Cov}(Z, D|X)]} has full column rank,
+#'     and \eqn{g_0(X)} is an unknown nuisance function.
 #'
-#' \strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
+#' \strong{Neyman Orthogonal Score:} In the just-identified case, the Neyman
+#'     orthogonal score is:
 #'
-#' \deqn{m(W; \theta, \eta) = [(Y - \ell(X)) - \theta(D - r_D(X))](Z - r_Z(X))}
+#' \deqn{m(W; \theta, \eta) = (Z - r_Z(X))[(Y - \ell(X)) - (D - r_D(X))^\top \theta]}
 #'
 #' where the nuisance parameters are \eqn{\eta = (\ell, r_D, r_Z)} taking
-#'     true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_{D,0}(X) = E[D|X]}, and \eqn{r_{Z,0}(X) = E[Z|X]}.
+#'     true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_{D,0}(X) = E[D|X]}, and
+#'     \eqn{r_{Z,0}(X) = E[Z|X]}.
 #'
 #' \strong{Jacobian:}
 #'
-#' \deqn{J = -E[(D - r_D(X))(Z - r_Z(X))^\top]}
+#' \deqn{J = -E[(Z - r_{Z,0}(X))(D - r_{D,0}(X))^\top]}
 #'
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @param Z A matrix of instruments.
 #' @param learners_DX,learners_ZX Optional arguments to allow for different
 #'     base learners for estimation of \eqn{E[D|X]}, \eqn{E[Z|X]}. Setup is
@@ -42,7 +45,7 @@
 #'     have the same number of columns.
 #'
 #' @return \code{ddml_pliv} returns an object of S3 class
-#'     \code{ddml_pliv} and \code{ddml}. See \code{\link{ddml-intro}}
+#'     \code{c("ddml_pliv", "ddml", "ral")}. See \code{\link{ddml}}
 #'     for the common output structure. Additional pass-through
 #'     fields: \code{learners}, \code{learners_DX},
 #'     \code{learners_ZX}.
@@ -114,7 +117,6 @@ ddml_pliv <- function(y, D, Z, X,
     cv_folds = cv_folds,
     subsamples = splits[[1]]$subsamples,
     cv_subsamples = splits[[1]]$cv_subsamples)
-  check_subsamples(indxs$subsamples, NULL, stratify = FALSE)
 
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)

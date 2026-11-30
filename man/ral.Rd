@@ -8,6 +8,7 @@ ral(
   coefficients,
   inf_func,
   dinf_dtheta = NULL,
+  dfbeta = NULL,
   nobs,
   coef_names,
   cluster_variable = NULL,
@@ -27,9 +28,18 @@ influence function evaluated at each observation.}
 
 \item{dinf_dtheta}{Optional 4D array of dimension
 \eqn{n \times p \times p \times}{n x p x p x}
-\code{nfit}. The derivative of the influence function
-with respect to \eqn{\theta}, used for HC3 leverage.
-If \code{NULL}, HC3 is unavailable.}
+\code{nfit}. The derivative \eqn{\hat{A}_i = \partial
+\hat\phi_i / \partial \theta^\top}, used to compute
+\code{hatvalues} and default \code{dfbeta}.}
+
+\item{dfbeta}{Optional 3D array of dimension
+\eqn{n \times p \times}{n x p x} \code{nfit}.
+Leave-one-out parameter perturbations
+\eqn{\Delta_i\hat\theta} used for HC3 inference; see
+\code{\link{dfbeta.ral}}. By default, computed from
+\code{inf_func}, \code{dinf_dtheta}, and
+\code{cluster_variable} when \code{dinf_dtheta} is
+supplied.}
 
 \item{nobs}{Integer number of observations.}
 
@@ -66,10 +76,12 @@ function \eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta)}
 in the \code{inf_func} slot.
 
 When an observation-level derivative
-\eqn{\partial \hat\phi_i / \partial \theta}
-is available (stored in \code{dinf_dtheta}), the estimator
-supports HC3 inference via leverage; see
-\code{\link{hatvalues.ral}}.
+\eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
+is available (stored in \code{dinf_dtheta}), \code{ral()}
+constructs the leave-one-out parameter perturbations
+\eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) for HC3
+inference; see \code{\link{dfbeta.ral}},
+\code{\link{hatvalues.ral}}, and \code{\link{vcov.ral}}.
 
 The RAL framework is estimator-agnostic: it consumes
 pre-computed influence functions and does not prescribe how
@@ -77,4 +89,8 @@ they are obtained. For the specific construction under
 cross-fitting and Neyman-orthogonal scores, see
 \code{\link{ddml-intro}}. For linear combinations of
 \code{ddml} estimators, see \code{\link{lincom}}.
+}
+\seealso{
+\code{\link{dfbeta.ral}}, \code{\link{hatvalues.ral}},
+\code{\link{vcov.ral}}, \code{\link{lincom}}
 }

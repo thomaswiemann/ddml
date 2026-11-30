@@ -44,16 +44,22 @@ announce_finish <- function(t0, messages, silent) {
   }#IF
 }#ANNOUNCE_FINISH
 
-# Simple generalized inverse wrapper.
-csolve <- function(X) {
-  # Attempt inversion
-  X_inv <- tryCatch(solve(X), error = function(e) NA)
-  # If inversion failed, calculate generalized inverse
-  if (any(is.na(X_inv))) {
-    X_inv <- MASS::ginv(X)
+# Solve linear system or compute (generalized) inverse.
+csolve <- function(X, b = NULL) {
+  if (is.null(b)) {
+    X_inv <- tryCatch(solve(X), error = function(e) NULL)
+    if (is.null(X_inv) || anyNA(X_inv)) {
+      X_inv <- MASS::ginv(X)
+    }#IF
+    return(X_inv)
   }#IF
-  # Return (generalized) inverse
-  X_inv
+  sol <- tryCatch(
+    suppressWarnings(Matrix::solve(X, b)),
+    error = function(e) NULL)
+  if (is.null(sol) || anyNA(sol)) {
+    sol <- MASS::ginv(as.matrix(X)) %*% as.matrix(b)
+  }#IF
+  sol
 }#CSOLVE
 
 # Extract ensemble cross-fitted predictions from a CEF result list.
@@ -202,8 +208,9 @@ validate_inputs <- function(y = NULL, D = NULL, X = NULL, Z = NULL,
       stop("Length/number of rows of D must match NROW(y) with no NAs.",
            call. = FALSE)
     }#IF
-    if (require_binary_D && !all(D %in% c(0, 1))) {
-      stop("D must be binary (0 or 1).", call. = FALSE)
+    if (require_binary_D &&
+        (!all(D %in% c(0, 1)) || length(unique(D)) < 2L)) {
+      stop("D must be binary with both 0 and 1 observed.", call. = FALSE)
     }#IF
   }#IF
   if (!is.null(X) && !is.null(y) && NROW(X) != nobs) {

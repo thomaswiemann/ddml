@@ -55,6 +55,7 @@ late_fit <- ddml_late(
   ensemble_type = "nnls1",
   shortstack = TRUE,
   sample_folds = 5,
+  stratify = TRUE,
   silent = TRUE
 )
 ```

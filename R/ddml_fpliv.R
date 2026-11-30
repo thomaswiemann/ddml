@@ -10,26 +10,28 @@
 #'     variable (IV) coefficient \eqn{\theta_0}, defined by the partially linear 
 #'     IV model:
 #'
-#' \deqn{Y = \theta_0 D + g_0(X) + \varepsilon, \quad E[\varepsilon|X, Z] = 0,}
+#' \deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[\varepsilon|X, Z] = 0,}
 #'
-#' where \eqn{W \equiv (Y, D, X, Z, \varepsilon)} is a random vector such that
-#'     \eqn{E[Var(E[D|X, Z]|X)] \neq 0}, and \eqn{g_0(X)} is an unknown nuisance function.
-#' 
+#' where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector
+#'     such that \eqn{E[\mathrm{Var}(E[D|X, Z]|X)]} is positive
+#'     definite, and \eqn{g_0(X)} is an unknown nuisance function.
+#'
 #' \strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
 #'
-#' \deqn{m(W; \theta, \eta) = [(Y - \ell(X)) - \theta(D - r(X))](v(X, Z) - r(X))}
+#' \deqn{m(W; \theta, \eta) = (v(X, Z) - r(X))[(Y - \ell(X)) - (D - r(X))^\top \theta]}
 #'
 #' where the nuisance parameters are \eqn{\eta = (\ell, r, v)} taking
-#'     true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_0(X) = E[D|X]}, and \eqn{v_0(X, Z) = E[D|X, Z]}.
+#'     true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_0(X) = E[D|X]}, and
+#'     \eqn{v_0(X, Z) = E[D|X, Z]}.
 #'
 #' \strong{Jacobian:}
 #'
-#' \deqn{J = -E[(D - r(X))(v(X, Z) - r(X))^\top]}
+#' \deqn{J = -E[(v_0(X, Z) - r_0(X))(D - r_0(X))^\top]}
 #'
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @param Z A (sparse) matrix of instruments.
 #' @param learners_DXZ,learners_DX Optional arguments to allow for different
 #'     base learners for estimation of \eqn{E[D \vert X, Z]}, \eqn{E[D \vert X]}. Setup is
@@ -43,8 +45,8 @@
 #'     have the same number of columns.
 #'
 #' @return \code{ddml_fpliv} returns an object of S3 class
-#'     \code{ddml_fpliv} and \code{ddml}. See
-#'     \code{\link{ddml-intro}} for the common output structure.
+#'     \code{c("ddml_fpliv", "ddml", "ral")}. See
+#'     \code{\link{ddml}} for the common output structure.
 #'     Additional pass-through fields: \code{learners},
 #'     \code{learners_DXZ}, \code{learners_DX}.
 #' @export
@@ -113,7 +115,6 @@ ddml_fpliv <- function(y, D, Z, X,
     cv_folds = cv_folds,
     subsamples = splits[[1]]$subsamples,
     cv_subsamples = splits[[1]]$cv_subsamples)
-  check_subsamples(indxs$subsamples, NULL, stratify = FALSE)
 
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)

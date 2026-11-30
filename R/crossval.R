@@ -36,16 +36,18 @@
 #' @inheritParams ddml_plm
 #' @param y The outcome variable.
 #' @param X A (sparse) matrix of predictive variables.
-#' @param learners \code{learners} is a list of lists, each containing three
-#'     named elements:
-#'     \itemize{
-#'         \item{\code{what} The base learner function. The function must be
-#'             such that it predicts a named input \code{y} using a named input
-#'             \code{X}.}
-#'         \item{\code{args} Optional arguments to be passed to \code{what}.}
-#'         \item{\code{assign_X} An optional vector of column indices
-#'             corresponding to variables in \code{X} that are passed to
-#'             the base learner.}
+#' @param learners A single learner list with elements \code{what}
+#'     and optional \code{args}, or a list of learner lists, each
+#'     containing:
+#'     \describe{
+#'         \item{\code{what}}{The base learner function. The function
+#'             must be such that it predicts a named input \code{y}
+#'             using a named input \code{X}.}
+#'         \item{\code{args}}{Optional arguments to be passed to
+#'             \code{what}.}
+#'         \item{\code{assign_X}}{An optional vector of column indices
+#'             corresponding to variables in \code{X} that are passed
+#'             to the base learner.}
 #'     }
 #'     Omission of the \code{args} element results in default arguments being
 #'     used in \code{what}. Omission of \code{assign_X}

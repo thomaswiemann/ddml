@@ -8,8 +8,7 @@ lincom_weights_did(
   fit,
   type = c("dynamic", "group", "simple", "calendar"),
   min_e = -Inf,
-  max_e = Inf,
-  fit_idx = NULL
+  max_e = Inf
 )
 }
 \arguments{
@@ -22,11 +21,6 @@ whose underlying fits are \code{ddml_attgt}.}
 \item{min_e, max_e}{Event-time range filter (dynamic only).
 Cells with event time outside \code{[min_e, max_e]}
 are excluded.}
-
-\item{fit_idx}{Integer index of the fit (ensemble type)
-to use for computing the weighting leverage, or
-\code{NULL} (default) for all ensemble types.
-When \code{NULL}, \code{dinf_dR} is a 4D array.}
 }
 \value{
 A list with elements:
@@ -34,68 +28,97 @@ A list with elements:
 \item{\code{R}}{A \eqn{(C \times q)}{C x q} contrast
 matrix where \eqn{C} is the number of GT cells.}
 \item{\code{inf_func_R}}{An \eqn{(n \times C \times q)}{n x C x q}
-array of influence functions for
+array of influence functions \eqn{\hat\Phi_{R,i}} for
 the contrast matrix \eqn{R}. Slice \code{[,,k]}
 contains the IFs for column \eqn{k} of \eqn{R}.}
-\item{\code{dinf_dR}}{An \eqn{(n \times q \times q)}{n x q x q}
-array of weighting leverage. Each
-slice is the constant matrix \eqn{-V'V} where
-\eqn{V_{g,k} = \sum_{c \in \mathcal{K}_k,\,
-      g_c = g} (\theta_c - \gamma_k) / S_k}.}
+\item{\code{dfbeta_R}}{An \eqn{(n \times C \times q)}{n x C x q}
+array of leave-one-out perturbations
+\eqn{\Delta_i\hat{R}} for the contrast matrix \eqn{R}.
+Slice \code{[,,k]} contains the perturbations for
+column \eqn{k} of \eqn{R}.}
 \item{\code{labels}}{Character vector of length
 \eqn{q} naming the aggregated quantities.}
 }
 }
 \description{
-Constructs the contrast matrix \eqn{R} and
-its influence function matrix \code{inf_func_R} for
+Constructs the contrast matrix \eqn{R}, its
+influence function array \code{inf_func_R}, and its
+leave-one-out perturbation array \code{dfbeta_R} for
 standard DiD aggregation types. The output is
 designed to be passed directly to
 \code{\link{lincom}}.
 }
 \details{
 Let \eqn{\theta^{(g,t)}_0} denote the GT-ATT
-from \code{\link{ddml_attgt}}. Each aggregation type
-defines a summary parameter as a weighted average of
-GT-ATTs over a subset of post-treatment cells
-(\eqn{t \geq g}).
+from \code{\link{ddml_attgt}} over observed time
+periods \eqn{\mathcal{T}}. \code{"group"},
+\code{"calendar"}, and \code{"simple"} aggregate over
+post-treatment cells (\eqn{t \geq g}), while
+\code{"dynamic"} aggregates by event time
+\eqn{e = t - g} (both pre- and post-treatment).
 
 \strong{Dynamic} (\code{type = "dynamic"}): aggregates
-by event time \eqn{e = t - g} (Callaway and Sant'Anna,
-2021, eq. 9). For each \eqn{e}:
+by event time \eqn{e = t - g}. For each \eqn{e}:
 
-\deqn{\tau_0(e) = \sum_{g \in \mathcal{G}}
-  \mathbf{1}\{g + e \leq T\}\,
-  \Pr(G = g \mid G + e \leq T)\,
-  \theta^{(g,\, g+e)}_0.}
+\deqn{\theta_0(e) = \sum_{g:\, g + e \in \mathcal{T}}
+  \frac{\Pr(G = g)}{\sum_{g':\, g' + e \in \mathcal{T}}
+  \Pr(G = g')}\, \theta^{(g,\, g+e)}_0.}
 
 \strong{Group} (\code{type = "group"}): aggregates by
 cohort \eqn{g}. For each \eqn{g}:
 
-\deqn{\theta(g) = \frac{1}{|\mathcal{T}_g|}
+\deqn{\theta_0(g) = \frac{1}{|\mathcal{T}_g|}
   \sum_{t \in \mathcal{T}_g}
   \theta^{(g,t)}_0,}
 
-where \eqn{\mathcal{T}_g = \{t : t \geq g\}} and the
-weights reduce to uniform within each cohort.
+where \eqn{\mathcal{T}_g = \{t \in \mathcal{T} : t \geq g\}}
+and the weights reduce to uniform within each cohort.
 
 \strong{Calendar} (\code{type = "calendar"}): aggregates
 by time period \eqn{t}. For each \eqn{t}:
 
-\deqn{\theta(t) = \sum_{g:\, g \leq t}
-  \frac{P(G = g)}{\sum_{g':\, g' \leq t} P(G = g')}\,
+\deqn{\theta_0(t) = \sum_{g:\, g \leq t}
+  \frac{\Pr(G = g)}{\sum_{g':\, g' \leq t} \Pr(G = g')}\,
   \theta^{(g,t)}_0.}
 
 \strong{Simple} (\code{type = "simple"}): a single
 weighted average across all post-treatment cells:
 
-\deqn{\theta_{ATT} = \sum_{(g,t):\, t \geq g}
-  \frac{P(G = g)}{\sum_{(g',t'):\, t' \geq g'}
-  P(G = g')}\, \theta^{(g,t)}_0.}
+\deqn{\theta_0^{\textrm{ATT}} = \sum_{(g,t):\, t \geq g}
+  \frac{\Pr(G = g)}{\sum_{(g',t'):\, t' \geq g'}
+  \Pr(G = g')}\, \theta^{(g,t)}_0.}
 
-The influence function for the estimated weights is
-derived via the quotient rule and passed to
-\code{\link{lincom}} as \code{inf_func_R}.
+\strong{Weight influence functions and leave-one-out
+perturbations.} For aggregation column \eqn{k} with active
+cell index set \eqn{\mathcal{K}_k}, write
+\eqn{b_{i,c} = \mathbf{1}\{G_i = g_c\}} for
+\eqn{c \in \mathcal{K}_k},
+\eqn{a_{i,k} = \sum_{c' \in \mathcal{K}_k} b_{i,c'}}, and
+\eqn{\hat{S}_k = \frac{1}{n}\sum_{i=1}^{n} a_{i,k}}. The
+estimated weight \eqn{\hat{R}_{c,k} = \hat{p}_{g_c} /
+\hat{S}_k} solves
+\eqn{\frac{1}{n}\sum_{i=1}^{n}(b_{i,c} - a_{i,k} R_{c,k})
+= 0}, yielding the influence function (\code{inf_func_R})
+
+\deqn{\hat\Phi_{R,i,c,k}
+  = \frac{b_{i,c} - a_{i,k}\,\hat{R}_{c,k}}{\hat{S}_k}}
+
+and the exact leave-one-out perturbation (\code{dfbeta_R})
+
+\deqn{\Delta_i\hat{R}_{c,k}
+  = \frac{\hat\Phi_{R,i,c,k} / n}
+  {1 - \hat{H}^R_{g(i),k}},
+  \qquad
+  \hat{H}^R_{g,k}
+  = \frac{\sum_{j \in C_g} a_{j,k}}{n\,\hat{S}_k},}
+
+where \eqn{C_{g(i)}} is observation \eqn{i}'s cluster
+(\eqn{\{i\}} when unclustered), satisfying
+\eqn{\sum_{i \in C_g} \Delta_i\hat{R}_{c,k}
+= \hat{R}_{c,k} - \hat{R}^{(-g)}_{c,k}}. Single-cohort
+aggregations (such as \code{type = "group"}) have
+deterministic weights with zero \code{inf_func_R} and
+\code{dfbeta_R}.
 }
 \examples{
 \donttest{
@@ -112,7 +135,7 @@ fit <- ddml_attgt(y, X, t = 1:T_, G = G,
 w <- lincom_weights_did(fit, type = "dynamic")
 dyn <- lincom(fit, R = w$R,
               inf_func_R = w$inf_func_R,
-              dinf_dR = w$dinf_dR,
+              dfbeta_R = w$dfbeta_R,
               labels = w$labels)
 summary(dyn)
 }

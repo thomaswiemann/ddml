@@ -29,14 +29,14 @@ numeric array (\eqn{d \ge 1}).}
 \item{ensemble_type}{Ensemble method to combine base learners into
 final estimate of the conditional expectation functions.
 Possible values are:
-\itemize{
-\item{\code{"nnls"} Non-negative least squares.}
-\item{\code{"nnls1"} Non-negative least squares with the
+\describe{
+\item{\code{"nnls"}}{Non-negative least squares.}
+\item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
-\item{\code{"singlebest"} Select base learner with minimum
+\item{\code{"singlebest"}}{Select base learner with minimum
 MSPE.}
-\item{\code{"ols"} Ordinary least squares.}
-\item{\code{"average"} Simple average over base learners.}
+\item{\code{"ols"}}{Ordinary least squares.}
+\item{\code{"average"}}{Simple average over base learners.}
 }
 Multiple ensemble types may be passed as a vector of strings.}
 
@@ -61,7 +61,7 @@ user-specified ensemble weights. Each column corresponds to a
 custom ensemble specification, each row corresponds to a base
 learner in \code{learners} (in chronological order). Optional
 column names are used to name the estimation results
-corresponding the custom ensemble specification.}
+corresponding to the custom ensemble specification.}
 
 \item{weights}{Optional pre-computed ensemble weights (\eqn{J \times E}
 matrix or \eqn{J \times E \times K} array). When supplied, weight

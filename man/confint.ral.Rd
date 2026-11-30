@@ -47,6 +47,19 @@ When \code{uniform = TRUE}, the attribute
 Computes confidence intervals for one or more
 parameters.
 }
+\details{
+Pointwise intervals take the form
+\eqn{\hat\theta_k \pm z_{1 - \alpha/2}\,\mathrm{SE}(\hat\theta_k)}
+with standard errors from \code{\link{vcov.ral}}. When
+\code{uniform = TRUE}, simultaneous critical values over
+\code{parm} are computed via the Gaussian multiplier
+bootstrap of Chernozhukov et al. (2013), applied to
+\eqn{\hat\phi_i} for \code{type = "HC0"} or \code{"HC1"}
+and to \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta} (see
+\code{\link{dfbeta.ral}}) for \code{type = "HC3"}
+(aggregated to cluster level when
+\code{cluster_variable} identifies \eqn{G < n} clusters).
+}
 \references{
 Chernozhukov V, Chetverikov D, Kato K (2013). "Gaussian
 approximations and multiplier bootstrap for maxima of sums

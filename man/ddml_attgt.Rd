@@ -18,6 +18,7 @@ ddml_attgt(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_qX = custom_ensemble_weights,
   cluster_variable = seq_len(nrow(as.matrix(y))),
+  stratify = FALSE,
   trim = 0.01,
   control_group = c("notyettreated", "nevertreated"),
   anticipation = 0,
@@ -49,22 +50,22 @@ single learner or stacking with multiple learners is used for
 estimation of the conditional expectation functions.
 If a single learner is used, \code{learners} is a list with
 two named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
 }
 If stacking with multiple learners is used, \code{learners} is
 a list of lists, each containing three named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
-\item{\code{assign_X} An optional vector of column indices
+\item{\code{assign_X}}{An optional vector of column indices
 corresponding to control variables in \code{X} that
 are passed to the base learner.}
 }
@@ -83,14 +84,14 @@ estimators of the cell-level propensity score
 \item{ensemble_type}{Ensemble method to combine base learners into
 final estimate of the conditional expectation functions.
 Possible values are:
-\itemize{
-\item{\code{"nnls"} Non-negative least squares.}
-\item{\code{"nnls1"} Non-negative least squares with the
+\describe{
+\item{\code{"nnls"}}{Non-negative least squares.}
+\item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
-\item{\code{"singlebest"} Select base learner with minimum
+\item{\code{"singlebest"}}{Select base learner with minimum
 MSPE.}
-\item{\code{"ols"} Ordinary least squares.}
-\item{\code{"average"} Simple average over base learners.}
+\item{\code{"ols"}}{Ordinary least squares.}
+\item{\code{"average"}}{Simple average over base learners.}
 }
 Multiple ensemble types may be passed as a vector of strings.}
 
@@ -104,13 +105,17 @@ user-specified ensemble weights. Each column corresponds to a
 custom ensemble specification, each row corresponds to a base
 learner in \code{learners} (in chronological order). Optional
 column names are used to name the estimation results
-corresponding the custom ensemble specification.}
+corresponding to the custom ensemble specification.}
 
 \item{custom_ensemble_weights_qX}{Optional argument to allow for
 different custom ensemble weights for \code{learners_qX}.
 Setup is identical to \code{custom_ensemble_weights}.}
 
 \item{cluster_variable}{A vector of cluster indices.}
+
+\item{stratify}{Boolean for stratified cross-fitting: if \code{TRUE},
+global folds are balanced across cohorts \code{G} (requires \code{G}
+to be constant within clusters). Default \code{FALSE}.}
 
 \item{trim}{Number in (0, 1) for trimming the estimated
 propensity scores at \code{trim} and \code{1-trim}.}
@@ -119,8 +124,9 @@ propensity scores at \code{trim} and \code{1-trim}.}
 uses never-treated and not-yet-treated units as controls.
 \code{"nevertreated"} uses only never-treated units.}
 
-\item{anticipation}{Non-negative integer. Number of periods before
-treatment where anticipation effects may occur. Default 0.}
+\item{anticipation}{Non-negative number. Anticipation horizon prior to
+treatment (in the same time units as \code{t} and \code{G}) during which
+anticipation effects may occur. Default 0.}
 
 \item{silent}{Boolean to silence estimation updates.}
 
@@ -142,8 +148,7 @@ predictions, typically obtained from a previous fit via
 \code{fit$fitted}. When supplied (together with \code{splits}),
 base learners are not re-fitted; only ensemble weights are
 recomputed. This allows fast re-estimation with a different
-\code{ensemble_type}. See \code{\link{ddml_plm}} for
-an example.}
+\code{ensemble_type}.}
 
 \item{splits}{An optional list of sample split objects, typically
 obtained from a previous fit via \code{fit$splits}. Must be
@@ -162,7 +167,7 @@ weight recomputation.}
 }
 \value{
 \code{ddml_attgt} returns an object of S3 class
-\code{ddml_attgt} and \code{ddml}. See \code{\link{ddml-intro}}
+\code{c("ddml_attgt", "ddml", "ral")}. See \code{\link{ddml}}
 for the common output structure. Additional pass-through
 fields: \code{learners}, \code{learners_qX},
 \code{cell_info}, \code{control_group}, \code{anticipation}.
@@ -177,15 +182,24 @@ designs.
 Double/Debiased Machine Learning estimator for the group-time
 average treatment effects on the treated (GT-ATT) in the
 staggered adoption model. For each group \eqn{g} and time
-period \eqn{t}, define the differenced outcome
-\eqn{\Delta_g Y_{i,t} = Y_{i,t} - Y_{i,g^*}} where
-\eqn{g^*} is the universal base period. The GT-ATT is:
+period \eqn{t \ne g^*}, define the differenced outcome
+\eqn{\Delta_g Y_{i,t} = Y_{i,t} - Y_{i,g^*}}, where \eqn{g^*}
+is the universal base period (the latest observed period strictly
+prior to \eqn{g - a} for anticipation horizon \eqn{a \ge 0}). Let
+\eqn{C_{i,gt}} indicate eligible comparison units: never-treated
+units (\eqn{G_i \in \{0, \infty\}}) under
+\code{control_group = "nevertreated"}, and additionally units not
+yet anticipating treatment at either endpoint
+(\eqn{G_i \ne g} and \eqn{G_i > \max(t, g^*) + a}) under
+\code{control_group = "notyettreated"}. The GT-ATT is:
 
 \deqn{\theta_0^{(g,t)} = E[\Delta_g Y_{i,t} | G_i = g]
-    - E[E[\Delta_g Y_{i,t} | X_i, G_i \ne g, G_i > t] | G_i = g]}
+    - E[E[\Delta_g Y_{i,t} | X_i, C_{i,gt} = 1] | G_i = g]}
 
 where \eqn{W_i \equiv (Y_{i,1}, \dots, Y_{i,T}, G_i, X_i)} is the
-observed random vector.
+observed random vector. For post-treatment cells at \eqn{a = 0}
+with \code{control_group = "notyettreated"}, \eqn{\max(t, g^*) = t},
+recovering equation (22) of Ahrens et al. (2026).
 
 \strong{Neyman Orthogonal Score:} The Neyman orthogonal score
 is:
@@ -193,17 +207,16 @@ is:
 \deqn{m^{(g,t)}(W_i; \theta, \eta) =
     \frac{\mathbf{1}\{G_i = g\} (\Delta_g Y_{i,t}
     - \ell^{(g,t)}(X_i))}{\pi^g}
-    - \frac{q^{(g,t)}(X_i) \mathbf{1}\{G_i \ne g\}
-    \mathbf{1}\{G_i > t\} (\Delta_g Y_{i,t}
+    - \frac{q^{(g,t)}(X_i)\, C_{i,gt}\, (\Delta_g Y_{i,t}
     - \ell^{(g,t)}(X_i))}{\pi^g (1 - q^{(g,t)}(X_i))}
     - \frac{\mathbf{1}\{G_i = g\}}{\pi^g} \theta}
 
 where the nuisance parameters are
 \eqn{\eta = (\ell, q, \pi)} taking true values
 \eqn{\ell_0^{(g,t)}(X) = E[\Delta_g Y_{i,t} \mid
-    G_i \ne g, G_i > t, X_i]},
+    C_{i,gt} = 1, X_i]},
 \eqn{q_0^{(g,t)}(X) = \Pr(G_i = g \mid X_i,
-    \{G_i = g\} \cup \{G_i > t\})},
+    \{G_i = g\} \cup \{C_{i,gt} = 1\})},
 and \eqn{\pi_0^g = \Pr(G_i = g)}.
 
 \strong{Jacobian:}

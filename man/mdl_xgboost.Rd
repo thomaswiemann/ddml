@@ -2,9 +2,12 @@
 % Please edit documentation in R/ml_wrappers.R
 \name{mdl_xgboost}
 \alias{mdl_xgboost}
+\alias{predict.mdl_xgboost}
 \title{Wrapper for xgboost::xgboost()}
 \usage{
 mdl_xgboost(y, X, nrounds = 500, nthreads = 1L, verbosity = 0, ...)
+
+\method{predict}{mdl_xgboost}(object, newdata = NULL, ...)
 }
 \arguments{
 \item{y}{The outcome variable.}
@@ -21,21 +24,29 @@ problems will have vastly different optimal numbers of boosting rounds.}
 \item{verbosity}{Verbosity of printing messages. Valid values of 0 (silent), 1 (warning),
 2 (info), and 3 (debug).}
 
-\item{...}{Additional arguments passed to \code{xgboost}. See
-\code{\link[xgboost:xgboost]{xgboost::xgboost()}} for a complete list of arguments.}
+\item{...}{Additional arguments passed to \code{\link[xgboost:xgboost]{xgboost::xgboost()}} or
+\code{\link[xgboost:predict.xgb.Booster]{predict.xgb.Booster}}.}
+
+\item{object}{A fitted \code{mdl_xgboost} object.}
+
+\item{newdata}{A (sparse) feature matrix for prediction.}
 }
 \value{
 \code{mdl_xgboost} returns an object of S3 class \code{mdl_xgboost}
 as a simple mask to the return object of \code{\link[xgboost:xgboost]{xgboost::xgboost()}}.
+
+\code{predict.mdl_xgboost} returns a numeric vector of predicted
+values.
 }
 \description{
 Simple wrapper for \code{\link[xgboost:xgboost]{xgboost::xgboost()}} with some changes to the
 default arguments.
 }
 \examples{
-xgboost_fit <- mdl_xgboost(rnorm(50), matrix(rnorm(150), 50, 3),
-                           nrounds = 1)
+X <- matrix(rnorm(150), 50, 3)
+xgboost_fit <- mdl_xgboost(rnorm(50), X, nrounds = 1)
 class(xgboost_fit)
+head(predict(xgboost_fit, newdata = X))
 }
 \references{
 Chen T, Guestrin C (2011). "Xgboost: A Scalable Tree Boosting System."

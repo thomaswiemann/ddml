@@ -359,6 +359,18 @@ test_that("lincom_rep HC3 vcov works", {
   V_hc3 <- vcov(lc, type = "HC3")
   expect_equal(dim(V_hc3), c(p, p))
   expect_true(all(diag(V_hc3) > 0))
+
+  # Estimated weights with dfbeta_R on ddml_rep
+  w <- lincom_weights_did(reps, type = "dynamic")
+  lc_dyn <- lincom(reps, R = w$R, inf_func_R = w$inf_func_R,
+                   dfbeta_R = w$dfbeta_R, labels = w$labels)
+  V_dyn_hc3 <- vcov(lc_dyn, type = "HC3")
+  expect_equal(dim(V_dyn_hc3), c(ncol(w$R), ncol(w$R)))
+  expect_true(all(is.finite(V_dyn_hc3)))
+  expect_true(all(diag(V_dyn_hc3) >= 0))
+  ci_dyn_hc3 <- confint(lc_dyn, type = "HC3", uniform = TRUE,
+                        bootstraps = 199)
+  expect_true(all(is.finite(ci_dyn_hc3)))
 })#TEST_THAT
 
 # Multi-ensemble lincom ========================================================
@@ -405,17 +417,75 @@ test_that("lincom all ensembles with fit_idx = NULL", {
   expect_equal(dim(s$coefficients)[3], nensb)
 })#TEST_THAT
 
-test_that("lincom_weights_did multi-ensemble dinf_dR", {
+test_that("lincom HC3 is scale-equivariant for fixed rectangular and square R", {
   fit <- make_attgt_fit()
+  p <- nrow(fit$coefficients)
 
-  w <- lincom_weights_did(fit, type = "dynamic")
-  expect_equal(length(dim(w$dinf_dR)), 3L)
-  q <- ncol(w$R)
-  expect_equal(dim(w$dinf_dR), c(fit$nobs, q, q))
+  # Rectangular contrast matrix (p x 2)
+  R_rect <- matrix(0, p, 2)
+  R_rect[1, 1] <- 1
+  R_rect[2, 1] <- -1
+  R_rect[, 2] <- 1 / p
+  C_mat <- matrix(c(100, -2.5, 0.4, 7), 2, 2)
 
-  w1 <- lincom_weights_did(fit, type = "dynamic", fit_idx = 1)
-  expect_equal(dim(w1$dinf_dR), c(fit$nobs, q, q))
-  expect_equal(w$dinf_dR, w1$dinf_dR, tolerance = 1e-12)
+  lc_rect <- lincom(fit, R = R_rect)
+  lc_rect_scaled <- lincom(fit, R = R_rect %*% C_mat)
+  expect_null(lc_rect$dinf_dtheta)
+  expect_warning(hatvalues(lc_rect), "dinf_dtheta not available")
+
+  V_parent_hc3 <- vcov(fit, type = "HC3")
+  expect_equal(unname(vcov(lc_rect, type = "HC3")),
+               unname(t(R_rect) %*% V_parent_hc3 %*% R_rect),
+               tolerance = 1e-12)
+  expect_equal(unname(vcov(lc_rect_scaled, type = "HC3")),
+               unname(t(C_mat) %*% vcov(lc_rect, type = "HC3") %*% C_mat),
+               tolerance = 1e-11)
+
+  # Invertible square R preserves hatvalues and reparameterizes dinf_dtheta
+  set.seed(7)
+  R_sq <- diag(p) + matrix(rnorm(p * p, sd = 0.15), p, p)
+  lc_sq <- lincom(fit, R = R_sq)
+  lc_sq_100 <- lincom(fit, R = 100 * R_sq)
+  expect_equal(hatvalues(lc_sq), hatvalues(fit), tolerance = 1e-12)
+  expect_equal(hatvalues(lc_sq_100), hatvalues(fit), tolerance = 1e-12)
+  expect_equal(unname(vcov(lc_sq_100, type = "HC3")),
+               1e4 * unname(vcov(lc_sq, type = "HC3")),
+               tolerance = 1e-10)
+})#TEST_THAT
+
+test_that("lincom HC3 works with cluster_variable and as.list", {
+  set.seed(99)
+  n_cl <- 80
+  n <- 400
+  cl <- sample(seq_len(n_cl), n, replace = TRUE)
+  X <- matrix(rnorm(n * 2), n, 2)
+  D <- X[, 1] + rnorm(n)
+  Z <- X[, 2] + rnorm(n)
+  y <- 1.5 * D - 0.5 * Z + X[, 1] + rnorm(n)
+
+  fit <- ddml_plm(y, cbind(D, Z), X,
+                  learners = list(list(what = ols),
+                                  list(what = ols, args = list(const = FALSE))),
+                  ensemble_type = c("nnls", "average"),
+                  cluster_variable = cl,
+                  sample_folds = 2, cv_folds = 2,
+                  silent = TRUE)
+  R <- matrix(c(1, -1, 0), nrow = 3, ncol = 1,
+              dimnames = list(rownames(fit$coefficients), "diff"))
+  lc <- lincom(fit, R = R)
+  lc_50 <- lincom(fit, R = 50 * R)
+
+  expect_equal(unname(vcov(lc, type = "HC3")),
+               unname(t(R) %*% vcov(fit, type = "HC3") %*% R),
+               tolerance = 1e-12)
+  expect_equal(unname(vcov(lc_50, type = "HC3")),
+               2500 * unname(vcov(lc, type = "HC3")),
+               tolerance = 1e-11)
+
+  L <- as.list(lc)
+  expect_equal(vcov(L[[2]], type = "HC3"),
+               vcov(lc, fit_idx = 2, type = "HC3"),
+               tolerance = 1e-12)
 })#TEST_THAT
 
 test_that("as.list on lincom with multi-ensemble", {
@@ -450,4 +520,76 @@ test_that("as.list on lincom with multi-ensemble", {
     expect_s3_class(L[[j]], "lincom")
     expect_equal(ncol(L[[j]]$coefficients), 1L)
   }#FOR
+})#TEST_THAT
+
+test_that("lincom uses ral S3 dispatch directly (no vcov.lincom / as.list.lincom)", {
+  expect_null(utils::getS3method("vcov", "lincom", optional = TRUE))
+  expect_null(utils::getS3method("as.list", "lincom", optional = TRUE))
+})#TEST_THAT
+
+test_that("lincom HC3 with estimated R and dfbeta_R is equivariant in R and Y", {
+  set.seed(42)
+  n_cl <- 200; T_ <- 4
+  cl <- rep(seq_len(n_cl), each = 5)
+  n <- length(cl)
+  X <- matrix(rnorm(n * 2), n, 2)
+  G <- rep(rep(c(3, 4, Inf), times = c(60, 60, 80)), each = 5)
+  y <- matrix(rnorm(n * T_), n, T_)
+  for (i in seq_len(n)) {
+    if (is.finite(G[i])) {
+      for (tt in seq_len(T_)) {
+        if (tt >= G[i]) y[i, tt] <- y[i, tt] + 1
+      }#FOR
+    }#IF
+  }#FOR
+
+  set.seed(999)
+  fit1 <- ddml_attgt(y, X, t = 1:T_, G = G,
+                     learners = list(what = ols),
+                     cluster_variable = cl,
+                     sample_folds = 2, cv_folds = 2,
+                     silent = TRUE)
+  set.seed(999)
+  fit100 <- ddml_attgt(100 * y, X, t = 1:T_, G = G,
+                       learners = list(what = ols),
+                       cluster_variable = cl,
+                       sample_folds = 2, cv_folds = 2,
+                       silent = TRUE)
+
+  w1 <- lincom_weights_did(fit1, type = "dynamic")
+  w100 <- lincom_weights_did(fit100, type = "dynamic")
+  expect_equal(w1$dfbeta_R, w100$dfbeta_R, tolerance = 1e-14)
+
+  lc1 <- lincom(fit1, R = w1$R, inf_func_R = w1$inf_func_R,
+                dfbeta_R = w1$dfbeta_R, labels = w1$labels)
+  lc100 <- lincom(fit100, R = w100$R, inf_func_R = w100$inf_func_R,
+                  dfbeta_R = w100$dfbeta_R, labels = w100$labels)
+
+  # Outcome scale equivariance: Y -> 100 Y scales dfbeta by 100 and V_HC3 by 1e4
+  expect_equal(dfbeta(lc100), 100 * dfbeta(lc1), tolerance = 1e-10)
+  expect_equal(vcov(lc100, type = "HC3"),
+               1e4 * vcov(lc1, type = "HC3"),
+               tolerance = 1e-8)
+
+  # Contrast transformation equivariance: (R C, inf_func_R C, dfbeta_R C)
+  q <- ncol(w1$R)
+  C_mat <- diag(q) * 3
+  C_mat[1, q] <- -1.5
+  inf_RC <- array(0, dim = dim(w1$inf_func_R))
+  dfb_RC <- array(0, dim = dim(w1$dfbeta_R))
+  for (r in seq_len(q)) {
+    for (k in seq_len(q)) {
+      inf_RC[, , r] <- inf_RC[, , r] + w1$inf_func_R[, , k] * C_mat[k, r]
+      dfb_RC[, , r] <- dfb_RC[, , r] + w1$dfbeta_R[, , k] * C_mat[k, r]
+    }#FOR
+  }#FOR
+  lc_C <- lincom(fit1, R = w1$R %*% C_mat, inf_func_R = inf_RC,
+                 dfbeta_R = dfb_RC)
+  expect_equal(unname(vcov(lc_C, type = "HC3")),
+               unname(t(C_mat) %*% vcov(lc1, type = "HC3") %*% C_mat),
+               tolerance = 1e-11)
+
+  # dfbeta_R without inf_func_R errors
+  expect_error(lincom(fit1, R = w1$R, dfbeta_R = w1$dfbeta_R),
+               "inf_func_R")
 })#TEST_THAT

@@ -10,14 +10,15 @@
 #'     coefficient \eqn{\theta_0}, defined by the partially linear regression 
 #'     model:
 #'
-#' \deqn{Y = \theta_0 D + g_0(X) + \varepsilon, \quad E[D\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
+#' \deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[D\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
 #'
-#' where \eqn{W\equiv(Y, D, X, \varepsilon)} is a random vector such that 
-#'     \eqn{E[Var(D|X)] \neq 0}, and \eqn{g_0(X)} is an unknown nuisance function.
+#' where \eqn{W \equiv (Y, D, X)} is the observed random vector such
+#'     that \eqn{E[\mathrm{Var}(D|X)]} is positive definite, and
+#'     \eqn{g_0(X)} is an unknown nuisance function.
 #'
 #' \strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
 #'
-#' \deqn{m(W; \theta, \eta) = [(Y - \ell(X)) - \theta(D - r(X))](D - r(X))}
+#' \deqn{m(W; \theta, \eta) = (D - r(X))[(Y - \ell(X)) - (D - r(X))^\top \theta]}
 #'
 #' where the nuisance parameters are \eqn{\eta = (\ell, r)} taking
 #'     true values \eqn{\ell_0(X) = E[Y|X]} and \eqn{r_0(X) = E[D|X]}.
@@ -29,16 +30,101 @@
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
+#' @param y The outcome variable.
+#' @param D A matrix of endogenous variables.
+#' @param X A (sparse) matrix of control variables.
+#' @param learners May take one of two forms, depending on whether a
+#'     single learner or stacking with multiple learners is used for
+#'     estimation of the conditional expectation functions.
+#'     If a single learner is used, \code{learners} is a list with
+#'     two named elements:
+#'     \describe{
+#'         \item{\code{what}}{The base learner function. The function
+#'             must be such that it predicts a named input \code{y}
+#'             using a named input \code{X}.}
+#'         \item{\code{args}}{Optional arguments to be passed to
+#'             \code{what}.}
+#'     }
+#'     If stacking with multiple learners is used, \code{learners} is
+#'     a list of lists, each containing three named elements:
+#'     \describe{
+#'         \item{\code{what}}{The base learner function. The function
+#'             must be such that it predicts a named input \code{y}
+#'             using a named input \code{X}.}
+#'         \item{\code{args}}{Optional arguments to be passed to
+#'             \code{what}.}
+#'         \item{\code{assign_X}}{An optional vector of column indices
+#'             corresponding to control variables in \code{X} that
+#'             are passed to the base learner.}
+#'     }
+#'     Omission of the \code{args} element results in default
+#'     arguments being used in \code{what}. Omission of
+#'     \code{assign_X} results in inclusion of all variables in
+#'     \code{X}.
 #' @param learners_DX Optional argument to allow for different estimators of
 #'     \eqn{E[D|X]}. Setup is identical to \code{learners}.
+#' @param sample_folds Number of cross-fitting folds.
+#' @param ensemble_type Ensemble method to combine base learners into
+#'     final estimate of the conditional expectation functions.
+#'     Possible values are:
+#'     \describe{
+#'         \item{\code{"nnls"}}{Non-negative least squares.}
+#'         \item{\code{"nnls1"}}{Non-negative least squares with the
+#'             constraint that all weights sum to one.}
+#'         \item{\code{"singlebest"}}{Select base learner with minimum
+#'             MSPE.}
+#'         \item{\code{"ols"}}{Ordinary least squares.}
+#'         \item{\code{"average"}}{Simple average over base learners.}
+#'     }
+#'     Multiple ensemble types may be passed as a vector of strings.
+#' @param shortstack Boolean to use short-stacking.
+#' @param cv_folds Number of folds used for cross-validation in
+#'     ensemble construction.
+#' @param custom_ensemble_weights A numerical matrix with
+#'     user-specified ensemble weights. Each column corresponds to a
+#'     custom ensemble specification, each row corresponds to a base
+#'     learner in \code{learners} (in chronological order). Optional
+#'     column names are used to name the estimation results
+#'     corresponding to the custom ensemble specification.
 #' @param custom_ensemble_weights_DX Optional argument to allow for different
 #'     custom ensemble weights for \code{learners_DX}. Setup is identical to
 #'     \code{custom_ensemble_weights}. Note: \code{custom_ensemble_weights} and
 #'     \code{custom_ensemble_weights_DX} must have the same number of columns.
+#' @param cluster_variable A vector of cluster indices.
+#' @param silent Boolean to silence estimation updates.
+#' @param parallel An optional named list with parallel processing
+#'     options. When \code{NULL} (the default), computation is
+#'     sequential. Supported fields:
+#'     \describe{
+#'         \item{\code{cores}}{Number of cores to use.}
+#'         \item{\code{export}}{Character vector of object names to
+#'             export to parallel workers (for custom learners that
+#'             reference global objects).}
+#'         \item{\code{packages}}{Character vector of additional
+#'             package names to load on workers (for custom learners
+#'             that use packages not imported by \code{ddml}).}
+#'     }
+#' @param fitted An optional named list of per-equation cross-fitted
+#'     predictions, typically obtained from a previous fit via
+#'     \code{fit$fitted}. When supplied (together with \code{splits}),
+#'     base learners are not re-fitted; only ensemble weights are
+#'     recomputed. This allows fast re-estimation with a different
+#'     \code{ensemble_type}.
+#' @param splits An optional list of sample split objects, typically
+#'     obtained from a previous fit via \code{fit$splits}. Must be
+#'     supplied when \code{fitted} is provided. Can also be used
+#'     standalone to provide pre-computed sample folds.
+#' @param save_crossval Logical indicating whether to store the inner
+#'     cross-validation residuals used for ensemble weight
+#'     computation. Default \code{TRUE}. When \code{TRUE}, subsequent
+#'     pass-through calls with data-driven ensembles (e.g.,
+#'     \code{"nnls"}) reproduce per-fold weights exactly. Set to
+#'     \code{FALSE} to reduce object size at the cost of approximate
+#'     weight recomputation.
+#' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_plm} returns an object of S3 class
-#'     \code{ddml_plm} and \code{ddml}. See \code{\link{ddml-intro}}
+#'     \code{c("ddml_plm", "ddml", "ral")}. See \code{\link{ddml}}
 #'     for the common output structure. Additional pass-through
 #'     fields: \code{learners}, \code{learners_DX}.
 #' @export
@@ -135,7 +221,6 @@ ddml_plm <- function(y, D, X,
     cv_folds = cv_folds,
     subsamples = splits[[1]]$subsamples,
     cv_subsamples = splits[[1]]$cv_subsamples)
-  check_subsamples(indxs$subsamples, NULL, stratify = FALSE)
 
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)

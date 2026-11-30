@@ -9,7 +9,7 @@ get_sample_splits(
   sample_folds = 10,
   cv_folds = NULL,
   D = NULL,
-  stratify = !is.null(D),
+  stratify = FALSE,
   subsamples = NULL,
   subsamples_byD = NULL,
   cv_subsamples = NULL,
@@ -27,7 +27,8 @@ ensemble construction.}
 \item{D}{Optional treatment vector for stratified or per-arm splits.}
 
 \item{stratify}{Logical; if \code{TRUE}, stratifies folds across levels of
-\code{D}. Default \code{!is.null(D)}.}
+\code{D} (requires \code{D} to be constant within clusters). Default
+\code{FALSE}.}
 
 \item{subsamples}{Optional pre-specified list of outer fold index vectors.}
 

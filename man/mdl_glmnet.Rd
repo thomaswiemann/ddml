@@ -2,9 +2,12 @@
 % Please edit documentation in R/ml_wrappers.R
 \name{mdl_glmnet}
 \alias{mdl_glmnet}
+\alias{predict.mdl_glmnet}
 \title{Wrapper for glmnet::glmnet()}
 \usage{
 mdl_glmnet(y, X, cv = TRUE, ...)
+
+\method{predict}{mdl_glmnet}(object, newdata = NULL, ...)
 }
 \arguments{
 \item{y}{The outcome variable.}
@@ -13,21 +16,30 @@ mdl_glmnet(y, X, cv = TRUE, ...)
 
 \item{cv}{Boolean to indicate use of lasso with cross-validated penalty.}
 
-\item{...}{Additional arguments passed to \code{glmnet}. See
-\code{\link[glmnet:glmnet]{glmnet::glmnet()}} and \code{\link[glmnet:cv.glmnet]{glmnet::cv.glmnet()}} for a complete list of
-arguments.}
+\item{...}{Additional arguments passed to \code{\link[glmnet:glmnet]{glmnet::glmnet()}},
+\code{\link[glmnet:cv.glmnet]{glmnet::cv.glmnet()}}, or
+\code{\link[glmnet:predict.glmnet]{predict.glmnet}}.}
+
+\item{object}{A fitted \code{mdl_glmnet} object.}
+
+\item{newdata}{A (sparse) feature matrix for prediction.}
 }
 \value{
 \code{mdl_glmnet} returns an object of S3 class \code{mdl_glmnet} as
 a simple mask of the return object of \code{\link[glmnet:glmnet]{glmnet::glmnet()}} or
 \code{\link[glmnet:cv.glmnet]{glmnet::cv.glmnet()}}.
+
+\code{predict.mdl_glmnet} returns a numeric matrix of predicted
+values.
 }
 \description{
 Simple wrapper for \code{\link[glmnet:glmnet]{glmnet::glmnet()}} and \code{\link[glmnet:cv.glmnet]{glmnet::cv.glmnet()}}.
 }
 \examples{
-glmnet_fit <- mdl_glmnet(rnorm(100), matrix(rnorm(1000), 100, 10))
+X <- matrix(rnorm(1000), 100, 10)
+glmnet_fit <- mdl_glmnet(rnorm(100), X)
 class(glmnet_fit)
+head(predict(glmnet_fit, newdata = X))
 }
 \references{
 Friedman J, Hastie T, Tibshirani R (2010). "Regularization Paths for

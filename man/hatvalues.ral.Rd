@@ -2,7 +2,7 @@
 % Please edit documentation in R/ral.R
 \name{hatvalues.ral}
 \alias{hatvalues.ral}
-\title{Extract leverage (Hat Values)}
+\title{Extract Leverage (Hat Values)}
 \usage{
 \method{hatvalues}{ral}(model, fit_idx = 1, ...)
 }
@@ -18,27 +18,40 @@ values for. Defaults to 1.}
 A numeric vector of leverage values.
 }
 \description{
-Computes the leverage (hat values)
-for a RAL estimator. Used internally for HC3 standard
-errors.
+Computes the scalar observation leverage (hat values)
+for a RAL estimator.
 }
 \details{
-The leverage for observation \eqn{i}
-is
+The scalar leverage for observation \eqn{i} is
 
 \deqn{h_i(\theta)
   = -\mathrm{tr}\!\left(
   \frac{1}{n}
   \frac{\partial \phi_i(\theta)}
-  {\partial \theta}
+  {\partial \theta^\top}
 \right).}
 
 The sample analog replaces \eqn{\phi_i(\theta)} with its
-estimate \eqn{\hat\phi_i}: \eqn{\hat{h}_i = h_i(\hat\theta).}
+estimate \eqn{\hat\phi_i}:
+\eqn{\hat{h}_i = -\frac{1}{n}\,\mathrm{tr}(\hat{A}_i)}, where
+\eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
+is stored in \code{dinf_dtheta}. For DML estimators with
+\eqn{\phi_\theta(W_i; \theta, \eta, J) = -J^{-1}\,m(W_i;
+\theta, \eta)} (see \code{\link{ddml-intro}}), holding
+\eqn{J} fixed gives
 
-The derivative \eqn{\partial \hat\phi_i / \partial \theta}
-is stored in the \code{dinf_dtheta} slot. For the specific
-form of this derivative in the DML context, see
-\code{\link{ddml-intro}}. For the leverage of linear
-combinations, see \code{\link{lincom}}.
+\deqn{A_i(\theta, \eta, J)
+  = \frac{\partial \phi_\theta(W_i; \theta, \eta, J)}
+  {\partial \theta^\top}
+  = -J^{-1}\frac{\partial m(W_i; \theta, \eta)}
+  {\partial \theta^\top},}
+
+so \eqn{\hat{h}_i = \frac{1}{n}\,\mathrm{tr}\!\left(
+\hat{J}^{-1}\,\partial m(W_i; \hat\theta, \hat\eta_{-k(i)})
+/ \partial \theta^\top\right)}. For leave-one-out parameter
+perturbations and HC3 variance estimation, see
+\code{\link{dfbeta.ral}} and \code{\link{vcov.ral}}.
+}
+\seealso{
+\code{\link{dfbeta.ral}}, \code{\link{vcov.ral}}
 }

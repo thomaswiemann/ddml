@@ -11,7 +11,7 @@ ddml_att <- function(y, D, X,
                      custom_ensemble_weights = NULL,
                      custom_ensemble_weights_DX = custom_ensemble_weights,
                      cluster_variable = seq_along(y),
-                     stratify = TRUE,
+                     stratify = FALSE,
                      trim = 0.01,
                      silent = FALSE,
                      parallel = NULL,
@@ -56,8 +56,6 @@ ddml_att <- function(y, D, X,
     cv_subsamples_byD = list(
       splits$y_X_D0$cv_subsamples,
       splits$y_X_D1$cv_subsamples))
-  check_subsamples(indxs$subsamples, indxs$subsamples_byD,
-                   stratify, D)
 
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)

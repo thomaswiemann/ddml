@@ -228,15 +228,46 @@ coef.ral_rep <- function(object,
 
 #' Variance-Covariance Matrix for RAL Rep Objects
 #'
+#' @description Aggregates per-resample variance-covariance
+#'     matrices across replications, accounting for split
+#'     variability.
+#'
+#' @details Let \eqn{\hat\theta_s} and \eqn{\hat{V}_s} denote
+#'     the coefficient estimate and variance-covariance matrix
+#'     (from \code{\link{vcov.ral}}) in replication
+#'     \eqn{s = 1, \ldots, S}, and let \eqn{\tilde\theta} be
+#'     the aggregated point estimate (\code{\link{coef.ral_rep}}).
+#'     Each replication's covariance is inflated for across-split
+#'     variation via
+#'
+#' \deqn{V_s = \hat{V}_s
+#'   + (\hat\theta_s - \tilde\theta)(\hat\theta_s - \tilde\theta)^\top,}
+#'
+#' and summarized across \eqn{s = 1, \ldots, S} by the
+#' element-wise median (\code{"median"}, default), arithmetic
+#' mean (\code{"mean"}), or operator-norm geometric median
+#' (\code{"spectral"}).
+#'
 #' @param object An object inheriting from class
 #'     \code{ral_rep}.
 #' @param fit_idx Integer index of the fit. Defaults to 1.
-#' @param aggregation Character string. Aggregation rule.
+#' @param aggregation Character string: \code{"median"}
+#'     (default), \code{"mean"}, or \code{"spectral"}.
 #' @param type Character. HC type. Default \code{"HC1"}.
 #' @param ... Currently unused.
 #'
 #' @return A \eqn{p \times p}{p x p} variance-covariance
 #'     matrix.
+#'
+#' @references
+#' Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E,
+#' Wiemann T (2026). "An Introduction to Double/Debiased Machine
+#' Learning." Journal of Economic Literature, 64(4), 1263-1313.
+#'
+#' Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C B,
+#' Newey W, Robins J (2018). "Double/debiased machine learning
+#' for treatment and structural parameters." The Econometrics
+#' Journal, 21(1), C1-C68.
 #'
 #' @method vcov ral_rep
 #' @importFrom stats vcov

@@ -2,21 +2,17 @@
 #'
 #' @name ddml-intro
 #'
-#' @description All \code{ddml_*} estimators (\code{\link{ddml_plm}},
-#' \code{\link{ddml_pliv}}, \code{\link{ddml_fpliv}},
-#' \code{\link{ddml_ate}}, \code{\link{ddml_att}},
-#' \code{\link{ddml_late}}, \code{\link{ddml_apo}},
-#' \code{\link{ddml_policy}}, \code{\link{ddml_attgt}}) return
-#' objects that inherit from S3 class \code{"ddml"}.
-#'
-#' Each object is a list containing the components described below.
-#' Estimator-specific fields (e.g., pass-through learner
-#' arguments) are documented on the individual estimator pages.
-#'
-#' The \code{ddml()} constructor can also be used directly to build
-#' a \code{"ddml"} object from user-supplied score components,
-#' enabling implementation of custom DML estimators that inherit
-#' all S3 methods.
+#' @description Overview of the Double/Debiased Machine Learning
+#' framework shared by all \code{ddml_*} estimators
+#' (\code{\link{ddml_plm}}, \code{\link{ddml_pliv}},
+#' \code{\link{ddml_fpliv}}, \code{\link{ddml_ate}},
+#' \code{\link{ddml_att}}, \code{\link{ddml_late}},
+#' \code{\link{ddml_apo}}, \code{\link{ddml_policy}},
+#' \code{\link{ddml_attgt}}). Every estimator returns an object
+#' inheriting from \code{\link{ddml}} and \code{\link{ral}}; see
+#' \code{\link{ddml}} to construct custom DML estimators from
+#' user-supplied score components and for the common output
+#' structure.
 #'
 #' @details All \code{ddml_*} estimators target a low-dimensional
 #' parameter \eqn{\theta_0} identified by a moment condition
@@ -42,47 +38,34 @@
 #'
 #' \deqn{J(\theta, \eta) = E\!\left[
 #'   \frac{\partial m(W; \theta, \eta)}
-#'   {\partial \theta'}\right]}
+#'   {\partial \theta^\top}\right]}
 #'
 #' and the influence function
 #'
 #' \deqn{\phi_\theta(W_i; \theta, \eta, J)
 #'   = -J^{-1}\,m(W_i; \theta, \eta).}
 #'
-#' The variance of \eqn{\hat\theta} is then estimated by
+#' Writing \eqn{\hat\phi_{\theta,i} \equiv \phi_\theta(W_i;
+#' \hat\theta, \hat\eta_{-k(i)}, \hat{J})}, the variance of
+#' \eqn{\hat\theta} is estimated by
 #'
-#' \deqn{\hat{V} = \frac{1}{n^2} \sum_i
-#'   \phi_\theta(W_i; \hat\theta, \hat\eta_{-k(i)},
-#'   \hat{J})\,\phi_\theta(W_i; \hat\theta,
-#'   \hat\eta_{-k(i)}, \hat{J})'},
+#' \deqn{\hat{V} = \frac{1}{n^2} \sum_{i=1}^{n}
+#'   \hat\phi_{\theta,i}\,\hat\phi_{\theta,i}^\top,}
 #'
 #' where \eqn{\hat{J}} is the sample analog of the Jacobian:
 #'
-#' \deqn{\hat{J} = \frac{1}{n} \sum_i
+#' \deqn{\hat{J} = \frac{1}{n} \sum_{i=1}^{n}
 #'   \frac{\partial m(W_i; \hat\theta, \hat\eta_{-k(i)})}
-#'   {\partial \theta'}.}
+#'   {\partial \theta^\top}.}
 #'
 #' HC1 and HC3 variance estimators are described in
-#' \code{\link{vcov.ral}}. The leverage
-#' (see \code{\link{hatvalues.ral}}) for the DML estimator
-#' is
-#'
-#' \deqn{h_\theta(W_i; \theta, \eta, J)
-#'   = \mathrm{tr}\!\left(
-#'   -J^{-1} \frac{1}{n}
-#'   \frac{\partial m(W_i; \theta, \eta)}
-#'   {\partial \theta'}\right),}
-#'
-#' and its sample analog is
-#' \eqn{\hat{h}_{\theta,i} = h_\theta(W_i; \hat\theta,
-#' \hat\eta_{-k(i)}, \hat{J})}, stored in
-#' \code{dinf_dtheta}.
+#' \code{\link{vcov.ral}}.
 #'
 #' Under regularity conditions and sufficient convergence of
 #' \eqn{\hat\eta}, the DML estimator is asymptotically normal:
 #'
-#' \deqn{\sqrt{n}\,\hat{V}^{-1/2}(\hat\theta - \theta_0)
-#' \overset{d}{\to} N(0, I).}
+#' \deqn{\hat{V}^{-1/2}(\hat\theta - \theta_0)
+#' \overset{d}{\to} N(0, I_p).}
 #'
 #' Further details and regularity conditions are given in
 #' Chernozhukov et al. (2018). The specific forms of the
@@ -100,164 +83,24 @@
 #' for treatment and structural parameters." The Econometrics
 #' Journal, 21(1), C1-C68.
 #'
-#' @section Common output components:
-#' \describe{
-#' \item{\code{coefficients}}{A matrix of estimated target
-#'     parameters: rows correspond to components of
-#'     \eqn{\theta}, columns to ensemble types.}
-#' \item{\code{ensemble_weights}}{A named list. Each element
-#'     is a 3D weight array when \code{shortstack = FALSE} (or a 2D
-#'     weight matrix when \code{shortstack = TRUE}) showing the weight
-#'     assigned to each base learner by the ensemble procedure for
-#'     the corresponding nuisance equation.}
-#' \item{\code{mspe}}{A named list of numeric vectors
-#'     containing per-learner out-of-sample MSPEs, computed
-#'     from cross-fitted residuals.}
-#' \item{\code{r2}}{A named list of numeric vectors
-#'     containing per-learner out-of-sample R-squared values.}
-#' \item{\code{inf_func}}{A 3D array of evaluated influence
-#'     functions (\code{n x p x nensb}).}
-#' \item{\code{dinf_dtheta}}{An optional 4D array of dimension
-#'     \code{(n x p x p x nensb)} containing the derivatives of the
-#'     influence functions with respect to \eqn{\theta}. Used
-#'     internally by \code{\link{hatvalues.ral}} for HC3
-#'     inference.}
-#' \item{\code{scores}}{A 3D array of evaluated Neyman
-#'     orthogonal scores (\code{n x p x nensb}).}
-#' \item{\code{J}}{A 3D array of evaluated Jacobians
-#'     (\code{p x p x nensb}).}
-#' \item{\code{fitted}}{A named list of per-equation
-#'     cross-fitted prediction objects. Can be passed back
-#'     via the \code{fitted} argument together with
-#'     \code{splits} to skip cross-fitting on
-#'     re-estimation.}
-#' \item{\code{splits}}{The data splitting structure
-#'     (subsamples, CV subsamples, and any stratification
-#'     indices).}
-#' \item{\code{ensemble_type}}{Character vector of ensemble
-#'     types used.}
-#' \item{\code{cluster_variable}}{The cluster variable
-#'     vector used for sample splitting and inference.}
-#' \item{\code{nobs}}{Number of observations.}
-#' \item{\code{sample_folds}}{Number of cross-fitting folds.}
-#' \item{\code{shortstack}}{Logical indicating whether
-#'     short-stacking was used.}
-#' \item{\code{call}}{The matched call.}
-#' \item{\code{coef_names}}{Character vector of coefficient
-#'     names.}
-#' \item{\code{estimator_name}}{Character string identifying
-#'     the estimator (e.g., \code{"Partially Linear Model"}).}
-#' }
-#'
-#' @section S3 methods:
-#' The following generic methods are available for all
-#' \code{ddml} objects: \code{\link{summary.ddml}},
-#' \code{\link{coef.ral}}, \code{\link{vcov.ral}},
-#' \code{\link{confint.ral}}, \code{\link{hatvalues.ral}},
-#' \code{\link{nobs.ral}}, \code{\link{tidy.ddml}},
-#' \code{\link{glance.ddml}}, and
-#' \code{\link{diagnostics}}.
-#'
-#' @param y The outcome variable.
-#' @param D A matrix of endogenous variables.
-#' @param X A (sparse) matrix of control variables.
-#' @param learners May take one of two forms, depending on whether a
-#' single learner or stacking with multiple learners is used for
-#' estimation of the conditional expectation functions.
-#' If a single learner is used, \code{learners} is a list with
-#' two named elements:
-#' \itemize{
-#'     \item{\code{what} The base learner function. The function
-#'         must be such that it predicts a named input \code{y}
-#'         using a named input \code{X}.}
-#'     \item{\code{args} Optional arguments to be passed to
-#'         \code{what}.}
-#' }
-#' If stacking with multiple learners is used, \code{learners} is
-#' a list of lists, each containing three named elements:
-#' \itemize{
-#'     \item{\code{what} The base learner function. The function
-#'         must be such that it predicts a named input \code{y}
-#'         using a named input \code{X}.}
-#'     \item{\code{args} Optional arguments to be passed to
-#'         \code{what}.}
-#'     \item{\code{assign_X} An optional vector of column indices
-#'         corresponding to control variables in \code{X} that
-#'         are passed to the base learner.}
-#' }
-#' Omission of the \code{args} element results in default
-#' arguments being used in \code{what}. Omission of
-#' \code{assign_X} results in inclusion of all variables in
-#' \code{X}.
-#' @param sample_folds Number of cross-fitting folds.
-#' @param ensemble_type Ensemble method to combine base learners into
-#' final estimate of the conditional expectation functions.
-#' Possible values are:
-#' \itemize{
-#'     \item{\code{"nnls"} Non-negative least squares.}
-#'     \item{\code{"nnls1"} Non-negative least squares with the
-#'         constraint that all weights sum to one.}
-#'     \item{\code{"singlebest"} Select base learner with minimum
-#'         MSPE.}
-#'     \item{\code{"ols"} Ordinary least squares.}
-#'     \item{\code{"average"} Simple average over base learners.}
-#' }
-#' Multiple ensemble types may be passed as a vector of strings.
-#' @param shortstack Boolean to use short-stacking.
-#' @param cv_folds Number of folds used for cross-validation in
-#' ensemble construction.
-#' @param custom_ensemble_weights A numerical matrix with
-#' user-specified ensemble weights. Each column corresponds to a
-#' custom ensemble specification, each row corresponds to a base
-#' learner in \code{learners} (in chronological order). Optional
-#' column names are used to name the estimation results
-#' corresponding the custom ensemble specification.
-#' @param cluster_variable A vector of cluster indices.
-#' @param silent Boolean to silence estimation updates.
-#' @param parallel An optional named list with parallel processing
-#' options. When \code{NULL} (the default), computation is
-#' sequential. Supported fields:
-#' \describe{
-#'     \item{\code{cores}}{Number of cores to use.}
-#'     \item{\code{export}}{Character vector of object names to
-#'         export to parallel workers (for custom learners that
-#'         reference global objects).}
-#'     \item{\code{packages}}{Character vector of additional
-#'         package names to load on workers (for custom learners
-#'         that use packages not imported by \code{ddml}).}
-#' }
-#' @param fitted An optional named list of per-equation cross-fitted
-#' predictions, typically obtained from a previous fit via
-#' \code{fit$fitted}. When supplied (together with \code{splits}),
-#' base learners are not re-fitted; only ensemble weights are
-#' recomputed. This allows fast re-estimation with a different
-#' \code{ensemble_type}. See \code{\link{ddml_plm}} for
-#' an example.
-#' @param splits An optional list of sample split objects, typically
-#' obtained from a previous fit via \code{fit$splits}. Must be
-#' supplied when \code{fitted} is provided. Can also be used
-#' standalone to provide pre-computed sample folds.
-#' @param save_crossval Logical indicating whether to store the inner
-#' cross-validation residuals used for ensemble weight
-#' computation. Default \code{TRUE}. When \code{TRUE}, subsequent
-#' pass-through calls with data-driven ensembles (e.g.,
-#' \code{"nnls"}) reproduce per-fold weights exactly. Set to
-#' \code{FALSE} to reduce object size at the cost of approximate
-#' weight recomputation.
-#' @param ... Additional arguments passed to internal methods.
+#' @seealso \code{\link{ddml}}, \code{\link{ral}},
+#'     \code{\link{vcov.ral}}, \code{\link{dfbeta.ral}},
+#'     \code{\link{hatvalues.ral}}
 #'
 #' @family ddml estimators
 NULL
 
-#' Construct a \code{ddml} Object.
+#' Construct a \code{ddml} Object
 #'
 #' @family utilities
 #'
-#' @description Build a \code{"ddml"} object from user-supplied score
-#' components. The resulting object inherits all S3 methods
-#' available for \code{ddml} objects, including
-#' \code{\link{summary.ddml}}, \code{\link{confint.ral}},
-#' \code{\link{vcov.ral}}, and \code{\link{tidy.ddml}}.
+#' @description Build a \code{c("ddml", "ral")} object from
+#' user-supplied score components. All built-in \code{ddml_*}
+#' estimators return objects of this structure; calling
+#' \code{ddml()} directly enables custom DML estimators that
+#' inherit all \code{ddml} and \code{\link{ral}} S3 methods. See
+#' \code{\link{ddml-intro}} for the underlying mathematical
+#' framework.
 #'
 #' @param coefficients A \code{(p x nensb)} matrix of estimated
 #' target parameters. Rows correspond to components of
@@ -291,17 +134,98 @@ NULL
 #' @param call The matched call. Defaults to \code{match.call()}.
 #' @param subclass Optional character string for a subclass name. If
 #' provided, the object will have class
-#' \code{c(subclass, "ddml")}.
-#' @param dinf_dtheta An optional 4D array of dimensions
-#'     \code{(nobs x p x p x nensb)} containing the derivatives of the
-#'     influence functions.
+#' \code{c(subclass, "ddml", "ral")}.
+#' @param dinf_dtheta Optional 4D array of dimension
+#'     \eqn{n \times p \times p \times}{n x p x p x}
+#'     \code{nensb}. The derivative \eqn{\hat{A}_i = \partial
+#'     \hat\phi_{\theta,i} / \partial \theta^\top}, used to
+#'     compute \code{hatvalues} and default \code{dfbeta}.
+#' @param dfbeta Optional 3D array of dimension
+#'     \eqn{n \times p \times}{n x p x} \code{nensb}.
+#'     Leave-one-out parameter perturbations
+#'     \eqn{\Delta_i\hat\theta} used for HC3 inference; see
+#'     \code{\link{dfbeta.ral}}. By default, computed from
+#'     \code{inf_func}, \code{dinf_dtheta}, and
+#'     \code{cluster_variable} when \code{dinf_dtheta} is
+#'     supplied.
 #' @param loss Optional named character vector or list of per-equation loss
 #'     names for \code{\link{diagnostics}}.
 #' @param ... Additional named components to include in the object.
 #'
-#' @return An object of S3 class \code{"ddml"} (or
-#' \code{c(subclass, "ddml")} if \code{subclass} is specified).
-#' See \code{\link{ddml-intro}} for the output structure.
+#' @return An object of S3 class \code{c("ddml", "ral")} (or
+#' \code{c(subclass, "ddml", "ral")} if \code{subclass} is
+#' specified) containing the following common components
+#' (estimator-specific pass-through fields are documented on the
+#' individual estimator pages):
+#' \describe{
+#' \item{\code{coefficients}}{A matrix of estimated target
+#'     parameters: rows correspond to components of
+#'     \eqn{\theta}, columns to ensemble types.}
+#' \item{\code{ensemble_weights}}{A named list. Each element
+#'     is a 3D weight array when \code{shortstack = FALSE} (or a 2D
+#'     weight matrix when \code{shortstack = TRUE}) showing the weight
+#'     assigned to each base learner by the ensemble procedure for
+#'     the corresponding nuisance equation.}
+#' \item{\code{mspe}}{A named list of numeric vectors
+#'     containing per-learner out-of-sample MSPEs, computed
+#'     from cross-fitted residuals.}
+#' \item{\code{r2}}{A named list of numeric vectors
+#'     containing per-learner out-of-sample R-squared values.}
+#' \item{\code{inf_func}}{A 3D array of evaluated influence
+#'     functions (\code{n x p x nensb}).}
+#' \item{\code{dinf_dtheta}}{An optional 4D array of dimension
+#'     \code{(n x p x p x nensb)} containing the observation-level
+#'     derivatives \eqn{\hat{A}_i = \partial \phi_\theta(W_i;
+#'     \hat\theta, \hat\eta_{-k(i)}, \hat{J}) / \partial
+#'     \theta^\top} holding \eqn{\hat{J}} fixed. Used by
+#'     \code{\link{hatvalues.ral}} and to construct
+#'     \code{dfbeta}.}
+#' \item{\code{dfbeta}}{An optional 3D array of dimension
+#'     \code{(n x p x nensb)} containing the leave-one-out
+#'     parameter perturbations \eqn{\Delta_i\hat\theta}; see
+#'     \code{\link{dfbeta.ral}} and \code{\link{vcov.ral}}.}
+#' \item{\code{scores}}{A 3D array of evaluated Neyman
+#'     orthogonal scores (\code{n x p x nensb}).}
+#' \item{\code{J}}{A 3D array of evaluated Jacobians
+#'     (\code{p x p x nensb}).}
+#' \item{\code{fitted}}{A named list of per-equation
+#'     cross-fitted prediction objects. Can be passed back
+#'     via the \code{fitted} argument together with
+#'     \code{splits} to skip cross-fitting on
+#'     re-estimation.}
+#' \item{\code{splits}}{The data splitting structure
+#'     (subsamples, CV subsamples, and any stratification
+#'     indices).}
+#' \item{\code{ensemble_type}}{Character vector of ensemble
+#'     types used.}
+#' \item{\code{cluster_variable}}{The cluster variable
+#'     vector used for sample splitting and inference.}
+#' \item{\code{nobs}}{Number of observations.}
+#' \item{\code{nfit}}{Number of ensemble fits.}
+#' \item{\code{fit_labels}}{Character vector of fit labels.}
+#' \item{\code{sample_folds}}{Number of cross-fitting folds.}
+#' \item{\code{cv_folds}}{Number of cross-validation folds.}
+#' \item{\code{shortstack}}{Logical indicating whether
+#'     short-stacking was used.}
+#' \item{\code{loss}}{Loss specification passed through for
+#'     \code{\link{diagnostics}}.}
+#' \item{\code{call}}{The matched call.}
+#' \item{\code{coef_names}}{Character vector of coefficient
+#'     names.}
+#' \item{\code{estimator_name}}{Character string identifying
+#'     the estimator (e.g., \code{"Partially Linear Model"}).}
+#' }
+#'
+#' @section S3 methods:
+#' The following generic methods are available for all
+#' \code{ddml} objects: \code{\link{summary.ddml}},
+#' \code{\link{coef.ral}}, \code{\link{vcov.ral}},
+#' \code{\link{confint.ral}}, \code{\link{dfbeta.ral}},
+#' \code{\link{hatvalues.ral}}, \code{\link{nobs.ral}},
+#' \code{\link{tidy.ddml}}, \code{\link{glance.ddml}},
+#' \code{\link{as.list.ddml}}, and \code{\link{diagnostics}}.
+#'
+#' @seealso \code{\link{ddml-intro}}, \code{\link{ral}}
 #'
 #' @export
 #'
@@ -336,6 +260,7 @@ ddml <- function(coefficients, scores, J, inf_func,
                  call = match.call(),
                  subclass = NULL,
                  dinf_dtheta = NULL,
+                 dfbeta = NULL,
                  loss = NULL,
                  ...) {
   # Validate required fields
@@ -378,6 +303,18 @@ ddml <- function(coefficients, scores, J, inf_func,
       stop("'dinf_dtheta' dimensions must be (nobs x p x p x nensb).", call. = FALSE)
     }#IF
   }#IF
+  if (missing(dfbeta)) {
+    dfbeta <- compute_dfbeta(inf_func, dinf_dtheta, cluster_variable)
+  }#IF
+  if (!is.null(dfbeta)) {
+    if (!is.numeric(dfbeta) || length(dim(dfbeta)) != 3) {
+      stop("'dfbeta' must be a 3D numeric array or NULL.", call. = FALSE)
+    }#IF
+    if (dim(dfbeta)[1] != nobs || dim(dfbeta)[2] != p ||
+        dim(dfbeta)[3] != nensb) {
+      stop("'dfbeta' dimensions must be (nobs x p x nensb).", call. = FALSE)
+    }#IF
+  }#IF
 
   # Assemble the object
   obj <- c(list(
@@ -387,6 +324,7 @@ ddml <- function(coefficients, scores, J, inf_func,
     r2 = r2,
     inf_func = inf_func,
     dinf_dtheta = dinf_dtheta,
+    dfbeta = dfbeta,
     scores = scores, J = J,
     coef_names = coef_names,
     estimator_name = estimator_name,
@@ -410,7 +348,7 @@ ddml <- function(coefficients, scores, J, inf_func,
 }#DDML
 
 # S3 methods ===================================================================
-# Inference methods (coef, nobs, vcov, confint, hatvalues, tidy, glance)
+# Inference methods (coef, nobs, vcov, confint, dfbeta, hatvalues, tidy, glance)
 # are inherited from the "ral" superclass in ral.R.
 
 #' Summary for DDML Estimators
@@ -620,7 +558,7 @@ glance.ddml <- function(x, ...) {
 # Everything else on the object is estimator-specific (passed via ...).
 DDML_CORE_FIELDS <- c(
   "coefficients", "ensemble_weights", "mspe", "r2",
-  "inf_func", "dinf_dtheta", "scores", "J",
+  "inf_func", "dinf_dtheta", "dfbeta", "scores", "J",
   "coef_names", "estimator_name", "ensemble_type",
   "nobs", "nfit", "fit_labels",
   "sample_folds", "cv_folds", "shortstack",
@@ -669,12 +607,16 @@ as.list.ddml <- function(x, ...) {
     dinf_j <- if (!is.null(x$dinf_dtheta)) {
       x$dinf_dtheta[, , , j, drop = FALSE]
     }#IF
+    dfb_j <- if (!is.null(x$dfbeta)) {
+      x$dfbeta[, , j, drop = FALSE]
+    }#IF
     obj <- ddml(
       coefficients = x$coefficients[, j, drop = FALSE],
       scores = x$scores[, , j, drop = FALSE],
       J = x$J[, , j, drop = FALSE],
       inf_func = x$inf_func[, , j, drop = FALSE],
       dinf_dtheta = dinf_j,
+      dfbeta = dfb_j,
       nobs = x$nobs,
       coef_names = x$coef_names,
       estimator_name = x$estimator_name,

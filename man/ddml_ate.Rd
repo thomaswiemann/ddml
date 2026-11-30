@@ -18,7 +18,7 @@ ddml_ate(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_DX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -41,7 +41,7 @@ ddml_att(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_DX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -63,22 +63,22 @@ single learner or stacking with multiple learners is used for
 estimation of the conditional expectation functions.
 If a single learner is used, \code{learners} is a list with
 two named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
 }
 If stacking with multiple learners is used, \code{learners} is
 a list of lists, each containing three named elements:
-\itemize{
-\item{\code{what} The base learner function. The function
+\describe{
+\item{\code{what}}{The base learner function. The function
 must be such that it predicts a named input \code{y}
 using a named input \code{X}.}
-\item{\code{args} Optional arguments to be passed to
+\item{\code{args}}{Optional arguments to be passed to
 \code{what}.}
-\item{\code{assign_X} An optional vector of column indices
+\item{\code{assign_X}}{An optional vector of column indices
 corresponding to control variables in \code{X} that
 are passed to the base learner.}
 }
@@ -95,14 +95,14 @@ arguments being used in \code{what}. Omission of
 \item{ensemble_type}{Ensemble method to combine base learners into
 final estimate of the conditional expectation functions.
 Possible values are:
-\itemize{
-\item{\code{"nnls"} Non-negative least squares.}
-\item{\code{"nnls1"} Non-negative least squares with the
+\describe{
+\item{\code{"nnls"}}{Non-negative least squares.}
+\item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
-\item{\code{"singlebest"} Select base learner with minimum
+\item{\code{"singlebest"}}{Select base learner with minimum
 MSPE.}
-\item{\code{"ols"} Ordinary least squares.}
-\item{\code{"average"} Simple average over base learners.}
+\item{\code{"ols"}}{Ordinary least squares.}
+\item{\code{"average"}}{Simple average over base learners.}
 }
 Multiple ensemble types may be passed as a vector of strings.}
 
@@ -116,7 +116,7 @@ user-specified ensemble weights. Each column corresponds to a
 custom ensemble specification, each row corresponds to a base
 learner in \code{learners} (in chronological order). Optional
 column names are used to name the estimation results
-corresponding the custom ensemble specification.}
+corresponding to the custom ensemble specification.}
 
 \item{custom_ensemble_weights_DX}{Optional argument to allow for different
 custom ensemble weights for \code{learners_DX}. Setup is identical to
@@ -126,7 +126,8 @@ custom ensemble weights for \code{learners_DX}. Setup is identical to
 \item{cluster_variable}{A vector of cluster indices.}
 
 \item{stratify}{Boolean for stratified cross-fitting: if \code{TRUE},
-subsamples are constructed to be balanced across treatment levels.}
+subsamples are balanced across treatment levels. Default
+\code{FALSE}.}
 
 \item{trim}{Number in (0, 1) for trimming the estimated propensity scores at
 \code{trim} and \code{1-trim}.}
@@ -151,8 +152,7 @@ predictions, typically obtained from a previous fit via
 \code{fit$fitted}. When supplied (together with \code{splits}),
 base learners are not re-fitted; only ensemble weights are
 recomputed. This allows fast re-estimation with a different
-\code{ensemble_type}. See \code{\link{ddml_plm}} for
-an example.}
+\code{ensemble_type}.}
 
 \item{splits}{An optional list of sample split objects, keyed by
 equation name (\code{y_X_D0}, \code{y_X_D1}, \code{D_X} for
@@ -171,8 +171,9 @@ weight recomputation.}
 }
 \value{
 \code{ddml_ate} and \code{ddml_att} return objects of S3
-class \code{ddml_ate}/\code{ddml_att} and \code{ddml}. See
-\code{\link{ddml-intro}} for the common output structure.
+class \code{c("ddml_ate", "ddml", "ral")} and
+\code{c("ddml_att", "ddml", "ral")}, respectively. See
+\code{\link{ddml}} for the common output structure.
 Additional pass-through fields: \code{learners},
 \code{learners_DX}.
 }
@@ -191,7 +192,7 @@ are identified by the following reduced form parameters:
 
 and the average treatment effect on the treated (ATT) is defined as
 
-\deqn{\theta_0^{\textrm{ATT}} = E[Y|D=1] - E[E[Y|D=0, X]|D = 1].}
+\deqn{\theta_0^{\textrm{ATT}} = E[Y|D=1] - E[E[Y|D=0, X]|D = 1],}
 
 where \eqn{W \equiv (Y, D, X)} is the observed random vector.
 

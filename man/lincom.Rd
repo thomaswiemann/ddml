@@ -16,7 +16,7 @@ lincom(fit, R, ...)
   fit_idx = NULL,
   labels = NULL,
   inf_func_R = NULL,
-  dinf_dR = NULL,
+  dfbeta_R = NULL,
   ...
 )
 
@@ -24,7 +24,7 @@ lincom(fit, R, ...)
   fit,
   R,
   inf_func_R = NULL,
-  dinf_dR = NULL,
+  dfbeta_R = NULL,
   fit_idx = NULL,
   labels = NULL,
   ...
@@ -53,19 +53,19 @@ names of \code{R}, or \code{"lc1"}, \code{"lc2"}, etc.}
 
 \item{inf_func_R}{An optional \eqn{(n \times p \times q)}{n x p x q}
 array of influence functions
-\eqn{\Phi_{R,i}} for the contrast matrix \eqn{R}.
-Slice \code{[,,k]} contains the IFs for column
+\eqn{\hat\Phi_{R,i}} for an estimated contrast matrix
+\eqn{R}. Slice \code{[,,k]} contains the IFs for column
 \eqn{k} of \eqn{R}. When supplied, a delta-method
 correction is applied to the variance. When
-\code{NULL} (default), \eqn{R} is treated as fixed
-and only the first term contributes.}
+\code{NULL} (default), \eqn{R} is treated as fixed.}
 
-\item{dinf_dR}{An optional \eqn{(n \times q \times q)}{n x q x q}
-array of observation-level derivatives
-\eqn{\partial \phi_{R,i} / \partial R},
-representing the Weighting Leverage. When supplied,
-it is added to the Structural Leverage to form the
-total leverage used by HC3.}
+\item{dfbeta_R}{An optional \eqn{(n \times p \times q)}{n x p x q}
+array of leave-one-out perturbations
+\eqn{\Delta_i\hat{R}} for an estimated contrast matrix
+\eqn{R}. Slice \code{[,,k]} contains the perturbations
+for column \eqn{k} of \eqn{R}. Used alongside
+\code{inf_func_R} to construct \code{dfbeta} for HC3
+inference.}
 
 \item{x}{A \code{lincom} or \code{lincom_rep} object.}
 }
@@ -76,66 +76,51 @@ from \code{"ral"}) for \code{ddml} input, or
 for \code{ddml_rep} input.
 }
 \description{
-Computes linear combinations \eqn{R'\hat\theta}
+Computes linear combinations \eqn{R^\top\hat\theta}
 of DDML coefficient estimates.
 }
 \details{
 For a \eqn{p}-dimensional coefficient vector
-\eqn{\hat\theta} and a \eqn{(p \times q)}{p x q} contrast
-matrix \eqn{R}, the linear combination is
-\eqn{\gamma = R'\hat\theta}.
+\eqn{\hat\theta} and a fixed \eqn{(p \times q)}{p x q}
+contrast matrix \eqn{R}, the linear combination is
+\eqn{\hat\gamma = R^\top\hat\theta}, with estimated influence
+function \eqn{\hat\phi_{\gamma,i} = R^\top\hat\phi_{\theta,i}}
+and leave-one-out perturbation
+\eqn{\Delta_i\hat\gamma = R^\top\Delta_i\hat\theta} (see
+\code{\link{ral}}, \code{\link{dfbeta.ral}}, and
+\code{\link{vcov.ral}}).
 
-The influence function for \eqn{\gamma} is
-
-\deqn{\phi_\gamma(W_i; \theta, R)
-  = R'\, \phi_\theta(W_i; \theta)
-  + \Phi_{R}(W_i)\, \theta,}
-
-where \eqn{\phi_\theta} is the influence function of
-\eqn{\hat\theta} (see \code{\link{ral}} and
-\code{\link{ddml-intro}}),
-\eqn{\Phi_R(W_i)} is the \eqn{(p \times q)}{p x q}
-matrix of influence functions for the contrast matrix
-\eqn{R} (the \eqn{i}-th slice of \code{inf_func_R}),
-and the second term vanishes when \eqn{R} is fixed.
-The estimated influence function is
+When the contrast matrix \eqn{\hat{R}} is itself estimated
+(\eqn{\hat\gamma = \hat{R}^\top\hat\theta}), a delta-method
+expansion adds the uncertainty in \eqn{\hat{R}}. Writing
+\eqn{\hat\Phi_{R,i}} for the \eqn{(p \times q)}{p x q} matrix
+of influence functions of \eqn{\hat{R}} (the \eqn{i}-th slice
+of \code{inf_func_R}) and \eqn{\Delta_i\hat{R}} for its
+leave-one-out perturbation (the \eqn{i}-th slice of
+\code{dfbeta_R}),
 
 \deqn{\hat\phi_{\gamma,i}
-  = R'\, \hat\phi_{\theta,i}
-  + \hat\Phi_{R,i}\, \hat\theta.}
+  = \hat{R}^\top \hat\phi_{\theta,i}
+  + \hat\Phi_{R,i}^\top \hat\theta,}
 
-The leverage for \eqn{\gamma} is
+\deqn{\Delta_i\hat\gamma
+  = \hat{R}^\top \Delta_i\hat\theta
+  + (\Delta_i\hat{R})^\top \hat\theta.}
 
-\deqn{h_\gamma(W_i; \theta, R)
-  = \mathrm{tr}\! \left(
-  R'\,h_\theta(W_i; \theta)\,R
-  + h_R(W_i)\right),}
-
-where \eqn{h_\theta} is the structural leverage from
-the parent estimator (see \code{\link{hatvalues.ral}})
-and \eqn{h_R} is the weighting leverage. The sample
-analog is
-
-\deqn{\hat{h}_{\gamma,i}
-  = \mathrm{tr}\! \left(
-  R'\,\hat{h}_{\theta,i}\,R
-  + \hat{h}_{R,i}\right),}
-
-where \eqn{\hat{h}_{\theta,i}} is mapped from the
-parent's \code{dinf_dtheta} and \eqn{\hat{h}_{R,i}}
-from the optional \code{dinf_dR} argument.
+When \code{inf_func_R} is supplied without \code{dfbeta_R},
+\code{dfbeta} is \code{NULL} and HC3 is unavailable. When
+\eqn{R} is fixed and square invertible (\eqn{p = q}),
+\code{dinf_dtheta} is also mapped via
+\eqn{\hat{A}_{\gamma,i}
+= R^\top\hat{A}_{\theta,i}(R^\top)^{-1}} so \code{hatvalues}
+equals the parent scalar leverage.
 
 The resulting \code{lincom} object inherits from
 \code{ral} and supports all standard inference methods:
 \code{vcov}, \code{confint}, \code{summary}, \code{tidy},
-and \code{hatvalues}. For \code{ddml_rep} objects,
-\code{lincom} returns a \code{lincom_rep} inheriting
+\code{dfbeta}, and \code{hatvalues}. For \code{ddml_rep}
+objects, \code{lincom} returns a \code{lincom_rep} inheriting
 from \code{ral_rep}.
-
-Note that \code{inf_func_R} is needed for inference when
-\eqn{R} is estimated. Leverage computation further requires
-\code{dinf_dR}. See \code{\link{vcov.ral}} and
-\code{\link{hatvalues.ral}} for more details.
 }
 \examples{
 \donttest{
@@ -174,7 +159,8 @@ Journal, 21(1), C1-C68.
 }
 \seealso{
 \code{\link{lincom_weights_did}} for constructing
-DiD aggregation weights.
+DiD aggregation weights, \code{\link{dfbeta.ral}}, and
+\code{\link{vcov.ral}}.
 
 Other ddml inference:
 \code{\link[=summary.ddml]{summary.ddml()}}

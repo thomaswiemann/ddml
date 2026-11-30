@@ -8,7 +8,7 @@
 #'     specification.
 #'
 #' @inheritParams crosspred
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @param y Outcome vector of length \eqn{n} or numeric matrix with \eqn{n}
 #'     rows.
 #' @param cf_fitted_bylearner Out-of-sample base learner predictions: either an

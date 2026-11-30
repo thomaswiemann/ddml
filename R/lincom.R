@@ -3,68 +3,52 @@
 #' @family ddml inference
 #' @importFrom stats coef confint
 #'
-#' @description Computes linear combinations \eqn{R'\hat\theta}
+#' @description Computes linear combinations \eqn{R^\top\hat\theta}
 #'     of DDML coefficient estimates.
 #'
 #' @details
 #' For a \eqn{p}-dimensional coefficient vector
-#' \eqn{\hat\theta} and a \eqn{(p \times q)}{p x q} contrast
-#' matrix \eqn{R}, the linear combination is
-#' \eqn{\gamma = R'\hat\theta}.
+#' \eqn{\hat\theta} and a fixed \eqn{(p \times q)}{p x q}
+#' contrast matrix \eqn{R}, the linear combination is
+#' \eqn{\hat\gamma = R^\top\hat\theta}, with estimated influence
+#' function \eqn{\hat\phi_{\gamma,i} = R^\top\hat\phi_{\theta,i}}
+#' and leave-one-out perturbation
+#' \eqn{\Delta_i\hat\gamma = R^\top\Delta_i\hat\theta} (see
+#' \code{\link{ral}}, \code{\link{dfbeta.ral}}, and
+#' \code{\link{vcov.ral}}).
 #'
-#' The influence function for \eqn{\gamma} is
-#'
-#' \deqn{\phi_\gamma(W_i; \theta, R)
-#'   = R'\, \phi_\theta(W_i; \theta)
-#'   + \Phi_{R}(W_i)\, \theta,}
-#'
-#' where \eqn{\phi_\theta} is the influence function of
-#' \eqn{\hat\theta} (see \code{\link{ral}} and
-#' \code{\link{ddml-intro}}),
-#' \eqn{\Phi_R(W_i)} is the \eqn{(p \times q)}{p x q}
-#' matrix of influence functions for the contrast matrix
-#' \eqn{R} (the \eqn{i}-th slice of \code{inf_func_R}),
-#' and the second term vanishes when \eqn{R} is fixed.
-#' The estimated influence function is
+#' When the contrast matrix \eqn{\hat{R}} is itself estimated
+#' (\eqn{\hat\gamma = \hat{R}^\top\hat\theta}), a delta-method
+#' expansion adds the uncertainty in \eqn{\hat{R}}. Writing
+#' \eqn{\hat\Phi_{R,i}} for the \eqn{(p \times q)}{p x q} matrix
+#' of influence functions of \eqn{\hat{R}} (the \eqn{i}-th slice
+#' of \code{inf_func_R}) and \eqn{\Delta_i\hat{R}} for its
+#' leave-one-out perturbation (the \eqn{i}-th slice of
+#' \code{dfbeta_R}),
 #'
 #' \deqn{\hat\phi_{\gamma,i}
-#'   = R'\, \hat\phi_{\theta,i}
-#'   + \hat\Phi_{R,i}\, \hat\theta.}
+#'   = \hat{R}^\top \hat\phi_{\theta,i}
+#'   + \hat\Phi_{R,i}^\top \hat\theta,}
 #'
-#' The leverage for \eqn{\gamma} is
+#' \deqn{\Delta_i\hat\gamma
+#'   = \hat{R}^\top \Delta_i\hat\theta
+#'   + (\Delta_i\hat{R})^\top \hat\theta.}
 #'
-#' \deqn{h_\gamma(W_i; \theta, R)
-#'   = \mathrm{tr}\! \left(
-#'   R'\,h_\theta(W_i; \theta)\,R
-#'   + h_R(W_i)\right),}
-#'
-#' where \eqn{h_\theta} is the structural leverage from
-#' the parent estimator (see \code{\link{hatvalues.ral}})
-#' and \eqn{h_R} is the weighting leverage. The sample
-#' analog is
-#'
-#' \deqn{\hat{h}_{\gamma,i}
-#'   = \mathrm{tr}\! \left(
-#'   R'\,\hat{h}_{\theta,i}\,R
-#'   + \hat{h}_{R,i}\right),}
-#'
-#' where \eqn{\hat{h}_{\theta,i}} is mapped from the
-#' parent's \code{dinf_dtheta} and \eqn{\hat{h}_{R,i}}
-#' from the optional \code{dinf_dR} argument.
+#' When \code{inf_func_R} is supplied without \code{dfbeta_R},
+#' \code{dfbeta} is \code{NULL} and HC3 is unavailable. When
+#' \eqn{R} is fixed and square invertible (\eqn{p = q}),
+#' \code{dinf_dtheta} is also mapped via
+#' \eqn{\hat{A}_{\gamma,i}
+#' = R^\top\hat{A}_{\theta,i}(R^\top)^{-1}} so \code{hatvalues}
+#' equals the parent scalar leverage.
 #'
 #' The resulting \code{lincom} object inherits from
 #' \code{ral} and supports all standard inference methods:
 #' \code{vcov}, \code{confint}, \code{summary}, \code{tidy},
-#' and \code{hatvalues}. For \code{ddml_rep} objects,
-#' \code{lincom} returns a \code{lincom_rep} inheriting
+#' \code{dfbeta}, and \code{hatvalues}. For \code{ddml_rep}
+#' objects, \code{lincom} returns a \code{lincom_rep} inheriting
 #' from \code{ral_rep}.
 #'
-#' Note that \code{inf_func_R} is needed for inference when
-#' \eqn{R} is estimated. Leverage computation further requires
-#' \code{dinf_dR}. See \code{\link{vcov.ral}} and
-#' \code{\link{hatvalues.ral}} for more details.
-#'
-
 #' @param fit A \code{ddml} or \code{ddml_rep} object.
 #' @param R A \eqn{(p \times q)}{p x q} contrast matrix.
 #'     Each column defines one linear combination.
@@ -77,18 +61,18 @@
 #'     names of \code{R}, or \code{"lc1"}, \code{"lc2"}, etc.
 #' @param inf_func_R An optional \eqn{(n \times p \times q)}{n x p x q}
 #'     array of influence functions
-#'     \eqn{\Phi_{R,i}} for the contrast matrix \eqn{R}.
-#'     Slice \code{[,,k]} contains the IFs for column
+#'     \eqn{\hat\Phi_{R,i}} for an estimated contrast matrix
+#'     \eqn{R}. Slice \code{[,,k]} contains the IFs for column
 #'     \eqn{k} of \eqn{R}. When supplied, a delta-method
 #'     correction is applied to the variance. When
-#'     \code{NULL} (default), \eqn{R} is treated as fixed
-#'     and only the first term contributes.
-#' @param dinf_dR An optional \eqn{(n \times q \times q)}{n x q x q}
-#'     array of observation-level derivatives
-#'     \eqn{\partial \phi_{R,i} / \partial R},
-#'     representing the Weighting Leverage. When supplied,
-#'     it is added to the Structural Leverage to form the
-#'     total leverage used by HC3.
+#'     \code{NULL} (default), \eqn{R} is treated as fixed.
+#' @param dfbeta_R An optional \eqn{(n \times p \times q)}{n x p x q}
+#'     array of leave-one-out perturbations
+#'     \eqn{\Delta_i\hat{R}} for an estimated contrast matrix
+#'     \eqn{R}. Slice \code{[,,k]} contains the perturbations
+#'     for column \eqn{k} of \eqn{R}. Used alongside
+#'     \code{inf_func_R} to construct \code{dfbeta} for HC3
+#'     inference.
 #' @param ... Currently unused.
 #'
 #' @return An object of class \code{"lincom"} (inheriting
@@ -97,7 +81,8 @@
 #'     for \code{ddml_rep} input.
 #'
 #' @seealso \code{\link{lincom_weights_did}} for constructing
-#'     DiD aggregation weights.
+#'     DiD aggregation weights, \code{\link{dfbeta.ral}}, and
+#'     \code{\link{vcov.ral}}.
 #'
 #' @references
 #' Chernozhukov V, Chetverikov D, Demirer M, Duflo E,
@@ -145,7 +130,7 @@ lincom.ddml <- function(fit, R,
                         fit_idx = NULL,
                         labels = NULL,
                         inf_func_R = NULL,
-                        dinf_dR = NULL,
+                        dfbeta_R = NULL,
                         ...) {
   R <- as.matrix(R)
   p <- nrow(fit$coefficients)
@@ -162,18 +147,49 @@ lincom.ddml <- function(fit, R,
   }#IFELSE
   nfit <- length(j_seq)
 
-  # Validate inf_func_R dimensions (ensemble-invariant)
+  # Validate inf_func_R and dfbeta_R dimensions (ensemble-invariant)
   if (!is.null(inf_func_R)) {
-    stopifnot(length(dim(inf_func_R)) == 3,
+    stopifnot(is.numeric(inf_func_R),
+              length(dim(inf_func_R)) == 3,
               dim(inf_func_R)[1] == n,
               dim(inf_func_R)[2] == p,
               dim(inf_func_R)[3] == q)
+  }#IF
+  if (!is.null(dfbeta_R)) {
+    if (is.null(inf_func_R)) {
+      stop("'dfbeta_R' requires 'inf_func_R' to be supplied.",
+           call. = FALSE)
+    }#IF
+    stopifnot(is.numeric(dfbeta_R),
+              length(dim(dfbeta_R)) == 3,
+              dim(dfbeta_R)[1] == n,
+              dim(dfbeta_R)[2] == p,
+              dim(dfbeta_R)[3] == q)
+  }#IF
+
+  # Reparameterization derivative A_gamma = R' A_theta (R')^{-1} when fixed
+  # and square invertible
+  R_inv_t <- NULL
+  if (is.null(inf_func_R) && !is.null(fit$dinf_dtheta) && p == q &&
+      qr(R)$rank == p) {
+    R_inv_t <- tryCatch(solve(t(R)), error = function(e) NULL)
   }#IF
 
   # Allocate output arrays
   coef_mat <- matrix(NA_real_, q, nfit)
   lincom_if <- array(0, dim = c(n, q, nfit))
-  dinf_dtheta <- NULL
+  has_dfbeta <- !is.null(fit$dfbeta) &&
+    (is.null(inf_func_R) || !is.null(dfbeta_R))
+  lincom_dfbeta <- if (has_dfbeta) {
+    array(0, dim = c(n, q, nfit))
+  } else {
+    NULL
+  }#IFELSE
+  dinf_dtheta <- if (!is.null(R_inv_t)) {
+    array(NA_real_, dim = c(n, q, q, nfit))
+  } else {
+    NULL
+  }#IFELSE
 
   for (jj in seq_along(j_seq)) {
     j <- j_seq[jj]
@@ -182,41 +198,33 @@ lincom.ddml <- function(fit, R,
     theta <- fit$coefficients[, j]
     coef_mat[, jj] <- as.numeric(crossprod(R, theta))
 
-    # Unit-level IF: R' phi_i^theta_j
-    theta_if <- fit$inf_func[, , j, drop = FALSE]
-    dim(theta_if) <- dim(theta_if)[1:2]
+    # Unit-level IF: R' phi_i^theta_j + Phi_{R,i}' theta_j
+    theta_if <- matrix(fit$inf_func[, , j], nrow = n, ncol = p)
     lincom_if[, , jj] <- theta_if %*% R
-
-    # Delta-method correction (when R estimated)
     if (!is.null(inf_func_R)) {
       for (k in seq_len(q)) {
         lincom_if[, k, jj] <- lincom_if[, k, jj] + inf_func_R[, , k] %*% theta
       }#FOR
     }#IF
 
-    # Map Structural Leverage
-    if (!is.null(fit$dinf_dtheta)) {
-      if (is.null(dinf_dtheta)) {
-        dinf_dtheta <- array(NA_real_, dim = c(n, q, q, nfit))
+    # Unit-level DFBETA: R' Delta_i theta_j + (Delta_i R)' theta_j
+    if (has_dfbeta) {
+      theta_dfb <- matrix(fit$dfbeta[, , j], nrow = n, ncol = p)
+      lincom_dfbeta[, , jj] <- theta_dfb %*% R
+      if (!is.null(dfbeta_R)) {
+        for (k in seq_len(q)) {
+          lincom_dfbeta[, k, jj] <- lincom_dfbeta[, k, jj] +
+            dfbeta_R[, , k] %*% theta
+        }#FOR
       }#IF
-      dinf_j <- fit$dinf_dtheta[, , , j, drop = FALSE]
-      for (i in seq_len(n)) {
-        dinf_i <- matrix(dinf_j[i, , , 1], p, p)
-        dinf_dtheta[i, , , jj] <- t(R) %*% dinf_i %*% R
-      }#FOR
+    }#IF
 
-      # Add weighting leverage
-      if (!is.null(dinf_dR)) {
-        if (length(dim(dinf_dR)) == 3) {
-          # 3D dinf_dR: broadcast to current ensemble
-          dinf_dtheta[, , , jj] <- dinf_dtheta[, , , jj] +
-            dinf_dR
-        } else {
-          # 4D dinf_dR: per-ensemble slice
-          dinf_dtheta[, , , jj] <- dinf_dtheta[, , , jj] +
-            dinf_dR[, , , jj]
-        }#IFELSE
-      }#IF
+    if (!is.null(R_inv_t)) {
+      dinf_j <- array(fit$dinf_dtheta[, , , j], dim = c(n, p, p))
+      T1 <- array(matrix(dinf_j, n * p, p) %*% R_inv_t, dim = c(n, p, p))
+      T2 <- aperm(T1, c(1, 3, 2))
+      T3 <- array(matrix(T2, n * p, p) %*% R, dim = c(n, p, p))
+      dinf_dtheta[, , , jj] <- aperm(T3, c(1, 3, 2))
     }#IF
   }#FOR
 
@@ -240,6 +248,7 @@ lincom.ddml <- function(fit, R,
   ral(coefficients = coef_mat,
       inf_func = lincom_if,
       dinf_dtheta = dinf_dtheta,
+      dfbeta = lincom_dfbeta,
       nobs = n,
       coef_names = labels,
       cluster_variable = fit$cluster_variable,
@@ -254,12 +263,12 @@ lincom.ddml <- function(fit, R,
 #' @export
 #' @method lincom ddml_rep
 lincom.ddml_rep <- function(fit, R, inf_func_R = NULL,
-                            dinf_dR = NULL,
+                            dfbeta_R = NULL,
                             fit_idx = NULL,
                             labels = NULL, ...) {
   lc_fits <- lapply(fit$fits, function(f) {
     lincom(f, R = R, inf_func_R = inf_func_R,
-           dinf_dR = dinf_dR, fit_idx = fit_idx,
+           dfbeta_R = dfbeta_R, fit_idx = fit_idx,
            labels = labels, ...)
   })#LAPPLY
 

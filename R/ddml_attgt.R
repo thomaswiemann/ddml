@@ -11,15 +11,24 @@
 #'     Double/Debiased Machine Learning estimator for the group-time
 #'     average treatment effects on the treated (GT-ATT) in the
 #'     staggered adoption model. For each group \eqn{g} and time
-#'     period \eqn{t}, define the differenced outcome
-#'     \eqn{\Delta_g Y_{i,t} = Y_{i,t} - Y_{i,g^*}} where
-#'     \eqn{g^*} is the universal base period. The GT-ATT is:
+#'     period \eqn{t \ne g^*}, define the differenced outcome
+#'     \eqn{\Delta_g Y_{i,t} = Y_{i,t} - Y_{i,g^*}}, where \eqn{g^*}
+#'     is the universal base period (the latest observed period strictly
+#'     prior to \eqn{g - a} for anticipation horizon \eqn{a \ge 0}). Let
+#'     \eqn{C_{i,gt}} indicate eligible comparison units: never-treated
+#'     units (\eqn{G_i \in \{0, \infty\}}) under
+#'     \code{control_group = "nevertreated"}, and additionally units not
+#'     yet anticipating treatment at either endpoint
+#'     (\eqn{G_i \ne g} and \eqn{G_i > \max(t, g^*) + a}) under
+#'     \code{control_group = "notyettreated"}. The GT-ATT is:
 #'
 #' \deqn{\theta_0^{(g,t)} = E[\Delta_g Y_{i,t} | G_i = g]
-#'     - E[E[\Delta_g Y_{i,t} | X_i, G_i \ne g, G_i > t] | G_i = g]}
+#'     - E[E[\Delta_g Y_{i,t} | X_i, C_{i,gt} = 1] | G_i = g]}
 #'
-#' where \eqn{W_i \equiv (Y_{i,1}, \dots, Y_{i,T}, G_i, X_i)} is the 
-#'     observed random vector.
+#' where \eqn{W_i \equiv (Y_{i,1}, \dots, Y_{i,T}, G_i, X_i)} is the
+#'     observed random vector. For post-treatment cells at \eqn{a = 0}
+#'     with \code{control_group = "notyettreated"}, \eqn{\max(t, g^*) = t},
+#'     recovering equation (22) of Ahrens et al. (2026).
 #'
 #' \strong{Neyman Orthogonal Score:} The Neyman orthogonal score
 #'     is:
@@ -27,17 +36,16 @@
 #' \deqn{m^{(g,t)}(W_i; \theta, \eta) =
 #'     \frac{\mathbf{1}\{G_i = g\} (\Delta_g Y_{i,t}
 #'     - \ell^{(g,t)}(X_i))}{\pi^g}
-#'     - \frac{q^{(g,t)}(X_i) \mathbf{1}\{G_i \ne g\}
-#'     \mathbf{1}\{G_i > t\} (\Delta_g Y_{i,t}
+#'     - \frac{q^{(g,t)}(X_i)\, C_{i,gt}\, (\Delta_g Y_{i,t}
 #'     - \ell^{(g,t)}(X_i))}{\pi^g (1 - q^{(g,t)}(X_i))}
 #'     - \frac{\mathbf{1}\{G_i = g\}}{\pi^g} \theta}
 #'
 #' where the nuisance parameters are
 #'     \eqn{\eta = (\ell, q, \pi)} taking true values
 #'     \eqn{\ell_0^{(g,t)}(X) = E[\Delta_g Y_{i,t} \mid
-#'     G_i \ne g, G_i > t, X_i]},
+#'     C_{i,gt} = 1, X_i]},
 #'     \eqn{q_0^{(g,t)}(X) = \Pr(G_i = g \mid X_i,
-#'     \{G_i = g\} \cup \{G_i > t\})},
+#'     \{G_i = g\} \cup \{C_{i,gt} = 1\})},
 #'     and \eqn{\pi_0^g = \Pr(G_i = g)}.
 #'
 #' \strong{Jacobian:}
@@ -47,7 +55,7 @@
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @param y An \eqn{n \times T} numeric matrix of outcomes.
 #'     Row \eqn{i} corresponds to unit \eqn{i}, column \eqn{j}
 #'     to time period \code{t[j]}.
@@ -65,16 +73,20 @@
 #' @param custom_ensemble_weights_qX Optional argument to allow for
 #'     different custom ensemble weights for \code{learners_qX}.
 #'     Setup is identical to \code{custom_ensemble_weights}.
+#' @param stratify Boolean for stratified cross-fitting: if \code{TRUE},
+#'     global folds are balanced across cohorts \code{G} (requires \code{G}
+#'     to be constant within clusters). Default \code{FALSE}.
 #' @param trim Number in (0, 1) for trimming the estimated
 #'     propensity scores at \code{trim} and \code{1-trim}.
 #' @param control_group Character. \code{"notyettreated"} (default)
 #'     uses never-treated and not-yet-treated units as controls.
 #'     \code{"nevertreated"} uses only never-treated units.
-#' @param anticipation Non-negative integer. Number of periods before
-#'     treatment where anticipation effects may occur. Default 0.
+#' @param anticipation Non-negative number. Anticipation horizon prior to
+#'     treatment (in the same time units as \code{t} and \code{G}) during which
+#'     anticipation effects may occur. Default 0.
 #'
 #' @return \code{ddml_attgt} returns an object of S3 class
-#'     \code{ddml_attgt} and \code{ddml}. See \code{\link{ddml-intro}}
+#'     \code{c("ddml_attgt", "ddml", "ral")}. See \code{\link{ddml}}
 #'     for the common output structure. Additional pass-through
 #'     fields: \code{learners}, \code{learners_qX},
 #'     \code{cell_info}, \code{control_group}, \code{anticipation}.
@@ -127,6 +139,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
                      custom_ensemble_weights_qX =
                        custom_ensemble_weights,
                      cluster_variable = seq_len(nrow(as.matrix(y))),
+                     stratify = FALSE,
                      trim = 0.01,
                      control_group = c("notyettreated",
                                        "nevertreated"),
@@ -142,6 +155,10 @@ ddml_attgt <- function(y, X = NULL, t, G,
   # Preliminaries
 
   control_group <- match.arg(control_group)
+  if (!is.numeric(anticipation) || length(anticipation) != 1L ||
+      is.na(anticipation) || anticipation < 0) {
+    stop("'anticipation' must be a single non-negative number.", call. = FALSE)
+  }#IF
   y <- as.matrix(y)
   n <- nrow(y)
   T_ <- ncol(y)
@@ -170,8 +187,16 @@ ddml_attgt <- function(y, X = NULL, t, G,
 
   # Global fold assignment
 
-  never_treated <- (G == 0 | is.infinite(G) | G > max(t))
-  ever_treated <- as.integer(!never_treated)
+  never_treated <- (G == 0 | is.infinite(G))
+  G[never_treated] <- Inf
+  is_control_unit <- function(g_val, tt, base_t) {
+    if (control_group == "nevertreated") {
+      never_treated
+    } else {
+      cutoff <- max(tt, base_t) + anticipation
+      (never_treated | (G > cutoff)) & (G != g_val)
+    }#IFELSE
+  }#IS_CONTROL_UNIT
 
   global_subsamples_init <- if (!is.null(splits)) splits[["global"]]$subsamples
 
@@ -179,7 +204,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
     cv_folds = cv_folds,
-    D = G, stratify = TRUE,
+    D = G, stratify = stratify,
     subsamples = global_subsamples_init)
   global_subsamples <- global_indxs$subsamples
   global_cv_subsamples <- global_indxs$cv_subsamples
@@ -190,7 +215,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
 
   # Enumerate (g, t) pairs
 
-  groups <- sort(unique(G[!never_treated]))
+  groups <- sort(unique(G[!never_treated & G <= max(t)]))
   times <- sort(t)
   gt_list <- list()
   for (g_val in groups) {
@@ -202,12 +227,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
     for (tt in times) {
       if (tt == base_t) next
       # Check control pool size before adding the cell
-      if (control_group == "nevertreated") {
-        n_ctrl <- sum(never_treated)
-      } else {
-        cutoff <- max(tt, base_t + anticipation)
-        n_ctrl <- sum((never_treated | (G > cutoff)) & G != g_val)
-      }#IFELSE
+      n_ctrl <- sum(is_control_unit(g_val, tt, base_t))
       n_treat <- sum(G == g_val)
       if (n_ctrl == 0 || n_treat == 0) next
       gt_list <- c(gt_list, list(list(
@@ -276,12 +296,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
     # Cell membership
 
     treated <- (G == g_val)
-    if (control_group == "nevertreated") {
-      control <- never_treated
-    } else {
-      cutoff <- max(tt, gtp$base_t + anticipation)
-      control <- never_treated | (G > cutoff)
-    }#IFELSE
+    control <- is_control_unit(g_val, tt, gtp$base_t)
     keep <- which(treated | control)
     n_cell <- length(keep)
     cell_info[idx, ] <- list(
@@ -339,6 +354,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
       custom_ensemble_weights = custom_ensemble_weights,
       custom_ensemble_weights_DX = custom_ensemble_weights_qX,
       cluster_variable = cluster_variable[keep],
+      stratify = stratify,
       trim = trim, silent = TRUE, parallel = parallel,
       save_crossval = save_crossval,
       fitted = cell_fitted,

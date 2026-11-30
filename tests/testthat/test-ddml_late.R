@@ -18,7 +18,7 @@ test_that("ddml_late computes with a single model", {
   expect_equal(length(coef(ddml_late_fit)), 1)
 })#TEST_THAT
 
-test_that("ddml_late computes with stratify = FALSE", {
+test_that("ddml_late computes with stratify = TRUE", {
   # Simulate small dataset
   nobs <- 500
   X <- matrix(rnorm(nobs * 5), nobs, 5)
@@ -31,7 +31,7 @@ test_that("ddml_late computes with stratify = FALSE", {
   learners <- list(what = ols)
   ddml_late_fit <- ddml_late(y, D, Z, X,
                                learners = learners,
-                               stratify = FALSE,
+                               stratify = TRUE,
                                cv_folds = 3,
                                sample_folds = 3,
                                silent = TRUE)

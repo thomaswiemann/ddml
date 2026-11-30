@@ -2,27 +2,39 @@
 % Please edit documentation in R/ml_wrappers.R
 \name{mdl_bigGlm}
 \alias{mdl_bigGlm}
+\alias{predict.mdl_bigGlm}
 \title{Wrapper for glmnet::bigGlm()}
 \usage{
 mdl_bigGlm(y, X, ...)
+
+\method{predict}{mdl_bigGlm}(object, newdata = NULL, ...)
 }
 \arguments{
 \item{y}{The outcome variable.}
 
 \item{X}{The (sparse) feature matrix.}
 
-\item{...}{Additional arguments passed to \code{bigGlm}. See
-\code{\link[glmnet:bigGlm]{glmnet::bigGlm()}} for a complete list of arguments.}
+\item{...}{Additional arguments passed to \code{\link[glmnet:bigGlm]{glmnet::bigGlm()}} (unused by
+\code{predict.mdl_bigGlm}).}
+
+\item{object}{A fitted \code{mdl_bigGlm} object.}
+
+\item{newdata}{A (sparse) feature matrix for prediction.}
 }
 \value{
 \code{mdl_bigGlm} returns an object of S3 class \code{mdl_bigGlm}.
+
+\code{predict.mdl_bigGlm} returns a numeric vector of predicted
+values.
 }
 \description{
 Simple wrapper for \code{\link[glmnet:bigGlm]{glmnet::bigGlm()}}, designed for sparse matrices.
 }
 \examples{
-bigglm_fit <- mdl_bigGlm(rnorm(100), matrix(rnorm(1000), 100, 10))
+X <- matrix(rnorm(1000), 100, 10)
+bigglm_fit <- mdl_bigGlm(rnorm(100), X)
 class(bigglm_fit)
+head(predict(bigglm_fit, newdata = X))
 }
 \seealso{
 \code{\link[glmnet:bigGlm]{glmnet::bigGlm()}}

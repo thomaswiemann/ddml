@@ -52,6 +52,7 @@ time_singlelearner <- system.time({
                                         args = list(nrounds = 100,
                                                     max_depth = 1)),
                         sample_folds = 5,
+                        stratify = TRUE,
                         silent = TRUE)
   })#SYSTEM.TIME
 
@@ -65,6 +66,7 @@ time_shortstacking <- system.time({
                         ensemble_type = 'nnls1',
                         shortstack = TRUE,
                         sample_folds = 5,
+                        stratify = TRUE,
                         silent = TRUE)
   })#SYSTEM.TIME
 
@@ -79,6 +81,7 @@ time_stacking <- system.time({
                         shortstack = FALSE,
                         sample_folds = 5,
                         cv_folds = 5,
+                        stratify = TRUE,
                         silent = TRUE)
   })#SYSTEM.TIME
 ```

@@ -2,9 +2,12 @@
 % Please edit documentation in R/ols.R
 \name{ols}
 \alias{ols}
+\alias{predict.ols}
 \title{Ordinary Least Squares}
 \usage{
 ols(y, X, const = TRUE, w = NULL)
+
+\method{predict}{ols}(object, newdata = NULL, ...)
 }
 \arguments{
 \item{y}{The outcome variable.}
@@ -14,6 +17,13 @@ ols(y, X, const = TRUE, w = NULL)
 \item{const}{Boolean equal to \code{TRUE} if a constant should be included.}
 
 \item{w}{A vector of weights for weighted least squares.}
+
+\item{object}{A fitted \code{ols} object.}
+
+\item{newdata}{A feature matrix for prediction. If \code{NULL},
+returns fitted values from the training data.}
+
+\item{...}{Currently unused.}
 }
 \value{
 \code{ols} returns an object of S3 class
@@ -24,14 +34,18 @@ the following components:
 \item{\code{y}, \code{X}, \code{const}, \code{w}}{Pass-through of the
 user-provided arguments. See above.}
 }
+
+\code{predict.ols} returns a numeric matrix of predicted values.
 }
 \description{
 Simple implementation of ordinary least squares that computes
 with sparse feature matrices.
 }
 \examples{
-ols_fit <- ols(rnorm(100), cbind(rnorm(100), rnorm(100)), const = TRUE)
+X <- matrix(rnorm(200), 100, 2)
+ols_fit <- ols(rnorm(100), X, const = TRUE)
 ols_fit$coef
+head(predict(ols_fit, newdata = X))
 }
 \seealso{
 Other ml_wrapper:

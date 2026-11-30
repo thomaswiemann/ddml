@@ -11,9 +11,9 @@
 #' @param y The outcome variable.
 #' @param X The (sparse) feature matrix.
 #' @param cv Boolean to indicate use of lasso with cross-validated penalty.
-#' @param ... Additional arguments passed to \code{glmnet}. See
-#'     [glmnet::glmnet()] and [glmnet::cv.glmnet()] for a complete list of
-#'     arguments.
+#' @param ... Additional arguments passed to [glmnet::glmnet()],
+#'     [glmnet::cv.glmnet()], or
+#'     \code{\link[glmnet:predict.glmnet]{predict.glmnet}}.
 #'
 #' @return \code{mdl_glmnet} returns an object of S3 class \code{mdl_glmnet} as
 #'     a simple mask of the return object of [glmnet::glmnet()] or
@@ -30,8 +30,10 @@
 #'     Statistical Software, 39(5), 1-13.
 #'
 #' @examples
-#' glmnet_fit <- mdl_glmnet(rnorm(100), matrix(rnorm(1000), 100, 10))
+#' X <- matrix(rnorm(1000), 100, 10)
+#' glmnet_fit <- mdl_glmnet(rnorm(100), X)
 #' class(glmnet_fit)
+#' head(predict(glmnet_fit, newdata = X))
 mdl_glmnet <- function(y, X,
                        cv = TRUE,
                        ...){
@@ -47,14 +49,13 @@ mdl_glmnet <- function(y, X,
   return(mdl_fit)
 }#MDL_GLMNET
 
-#' Predict Method for mdl_glmnet Objects
+#' @rdname mdl_glmnet
 #'
 #' @param object A fitted \code{mdl_glmnet} object.
 #' @param newdata A (sparse) feature matrix for prediction.
-#' @param ... Additional arguments passed to
-#'     \code{\link[glmnet:predict.glmnet]{predict.glmnet}}.
 #'
-#' @return A numeric vector of predicted values.
+#' @return \code{predict.mdl_glmnet} returns a numeric matrix of predicted
+#'     values.
 #'
 #' @exportS3Method
 predict.mdl_glmnet <- function(object, newdata = NULL, ...){
@@ -95,8 +96,8 @@ predict.mdl_glmnet <- function(object, newdata = NULL, ...){
 #' @inheritParams xgboost::xgboost
 #' @param y The outcome variable.
 #' @param X The (sparse) feature matrix.
-#' @param ... Additional arguments passed to \code{xgboost}. See
-#'     [xgboost::xgboost()] for a complete list of arguments.
+#' @param ... Additional arguments passed to [xgboost::xgboost()] or
+#'     \code{\link[xgboost:predict.xgb.Booster]{predict.xgb.Booster}}.
 #'
 #' @return \code{mdl_xgboost} returns an object of S3 class \code{mdl_xgboost}
 #'     as a simple mask to the return object of [xgboost::xgboost()].
@@ -108,9 +109,10 @@ predict.mdl_glmnet <- function(object, newdata = NULL, ...){
 #' Discovery and Data Mining, 785-794.
 #'
 #' @examples
-#' xgboost_fit <- mdl_xgboost(rnorm(50), matrix(rnorm(150), 50, 3),
-#'                            nrounds = 1)
+#' X <- matrix(rnorm(150), 50, 3)
+#' xgboost_fit <- mdl_xgboost(rnorm(50), X, nrounds = 1)
 #' class(xgboost_fit)
+#' head(predict(xgboost_fit, newdata = X))
 mdl_xgboost <- function(y, X,
                         nrounds = 500, nthreads = 1L, verbosity = 0,
                         ...) {
@@ -129,14 +131,13 @@ mdl_xgboost <- function(y, X,
   return(mdl_fit)
 }#MDL_XGBOOST
 
-#' Predict Method for mdl_xgboost Objects
+#' @rdname mdl_xgboost
 #'
 #' @param object A fitted \code{mdl_xgboost} object.
-#' @param newdata A feature matrix for prediction.
-#' @param ... Additional arguments passed to
-#'     \code{\link[xgboost:predict.xgb.Booster]{predict.xgb.Booster}}.
+#' @param newdata A (sparse) feature matrix for prediction.
 #'
-#' @return A numeric vector of predicted values.
+#' @return \code{predict.mdl_xgboost} returns a numeric vector of predicted
+#'     values.
 #'
 #' @exportS3Method
 predict.mdl_xgboost <- function(object, newdata = NULL, ...){
@@ -160,8 +161,8 @@ predict.mdl_xgboost <- function(object, newdata = NULL, ...){
 #' @param X The feature matrix.
 #' @param num.threads Number of threads used for tree growing. Default
 #'     \code{1L}.
-#' @param ... Additional arguments passed to \code{ranger}. See
-#'     [ranger::ranger()] for a complete list of arguments.
+#' @param ... Additional arguments passed to [ranger::ranger()] or
+#'     \code{\link[ranger:predict.ranger]{predict.ranger}}.
 #'
 #' @return \code{mdl_ranger} returns an object of S3 class \code{mdl_ranger} as
 #'     a simple mask of the return object of [ranger::ranger()].
@@ -173,8 +174,10 @@ predict.mdl_xgboost <- function(object, newdata = NULL, ...){
 #'     Software 77(1), 1-17.
 #'
 #' @examples
-#' ranger_fit <- mdl_ranger(rnorm(100), matrix(rnorm(1000), 100, 10))
+#' X <- matrix(rnorm(1000), 100, 10)
+#' ranger_fit <- mdl_ranger(rnorm(100), X)
 #' class(ranger_fit)
+#' head(predict(ranger_fit, newdata = X))
 mdl_ranger <- function(y, X, num.threads = 1L, ...) {
   if (is.null(colnames(X))) {
     colnames(X) <- seq(dim(X)[2])
@@ -184,15 +187,14 @@ mdl_ranger <- function(y, X, num.threads = 1L, ...) {
   return(mdl_fit)
 }#MDL_RANGER
 
-#' Predict Method for mdl_ranger Objects
+#' @rdname mdl_ranger
 #'
 #' @param object A fitted \code{mdl_ranger} object.
 #' @param newdata A feature matrix for prediction.
-#' @param ... Additional arguments passed to
-#'     \code{\link[ranger:predict.ranger]{predict.ranger}}.
 #'
-#' @return A numeric vector of predicted values (probabilities for
-#'     probability forests, point predictions for regression forests).
+#' @return \code{predict.mdl_ranger} returns a numeric vector of predicted
+#'     values (probabilities for probability forests, point predictions for
+#'     regression forests).
 #'
 #' @exportS3Method
 predict.mdl_ranger <- function(object, newdata = NULL, ...){
@@ -226,17 +228,18 @@ predict.mdl_ranger <- function(object, newdata = NULL, ...){
 #'
 #' @param y The outcome variable.
 #' @param X The feature matrix.
-#' @param ... Additional arguments passed to \code{glm}. See
-#'     [stats::glm()] for a complete list of arguments.
+#' @param ... Additional arguments passed to [stats::glm()] or
+#'     \code{\link[stats:predict.glm]{predict.glm}}.
 #'
 #' @return \code{mdl_glm} returns an object of S3 class \code{mdl_glm} as a
 #'     simple mask of the return object of [stats::glm()].
 #' @export
 #'
 #' @examples
-#' glm_fit <- mdl_glm(sample(0:1, 100, replace = TRUE),
-#'                    matrix(rnorm(1000), 100, 10))
+#' X <- matrix(rnorm(1000), 100, 10)
+#' glm_fit <- mdl_glm(sample(0:1, 100, replace = TRUE), X, family = binomial())
 #' class(glm_fit)
+#' head(predict(glm_fit, newdata = X))
 mdl_glm <- function(y, X, ...) {
   df <- data.frame(y, X) # transform data from matrices to data.frame
   glm_fit <- stats::glm(y ~ ., data = df, ...) # fit glm
@@ -244,14 +247,13 @@ mdl_glm <- function(y, X, ...) {
   return(glm_fit) # return fitted glm object
 }#MDL_GLM
 
-#' Predict Method for mdl_glm Objects
+#' @rdname mdl_glm
 #'
 #' @param object A fitted \code{mdl_glm} object.
 #' @param newdata A feature matrix for prediction.
-#' @param ... Additional arguments passed to
-#'     \code{\link[stats:predict.glm]{predict.glm}}.
 #'
-#' @return A numeric vector of predicted response values.
+#' @return \code{predict.mdl_glm} returns a numeric vector of predicted
+#'     response values.
 #'
 #' @exportS3Method
 predict.mdl_glm <- function(object, newdata, ...) {
@@ -271,15 +273,17 @@ predict.mdl_glm <- function(object, newdata, ...) {
 #'
 #' @param y The outcome variable.
 #' @param X The (sparse) feature matrix.
-#' @param ... Additional arguments passed to \code{bigGlm}. See
-#'     [glmnet::bigGlm()] for a complete list of arguments.
+#' @param ... Additional arguments passed to [glmnet::bigGlm()] (unused by
+#'     \code{predict.mdl_bigGlm}).
 #'
 #' @return \code{mdl_bigGlm} returns an object of S3 class \code{mdl_bigGlm}.
 #' @export
 #'
 #' @examples
-#' bigglm_fit <- mdl_bigGlm(rnorm(100), matrix(rnorm(1000), 100, 10))
+#' X <- matrix(rnorm(1000), 100, 10)
+#' bigglm_fit <- mdl_bigGlm(rnorm(100), X)
 #' class(bigglm_fit)
+#' head(predict(bigglm_fit, newdata = X))
 mdl_bigGlm <- function(y, X, ...) {
   mdl_fit <- glmnet::bigGlm(x = X, y = y, ...)
   mdl_fit <- list(fitted_coef = stats::coef(mdl_fit))
@@ -287,13 +291,13 @@ mdl_bigGlm <- function(y, X, ...) {
   return(mdl_fit)
 }#MDL_BIGGLM
 
-#' Predict Method for mdl_bigGlm Objects
+#' @rdname mdl_bigGlm
 #'
 #' @param object A fitted \code{mdl_bigGlm} object.
 #' @param newdata A (sparse) feature matrix for prediction.
-#' @param ... Currently unused.
 #'
-#' @return A numeric vector of predicted values.
+#' @return \code{predict.mdl_bigGlm} returns a numeric vector of predicted
+#'     values.
 #'
 #' @exportS3Method
 predict.mdl_bigGlm <- function(object, newdata = NULL, ...) {

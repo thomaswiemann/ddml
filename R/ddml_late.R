@@ -13,7 +13,7 @@
 #'     \eqn{D}, the parameter is identified by the following reduced form 
 #'     parameter:
 #'
-#' \deqn{\theta_0^{\textrm{LATE}} = \frac{E[E[Y|Z=1, X] - E[Y|Z=0, X]]}{E[E[D|Z=1, X] - E[D|Z=0, X]]}}
+#' \deqn{\theta_0 = \frac{E[E[Y|Z=1, X] - E[Y|Z=0, X]]}{E[E[D|Z=1, X] - E[D|Z=0, X]]}}
 #'
 #' where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector.
 #'
@@ -28,12 +28,12 @@
 #'
 #' \strong{Jacobian:}
 #'
-#' \deqn{J = -E[r_1(X) - r_0(X)]}
+#' \deqn{J = -E[r_{1,0}(X) - r_{0,0}(X)]}
 #'
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.
 #'
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #' @inheritParams ddml_apo
 #' @param Z Binary instrumental variable.
 #' @param learners_DXZ,learners_ZX Optional arguments to allow for different
@@ -53,8 +53,8 @@
 #' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_late} returns an object of S3 class
-#'     \code{ddml_late} and \code{ddml}. See
-#'     \code{\link{ddml-intro}} for the common output structure.
+#'     \code{c("ddml_late", "ddml", "ral")}. See
+#'     \code{\link{ddml}} for the common output structure.
 #'     Additional pass-through fields: \code{learners},
 #'     \code{learners_DXZ}, \code{learners_ZX}.
 #' @export
@@ -109,7 +109,7 @@ ddml_late <- function(y, D, Z, X,
                       custom_ensemble_weights_DXZ = custom_ensemble_weights,
                       custom_ensemble_weights_ZX = custom_ensemble_weights,
                       cluster_variable = seq_along(y),
-                      stratify = TRUE,
+                      stratify = FALSE,
                       trim = 0.01,
                       silent = FALSE,
                       parallel = NULL,

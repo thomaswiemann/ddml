@@ -5,7 +5,7 @@
 #' @description Predictions using short-stacking.
 #'
 #' @inheritParams crosspred
-#' @inheritParams ddml-intro
+#' @inheritParams ddml_plm
 #'
 #' @return \code{shortstacking} returns a list containing the following
 #'     components:
