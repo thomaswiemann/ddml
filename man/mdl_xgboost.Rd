@@ -4,7 +4,7 @@
 \alias{mdl_xgboost}
 \title{Wrapper for xgboost::xgboost()}
 \usage{
-mdl_xgboost(y, X, nrounds = 500, verbosity = 0, ...)
+mdl_xgboost(y, X, nrounds = 500, nthreads = 1L, verbosity = 0, ...)
 }
 \arguments{
 \item{y}{The outcome variable.}
@@ -15,6 +15,8 @@ mdl_xgboost(y, X, nrounds = 500, verbosity = 0, ...)
 
 Note that the number of default boosting rounds here is not automatically tuned, and different
 problems will have vastly different optimal numbers of boosting rounds.}
+
+\item{nthreads}{Number of parallel threads to use. If passing zero, will use all CPU threads.}
 
 \item{verbosity}{Verbosity of printing messages. Valid values of 0 (silent), 1 (warning),
 2 (info), and 3 (debug).}

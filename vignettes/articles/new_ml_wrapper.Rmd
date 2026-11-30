@@ -1,6 +1,6 @@
 ---
 title: "Constructing a User-Provided Base Learner"
-description: "Tutorial on writing a simple wrapper for new user-provided base learner."
+description: "Tutorial on writing a simple wrapper for a user-provided base learner."
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Constructing a User-Provided Base Learner}
@@ -12,238 +12,235 @@ vignette: >
 
 # Introduction
 
-This article illustrates how users can write their own base learners. The necessary requirements for a base learner to be compatible with ``ddml`` are minimal:
+This article illustrates how to write custom base learners for ``ddml``. A base learner requires two components:
 
-1. An estimation function that takes an outcome vector ``y`` and a feature matrix ``X`` and returns a fitted model object as an S3 class
-2. A ``predict`` method for the above S3 class that takes a feature matrix ``newdata`` and returns a numerical vector of predictions
+1. An estimation function taking named arguments ``y`` and ``X`` and returning a fitted model object with an S3 class.
+2. A ``predict`` method for that S3 class taking ``object`` and ``newdata`` and returning a numeric vector (or matrix) of predictions on the scale of ``y``.
 
-We outline the requirements on two concrete examples:
+We illustrate both requirements with two examples on the included random subsample of 5,000 observations from Angrist & Evans (1998) (see ``?AE98``):
 
-1. A simple wrapper for ``gbm::gbm.fit()`` for generalized boosted regression
-2. A more extensive wrapper for neural networks based on [``keras``](https://cran.r-project.org/web/packages/keras/index.html)
-
-To test our wrappers, we apply them to the included random subsample of 5,000 observations from the data of Angrist & Evans (1998). See ``?AE98`` for details.
+1. A lightweight wrapper around ``gbm::gbm.fit()`` for generalized boosted regression.
+2. A feed-forward neural network wrapper built with [``torch``](https://CRAN.R-project.org/package=torch).
 
 
-```r
-# Load ddml and set seed
+``` r
 library(ddml)
 set.seed(75039)
 
-# Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-Z = AE98[, "samesex"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+Z <- AE98[, "samesex"]
+X <- AE98[, c("age", "agefst", "black", "hisp", "othrace", "educ")]
 ```
 
 # A Wrapper for ``gbm::gbm.fit()``
 
-We begin with writing an estimation function that takes named arguments ``y`` and ``X`` and returns a fitted model object. To allow for arguments to be passed from the wrapper to ``gbm::gbm.fit()``, we also make use of the ``...`` argument.
+We first write an estimation function taking ``y`` and ``X``, forwarding tuning arguments via ``...`` to ``gbm::gbm.fit()``, and prepending a custom ``"mdl_gbm"`` S3 class:
 
 
-```r
-# Load gbm
+``` r
 library(gbm)
 
-# Write gbm wrapper
 mdl_gbm <- function(y, X, ...) {
-  gbm_fit <- gbm.fit(x = X, y = y, ...) # fit gbm
-  class(gbm_fit) <- c("mdl_gbm", class(gbm_fit)) # append class
-  return(gbm_fit) # return fitted gbm object
+  gbm_fit <- gbm.fit(x = X, y = y, ...)
+  class(gbm_fit) <- c("mdl_gbm", class(gbm_fit))
+  gbm_fit
 }#MDL_GBM
 ```
 
-Note that by default, predicted values from ``gbm::predict.gbm()`` do not return values on the scale of the outcome variable (see ``?gbm::predict.gbm()``). It is therefore important to also construct a simple prediction method for the ``mdl_gbm`` object:
+Because ``gbm::predict.gbm()`` defaults to link-scale predictions rather than response-scale probabilities (see ``?gbm::predict.gbm``), we define ``predict.mdl_gbm()`` to request ``type = "response"`` at ``object$n.trees``:
 
 
-```r
-# Write prediction method for gbm.wrapper
+``` r
 predict.mdl_gbm <- function(object, newdata, ...) {
-  class(object) <- class(object)[-1] # remove mdl_gbm from the class list
+  class(object) <- class(object)[-1]
   predict(object, newdata, type = "response", n.trees = object$n.trees)
-}#MDL_GBM
+}#PREDICT.MDL_GBM
 ```
 
-As a simple test, we check the class of the object returned by the wrapper and the prediction method we constructed:
+Before passing the wrapper to ``ddml``, verify the class of the fitted object and its predictions:
 
-```r
-# Estimate gbm
+
+``` r
 gbm_fit <- mdl_gbm(y, X,
-                   distribution  = "bernoulli",
-                   n.trees = 1000,
-                   interaction.depth = 6,
+                   distribution = "bernoulli",
+                   n.trees = 500,
+                   interaction.depth = 4,
                    verbose = FALSE)
-# Compute predictions
 fitted_values <- predict(gbm_fit, X)
-# Check class
 class(gbm_fit)
 #> [1] "mdl_gbm" "gbm"
 class(fitted_values)
 #> [1] "numeric"
 ```
 
-The classes are what we expected. The wrapper should now be compatible with the ``ddml`` machinery. As a final test, we estimate the local average treatment effect. (Computation can take a while, feel free to set ``n.trees`` or ``interaction.depth`` to a smaller value for this test.)
+We can now pass ``mdl_gbm`` to ``ddml_late()`` like any built-in learner:
 
-```r
-# Use the new gbm base learner
-learner_gbm <-  list(what = mdl_gbm,
-                     args = list(distribution  = "bernoulli",
-                                 n.trees = 1000,
-                                 interaction.depth = 6,
-                                 verbose = FALSE))
 
-# Estimate ddml_late
-late_fit <- ddml_late(y, D, Z, X,
-                      learners = learner_gbm,
-                      sample_folds = 10,
-                      silent = TRUE)
-summary(late_fit)
+``` r
+learner_gbm <- list(what = mdl_gbm,
+                    args = list(distribution = "bernoulli",
+                                n.trees = 500,
+                                interaction.depth = 4,
+                                verbose = FALSE))
+
+late_fit_gbm <- ddml_late(y, D, Z, X,
+                          learners = learner_gbm,
+                          sample_folds = 5,
+                          silent = TRUE)
+summary(late_fit_gbm)
 #> DDML estimation: Local Average Treatment Effect 
-#> Obs: 5000   Folds: 10
+#> Obs: 5000   Folds: 5
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)
-#> LATE   -0.237      0.190   -1.25     0.21
+#> LATE   -0.255      0.197    -1.3      0.2
 ```
 
-All works well!
+# A Wrapper for Neural Networks Based on ``torch``
+
+We next construct a feed-forward neural network wrapper using [``torch``](https://torch.mlverse.org/).
 
 
-# A Wrapper for Neural Networks based on ``keras``
-
-We now consider an example using the neural network implementation of the ``keras`` package. See this [guide to keras basics](https://tensorflow.rstudio.com/guides/keras/basics) for an excellent introduction to neural networks in R.
-
-
-```r
-# Load keras
-library(keras)
+``` r
+library(torch)
+torch_manual_seed(75039)
 ```
 
-The requirements for the wrapper to be compatible with ``ddml`` are the same as before, however, because estimating a neural network is more involved, we need to write a more extensive wrapper. In particular, our wrapper for the ``keras`` package has four components:
+Training a neural network involves four steps inside the estimation wrapper:
 
-1. Building the neural network architecture
-2. Compiling the neural network object
-3. Estimating the neural network
-4. Appending the class of the returned object (to write a custom ``predict`` method)
-
-The wrapper below allows for custom specification of a feed-forward neural network architecture using the relu activation function. Of course, much more involved architectures are also supported (feel free to experiment!).
+1. Standardizing ``y`` and ``X`` using training-fold moments so gradient updates are well-scaled, and storing those moments for out-of-sample prediction.
+2. Constructing a feed-forward ReLU network via ``nn_sequential()``.
+3. Fitting network weights by mini-batch Adam with optional validation-loss early stopping.
+4. Returning the trained ``nn_module`` and standardization moments in an S3 ``"mdl_torch"`` list.
 
 
-```r
-mdl_keras <- function(y, X,
-                      units = 10, nhidden = 1,
-                      optimizer_fun = "rmsprop",
-                      loss = "mse",
-                      epochs = 10,
-                      batch_size = min(1000, length(y)),
-                      validation_split = 0,
-                      callbacks = NULL,
-                      steps_per_epoch = NULL,
-                      metrics = c("mae"),
-                      verbose = 0) {
+``` r
+mdl_torch <- function(y, X,
+                      units = 16, nhidden = 1,
+                      lr = 1e-2, epochs = 50,
+                      batch_size = min(512L, length(y)),
+                      validation_split = 0.1,
+                      patience = 10L,
+                      threads = 1L) {
+  torch_set_num_threads(threads)
+  X <- as.matrix(X)
+  nobs <- nrow(X)
 
-  # Data parameters
-  nobs <- length(y)
+  # Standardize outcome and features on the training sample
+  mean_y <- mean(y)
+  sd_y <- max(sd(y), 1e-6)
+  mean_X <- colMeans(X)
+  sd_X <- pmax(apply(X, 2, sd), 1e-3)
+  y_std <- (y - mean_y) / sd_y
+  X_std <- scale(X, center = mean_X, scale = sd_X)
 
-  # Normalize data
-  std_y <- c(mean(y), sd(y))
-  std_X <- apply(X, 2, function(x) c(mean(x), max(sd(x), 1e-3)))
-  y <- (y - std_y[1])/std_y[2]
-  X <- X - matrix(replicate(nobs, std_X[1, , drop = FALSE]),
-    nrow = nobs, byrow = TRUE)
-  X <- X / matrix(replicate(nobs, std_X[2, , drop = FALSE]),
-    nrow = nobs, byrow = TRUE)
+  # Optional validation split for early stopping
+  n_val <- floor(nobs * validation_split)
+  if (n_val > 0L) {
+    val_idx <- sample.int(nobs, n_val)
+    train_idx <- setdiff(seq_len(nobs), val_idx)
+    x_val <- torch_tensor(X_std[val_idx, , drop = FALSE], dtype = torch_float())
+    y_val <- torch_tensor(matrix(y_std[val_idx], ncol = 1), dtype = torch_float())
+  } else {
+    train_idx <- seq_len(nobs)
+  }#IFELSE
+  x_trn <- torch_tensor(X_std[train_idx, , drop = FALSE], dtype = torch_float())
+  y_trn <- torch_tensor(matrix(y_std[train_idx], ncol = 1), dtype = torch_float())
+  n_trn <- length(train_idx)
 
-  # ===============================================
-  # ADJUST THIS PART FOR DIFFERENT ARCHITECTURES ==
+  # Feed-forward ReLU architecture
+  layers <- list(nn_linear(ncol(X), units), nn_relu())
+  if (nhidden > 1L) {
+    for (k in seq_len(nhidden - 1L)) {
+      layers <- c(layers, list(nn_linear(units, units), nn_relu()))
+    }#FOR
+  }#IF
+  layers <- c(layers, list(nn_linear(units, 1L)))
+  net <- do.call(nn_sequential, layers)
 
-  # Construct neural network architecture
-  nnet <- keras_model_sequential()
-  for (k in 1:nhidden) {
-    nnet <- nnet %>%
-      layer_dense(units = units, use_bias = TRUE,
-                  activation = "relu")
+  optimizer <- optim_adam(net$parameters, lr = lr)
+  best_loss <- Inf
+  best_state <- NULL
+  wait <- 0L
+
+  for (epoch in seq_len(epochs)) {
+    net$train()
+    perm <- sample.int(n_trn)
+    n_batches <- ceiling(n_trn / batch_size)
+    for (b in seq_len(n_batches)) {
+      idx <- perm[((b - 1L) * batch_size + 1L):min(b * batch_size, n_trn)]
+      optimizer$zero_grad()
+      loss <- nnf_mse_loss(net(x_trn[idx, , drop = FALSE]),
+                           y_trn[idx, , drop = FALSE])
+      loss$backward()
+      optimizer$step()
+    }#FOR
+
+    if (n_val > 0L) {
+      net$eval()
+      with_no_grad({
+        val_loss <- as.numeric(nnf_mse_loss(net(x_val), y_val))
+      })#WITH_NO_GRAD
+      if (val_loss < best_loss - 1e-6) {
+        best_loss <- val_loss
+        best_state <- lapply(net$state_dict(), function(t) t$clone())
+        wait <- 0L
+      } else {
+        wait <- wait + 1L
+        if (wait >= patience) break
+      }#IFELSE
+    }#IF
   }#FOR
-  nnet <- nnet %>%
-    layer_dense(units = 1, use_bias = TRUE)
 
-  # ===============================================
-  # ===============================================
+  if (!is.null(best_state)) net$load_state_dict(best_state)
+  net$eval()
 
-  # Compile neural net
-  nnet %>% keras::compile(optimizer = optimizer_fun,
-                           loss = loss,
-                           metrics = metrics)
-
-  # Fit neural net
-  nnet %>% keras::fit(X, y,
-                       epochs = epochs,
-                       batch_size = batch_size,
-                       validation_split = validation_split,
-                       callbacks = callbacks,
-                       steps_per_epoch = steps_per_epoch,
-                       verbose = verbose)
-
-  # Wrap in an R list to avoid reticulate attribute issues
-  result <- list(model = nnet, std_y = std_y, std_X = std_X)
-  class(result) <- "mdl_keras"
-
-  # Return fitted object
-  return(result)
-}#MDL_KERAS
+  structure(
+    list(model = net, mean_y = mean_y, sd_y = sd_y,
+         mean_X = mean_X, sd_X = sd_X),
+    class = "mdl_torch")
+}#MDL_TORCH
 ```
 
-The prediction method for our fitted object ensures the predictions are returned as a numerical vector:
+The corresponding ``predict.mdl_torch()`` method standardizes ``newdata`` with the stored training-fold moments, evaluates the network under ``with_no_grad()``, and maps predictions back to the scale of ``y``:
 
 
-```r
-predict.mdl_keras <- function(object, newdata, ...){
-  # Standardize newdata
-  nobs <- nrow(newdata)
-  newdata <- newdata - matrix(replicate(nobs, object$std_X[1, , drop = FALSE]),
-    nrow = nobs, byrow = TRUE)
-  newdata <- newdata / matrix(replicate(nobs, object$std_X[2, , drop = FALSE]),
-    nrow = nobs, byrow = TRUE)
-  # Predict and convert to numeric vector
-  fitted <- as.numeric(predict(object$model, newdata, verbose = 0))
-  # Re-standardize to output and return
-  object$std_y[2] * fitted + object$std_y[1]
-}#PREDICT.MDL_KERAS
+``` r
+predict.mdl_torch <- function(object, newdata, ...) {
+  X_std <- scale(as.matrix(newdata),
+                 center = object$mean_X,
+                 scale = object$sd_X)
+  x_new <- torch_tensor(X_std, dtype = torch_float())
+  object$model$eval()
+  with_no_grad({
+    fitted <- as.numeric(object$model(x_new))
+  })#WITH_NO_GRAD
+  object$sd_y * fitted + object$mean_y
+}#PREDICT.MDL_TORCH
 ```
 
+We can now estimate ``ddml_late()`` with ``mdl_torch`` (or combine ``mdl_gbm``, ``mdl_torch``, and linear learners in a short-stacked ensemble):
 
-To test the wrapper, we again estimate the local average treatment effect. In addition to the architecture, it is important to properly tune the optimization algorithm. ``callback_list`` helps with specifying learning rate adjustments and defines the early stopping rule.
 
+``` r
+learner_torch <- list(what = mdl_torch,
+                      args = list(units = 16, nhidden = 1,
+                                  epochs = 50, lr = 1e-2,
+                                  validation_split = 0.1,
+                                  patience = 10L))
 
-```r
-# Specify callbacks
-callbacks_list <- list(callback_early_stopping(monitor = "val_loss",
-                                               patience = 15,
-                                               restore_best_weights = TRUE),
-                       callback_reduce_lr_on_plateau(monitor = "val_loss",
-                                                     factor = 1/10,
-                                                     patience = 10,
-                                                     verbose = FALSE))
-
-# Use the neural network base learner
-learner_keras = list(what = mdl_keras,
-                     args = list(units = 10, nhidden = 1,
-                                 epochs = 100,
-                                 verbose = FALSE,
-                                 validation_split = 0.1,
-                                 callbacks = callbacks_list))
-
-# Estimate ddml_late
-late_fit <- ddml_late(y, D, Z, X,
-                      learners = learner_keras,
-                      sample_folds = 10,
-                      silent = TRUE)
-summary(late_fit)
+late_fit_torch <- ddml_late(y, D, Z, X,
+                            learners = learner_torch,
+                            sample_folds = 5,
+                            silent = TRUE)
+summary(late_fit_torch)
 #> DDML estimation: Local Average Treatment Effect 
-#> Obs: 5000   Folds: 10
+#> Obs: 5000   Folds: 5
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)
-#> LATE   0.0227     0.3997    0.06     0.95
+#> LATE   -0.187      0.180   -1.04      0.3
 ```
 
-All works well!
+# References
+
+Angrist J, Evans W (1998). "Children and Their Parents' Labor Supply: Evidence from Exogenous Variation in Family Size." *American Economic Review*, 88(3), 450-477.

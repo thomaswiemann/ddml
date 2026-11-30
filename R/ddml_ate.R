@@ -41,10 +41,10 @@
 #' @inheritParams ddml-intro
 #' @inheritParams ddml_apo
 #' @param D The binary endogenous variable of interest.
-#' @param splits An optional list of sample split objects. For
-#'     \code{ddml_ate}/\code{ddml_att}, recommended keys are
-#'     \code{subsamples}, \code{subsamples_byD}, \code{cv_subsamples},
-#'     and \code{cv_subsamples_byD}.
+#' @param splits An optional list of sample split objects, keyed by
+#'     equation name (\code{y_X_D0}, \code{y_X_D1}, \code{D_X} for
+#'     \code{ddml_ate}; \code{y_X_D0}, \code{D_X}, \code{D} for
+#'     \code{ddml_att}), typically obtained from \code{fit$splits}.
 #' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_ate} and \code{ddml_att} return objects of S3
@@ -104,7 +104,7 @@ ddml_ate <- function(y, D, X,
                      ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   dots <- list(...)
   messages <- resolve_messages(dots, "ddml_ate", list(
@@ -144,7 +144,7 @@ ddml_ate <- function(y, D, X,
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
   shared_splits <- list(subsamples = indxs$subsamples,
                         cv_subsamples = indxs$cv_subsamples)
@@ -196,7 +196,7 @@ ddml_ate <- function(y, D, X,
   ensemble_type <- apo_1$ensemble_type
   nensb <- ncol(apo_1$coefficients)
 
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
   ate <- as.vector(apo_1$coefficients) - as.vector(apo_0$coefficients)
 
@@ -215,7 +215,7 @@ ddml_ate <- function(y, D, X,
   rownames(coef) <- coef_names
   colnames(coef) <- ensemble_type
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   announce_finish(t0, messages, silent)
 

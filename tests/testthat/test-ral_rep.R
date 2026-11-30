@@ -15,7 +15,7 @@ make_ral_rep <- function(n = 200, p = 2, R = 3) {
         nobs = n,
         coef_names = paste0("x", 1:p),
         estimator_name = "Test RAL")
-  })
+  })#LAPPLY
   ral_rep(fits)
 }#MAKE_RAL_REP
 
@@ -37,7 +37,7 @@ test_that("ral_rep() with subclass", {
     ral(coefficients = matrix(1, 1, 1),
         inf_func = array(rnorm(50), dim = c(50, 1, 1)),
         nobs = 50, coef_names = "x")
-  })
+  })#LAPPLY
 
   rr <- ral_rep(fits, subclass = "my_rep",
                 custom_field = "hello")
@@ -178,7 +178,7 @@ test_that("confint.ral_rep uniform wider than pointwise", {
   expect_false(is.null(attr(ci_uf, "crit_val")))
 })#TEST_THAT
 
-# summary.ral_rep =============================================================
+# summary.ral_rep ==============================================================
 
 test_that("summary.ral_rep works", {
   rr <- make_ral_rep()

@@ -116,4 +116,4 @@ test_that("ensemble returns mean_y for constant outcomes", {
                                     type = "bylearner")
   expect_equal(dim(ens_bylearner), c(nrow(X), length(learners)))
   expect_true(all(ens_bylearner == 42))
-})
+})#TEST_THAT

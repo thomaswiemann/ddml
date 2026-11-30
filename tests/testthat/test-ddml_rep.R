@@ -1,4 +1,4 @@
-test_that("ddml_rep validates inputs correctly", {
+test_that("ddml_rep validates inputs", {
   set.seed(42)
   nobs <- 300
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -10,9 +10,8 @@ test_that("ddml_rep validates inputs correctly", {
              learners = list(what = ols),
              sample_folds = 2,
              silent = TRUE)
-  })
+  })#LAPPLY
 
-  # Valid construction works
   reps <- ddml_rep(fits)
   expect_s3_class(reps, "ddml_rep")
   expect_false(inherits(reps, "ddml"))
@@ -20,22 +19,17 @@ test_that("ddml_rep validates inputs correctly", {
   expect_equal(reps$model_type, "ddml_plm")
   expect_equal(reps$nobs, nobs)
 
-  # List of length 1 fails
   expect_error(ddml_rep(fits[1]))
-
-  # Non-ddml object fails
   expect_error(ddml_rep(list(fits[[1]], "not_ddml")))
 
-  # Mismatched nobs fails
   fits_bad <- fits
   fits_bad[[2]]$nobs <- 999
   expect_error(ddml_rep(fits_bad))
 
-  # Mismatched coef_names fails
   fits_bad2 <- fits
   fits_bad2[[2]]$coef_names <- "wrong_name"
   expect_error(ddml_rep(fits_bad2))
-})
+})#TEST_THAT
 
 test_that("ddml_replicate produces valid ddml_rep object", {
   set.seed(42)
@@ -55,14 +49,12 @@ test_that("ddml_replicate produces valid ddml_rep object", {
   expect_equal(reps$nresamples, 3)
   expect_equal(reps$nobs, nobs)
 
-  # Individual fits are accessible
   expect_s3_class(reps[[1]], "ddml")
   expect_s3_class(reps[[2]], "ddml_plm")
   expect_equal(length(reps), 3)
 
-  # Different resamples produce different coefficients
   expect_false(identical(coef(reps[[1]]), coef(reps[[2]])))
-})
+})#TEST_THAT
 
 test_that("ddml_replicate is reproducible with set.seed", {
   nobs <- 300
@@ -88,7 +80,7 @@ test_that("ddml_replicate is reproducible with set.seed", {
 
   expect_equal(coef(reps1), coef(reps2))
   expect_equal(coef(reps1[[1]]), coef(reps2[[1]]))
-})
+})#TEST_THAT
 
 test_that("coef, vcov, confint work on ddml_rep", {
   set.seed(42)
@@ -104,43 +96,36 @@ test_that("coef, vcov, confint work on ddml_rep", {
                          resamples = 3,
                          silent = TRUE)
 
-  # coef (D + intercept = 2 elements)
   cf <- coef(reps)
   expect_true(is.numeric(cf))
   expect_length(cf, 2)
 
-  # coef with mean aggregation differs from median
   cf_mean <- coef(reps, aggregation = "mean")
   expect_true(is.numeric(cf_mean))
 
-  # Aggregated D coef is within range of per-resample D coefs
   per_rep_coefs <- sapply(seq_len(3),
     function(i) coef(reps[[i]])[1])
   expect_true(cf[1] >= min(per_rep_coefs) - 0.01)
   expect_true(cf[1] <= max(per_rep_coefs) + 0.01)
 
-  # vcov
   V <- vcov(reps)
   expect_true(is.matrix(V))
   expect_equal(dim(V), c(2, 2))
   expect_true(V[1, 1] > 0)
 
-  # vcov names
   expect_equal(rownames(V), reps$coef_names)
   expect_equal(colnames(V), reps$coef_names)
 
-  # confint
   ci <- confint(reps)
   expect_true(is.matrix(ci))
   expect_equal(dim(ci), c(2, 2))
   expect_identical(colnames(ci), c(" 2.5 %", "97.5 %"))
   expect_true(ci[1, 1] < ci[1, 2])
 
-  # confint at different level
   ci90 <- confint(reps, level = 0.90)
   expect_true((ci90[1, 2] - ci90[1, 1]) <
               (ci[1, 2] - ci[1, 1]))
-})
+})#TEST_THAT
 
 test_that("summary and print work on ddml_rep", {
   set.seed(42)
@@ -157,7 +142,6 @@ test_that("summary and print work on ddml_rep", {
                          resamples = 3,
                          silent = TRUE)
 
-  # summary
   s <- summary(reps)
   expect_s3_class(s, "summary.ddml_rep")
   expect_false(inherits(s, "summary.ddml"))
@@ -167,27 +151,23 @@ test_that("summary and print work on ddml_rep", {
   expect_true(is.array(s$coefficients))
   expect_equal(dim(s$coefficients)[2], 4)
 
-  # summary with mean aggregation
   s_mean <- summary(reps, aggregation = "mean")
   expect_equal(s_mean$aggregation, "mean")
 
-  # summary with HC3
   s_hc3 <- summary(reps, type = "HC3")
   expect_equal(s_hc3$type, "HC3")
 
-  # print.summary
   out <- capture_output(print(s))
   expect_true(grepl("DDML estimation", out))
   expect_true(grepl("Average Treatment Effect", out))
   expect_true(grepl("Resamples: 3", out))
   expect_true(grepl("median", out, ignore.case = TRUE))
 
-  # print.ddml_rep
   out2 <- capture_output(print(reps))
   expect_true(grepl("replicated fits", out2,
                      ignore.case = TRUE))
   expect_true(grepl("Resamples: 3", out2))
-})
+})#TEST_THAT
 
 test_that("tidy and glance work on ddml_rep", {
   set.seed(42)
@@ -207,7 +187,6 @@ test_that("tidy and glance work on ddml_rep", {
                          resamples = 3,
                          silent = TRUE)
 
-  # tidy single ensemble
   td <- tidy(reps, ensemble_idx = 1)
   expect_s3_class(td, "data.frame")
   expect_true(all(c("term", "estimate", "std.error",
@@ -216,31 +195,27 @@ test_that("tidy and glance work on ddml_rep", {
   expect_equal(nrow(td), 1)
   expect_equal(td$aggregation, "median")
 
-  # tidy all ensembles
   td_all <- tidy(reps, ensemble_idx = NULL)
   expect_equal(nrow(td_all), 2)
 
-  # tidy with confidence intervals
   td_ci <- tidy(reps, conf.int = TRUE)
   expect_true(all(c("conf.low", "conf.high")
     %in% colnames(td_ci)))
   expect_true(td_ci$conf.low < td_ci$conf.high)
 
-  # tidy with mean aggregation
   td_mean <- tidy(reps, aggregation = "mean")
   expect_s3_class(td_mean, "data.frame")
   expect_equal(td_mean$aggregation, "mean")
 
-  # glance
   gl <- glance(reps)
   expect_s3_class(gl, "data.frame")
   expect_equal(nrow(gl), 1)
   expect_true("nresamples" %in% colnames(gl))
   expect_equal(gl$nresamples, 3)
   expect_equal(gl$model_type, "ddml_ate")
-})
+})#TEST_THAT
 
-test_that("median aggregation formula is correct", {
+test_that("median aggregation formula matches manual calculation", {
   set.seed(42)
   nobs <- 500
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -261,16 +236,13 @@ test_that("median aggregation formula is correct", {
                    function(i) vcov(reps[[i]]))
   p <- nrow(coefs)
 
-  # theta_tilde = coordinate-wise median
   expected_coef <- apply(coefs, 1, median)
 
-  # V_r = Sigma_r + (theta_r - theta_tilde)(...)^T
   V_list <- lapply(seq_len(R), function(r) {
     bdiff <- coefs[, r] - expected_coef
     vcovs[[r]] + tcrossprod(bdiff)
-  })
+  })#LAPPLY
 
-  # tilde_Sigma_ij = median_r(V_r_ij)
   V_arr <- array(unlist(V_list), dim = c(p, p, R))
   expected_vcov <- apply(V_arr, c(1, 2), median)
   expected_se <- sqrt(diag(expected_vcov))
@@ -289,9 +261,9 @@ test_that("median aggregation formula is correct", {
   expect_equal(unname(actual_se),
                unname(expected_se),
                tolerance = 1e-10)
-})
+})#TEST_THAT
 
-test_that("mean aggregation formula is correct", {
+test_that("mean aggregation formula matches manual calculation", {
   set.seed(42)
   nobs <- 500
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -312,16 +284,13 @@ test_that("mean aggregation formula is correct", {
                    function(i) vcov(reps[[i]]))
   p <- nrow(coefs)
 
-  # theta_tilde = arithmetic mean
   expected_coef <- rowMeans(coefs)
 
-  # V_r = Sigma_r + (theta_r - theta_tilde)(...)^T
   V_list <- lapply(seq_len(R), function(r) {
     bdiff <- coefs[, r] - expected_coef
     vcovs[[r]] + tcrossprod(bdiff)
-  })
+  })#LAPPLY
 
-  # tilde_Sigma = (1/R) sum_r V_r
   expected_vcov <- Reduce(`+`, V_list) / R
   expected_se <- sqrt(diag(expected_vcov))
 
@@ -339,7 +308,7 @@ test_that("mean aggregation formula is correct", {
   expect_equal(unname(actual_se),
                unname(expected_se),
                tolerance = 1e-10)
-})
+})#TEST_THAT
 
 test_that("spectral aggregation works and equals median for p=1", {
   skip_if_not_installed("CVXR")
@@ -359,7 +328,6 @@ test_that("spectral aggregation works and equals median for p=1", {
                          resamples = 3,
                          silent = TRUE)
 
-  # For p = 1, spectral reduces to scalar median
   cf_spec <- coef(reps, aggregation = "spectral")
   cf_med <- coef(reps, aggregation = "median")
   expect_equal(cf_spec, cf_med, tolerance = 1e-10)
@@ -370,7 +338,7 @@ test_that("spectral aggregation works and equals median for p=1", {
 
   s <- summary(reps, aggregation = "spectral")
   expect_equal(s$aggregation, "spectral")
-})
+})#TEST_THAT
 
 test_that("spectral aggregation gives PSD matrix for p>1", {
   skip_if_not_installed("CVXR")
@@ -393,16 +361,11 @@ test_that("spectral aggregation gives PSD matrix for p>1", {
   expect_true(is.matrix(V))
   expect_equal(dim(V), c(2, 2))
 
-  # PSD: all eigenvalues >= 0
   eigs <- eigen(V, symmetric = TRUE, only.values = TRUE)
   expect_true(all(eigs$values >= -1e-10))
-
-  # Symmetric
   expect_equal(V, t(V), tolerance = 1e-10)
-
-  # Positive diagonal
   expect_true(all(diag(V) > 0))
-})
+})#TEST_THAT
 
 test_that("ddml_rep works with ddml_ate", {
   set.seed(42)
@@ -427,7 +390,7 @@ test_that("ddml_rep works with ddml_ate", {
 
   s <- summary(reps)
   expect_s3_class(s, "summary.ddml_rep")
-})
+})#TEST_THAT
 
 test_that("type argument threads through ddml_rep methods", {
   set.seed(42)
@@ -447,22 +410,17 @@ test_that("type argument threads through ddml_rep methods", {
   V_hc1 <- vcov(reps, type = "HC1")
   V_hc3 <- vcov(reps, type = "HC3")
 
-  # All positive
   expect_true(V_hc0[1, 1] > 0)
   expect_true(V_hc1[1, 1] > 0)
   expect_true(V_hc3[1, 1] > 0)
-
-  # Coefficients identical across HC types
   expect_equal(coef(reps), coef(reps))
 
-  # Summary stores type
   s3 <- summary(reps, type = "HC3")
   expect_equal(s3$type, "HC3")
 
-  # HC3 shows in print
   out <- capture_output(print(s3))
   expect_true(grepl("HC3", out))
-})
+})#TEST_THAT
 
 # as.list.ddml_rep =============================================================
 
@@ -487,10 +445,9 @@ test_that("as.list.ddml_rep splits by ensemble", {
   for (j in 1:2) {
     expect_s3_class(L[[j]], "ddml_rep")
     expect_equal(L[[j]]$nfit, 1L)
-    # summary, tidy, glance work
     expect_true(is.data.frame(tidy(L[[j]])))
     expect_true(is.data.frame(glance(L[[j]])))
     s <- summary(L[[j]])
     expect_true(inherits(s, "summary.ddml_rep"))
-  }
+  }#FOR
 })#TEST_THAT

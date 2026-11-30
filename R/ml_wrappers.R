@@ -112,21 +112,19 @@ predict.mdl_glmnet <- function(object, newdata = NULL, ...){
 #'                            nrounds = 1)
 #' class(xgboost_fit)
 mdl_xgboost <- function(y, X,
-                        nrounds = 500, verbosity = 0,
-                        ...){
-  # Compute xgboost
+                        nrounds = 500, nthreads = 1L, verbosity = 0,
+                        ...) {
   dots <- list(...)
-  
-  # Ensure binary/multi classification targets are factors (required by xgboost)
+
   obj <- if (!is.null(dots$objective)) dots$objective else dots$params$objective
   if (!is.null(obj) && grepl("^(binary|multi):", obj) && !is.factor(y)) {
     y <- as.factor(y)
   }#IF
-  
+
   mdl_fit <- do.call(xgboost::xgboost,
                      c(list(x = X, y = y, nrounds = nrounds,
+                            nthreads = nthreads,
                             verbosity = verbosity), dots))
-  # Set custom S3 class
   class(mdl_fit) <- c("mdl_xgboost", class(mdl_fit))
   return(mdl_fit)
 }#MDL_XGBOOST
@@ -160,11 +158,13 @@ predict.mdl_xgboost <- function(object, newdata = NULL, ...){
 #'
 #' @param y The outcome variable.
 #' @param X The feature matrix.
+#' @param num.threads Number of threads used for tree growing. Default
+#'     \code{1L}.
 #' @param ... Additional arguments passed to \code{ranger}. See
 #'     [ranger::ranger()] for a complete list of arguments.
 #'
-#' @return \code{mdl_ranger} returns an object of S3 class \code{ranger} as a
-#'     simple mask of the return object of [ranger::ranger()].
+#' @return \code{mdl_ranger} returns an object of S3 class \code{mdl_ranger} as
+#'     a simple mask of the return object of [ranger::ranger()].
 #' @export
 #'
 #' @references
@@ -175,14 +175,11 @@ predict.mdl_xgboost <- function(object, newdata = NULL, ...){
 #' @examples
 #' ranger_fit <- mdl_ranger(rnorm(100), matrix(rnorm(1000), 100, 10))
 #' class(ranger_fit)
-mdl_ranger <- function(y, X, ...){
-  # Assign columnames to X if none are given
+mdl_ranger <- function(y, X, num.threads = 1L, ...) {
   if (is.null(colnames(X))) {
     colnames(X) <- seq(dim(X)[2])
   }#IF
-  # Compute ranger
-  mdl_fit <- ranger::ranger(y = y, x = X, ...)
-  # Set custom S3 class
+  mdl_fit <- ranger::ranger(y = y, x = X, num.threads = num.threads, ...)
   class(mdl_fit) <- c("mdl_ranger", class(mdl_fit))
   return(mdl_fit)
 }#MDL_RANGER

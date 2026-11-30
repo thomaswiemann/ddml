@@ -26,8 +26,8 @@ test_that("ddml_pliv computes with a single model and dependence", {
   fun <- stepfun(quantile(Z_tld, probs = c(0.5)), c(0, 1))
   Z <- fun(Z_tld)
   cluster_variable <- sample(1:n_cluster, nobs, replace = TRUE)
-  Z <- Z[cluster_variable, drop = F]
-  X <- X[cluster_variable, , drop = F]
+  Z <- Z[cluster_variable, drop = FALSE]
+  X <- X[cluster_variable, , drop = FALSE]
   eps <- rnorm(nobs)
   D <- Z + X %*% runif(40) + eps
   y <- D + X %*% runif(40) + 0.1 * eps + rnorm(nobs)
@@ -263,7 +263,7 @@ test_that("ddml_pliv HC0/HC1 SEs close to sandwich::vcovHC on iv_fit", {
                    sample_folds = 5,
                    silent = TRUE)
 
-  # Reconstruct the final partialing-out regression since iv_fit is removed:
+  # Partialed-out second-stage IV regression
   y_r <- as.vector(y - fit$fitted$y_X$cf_fitted_bylearner[, 1])
   D_r <- as.matrix(D - fit$fitted$D1_X$cf_fitted_bylearner[, 1])
   V_r <- as.matrix(Z - fit$fitted$Z1_X$cf_fitted_bylearner[, 1])
@@ -280,7 +280,7 @@ test_that("ddml_pliv HC0/HC1 SEs close to sandwich::vcovHC on iv_fit", {
                  as.numeric(V_sw_reord),
                  tolerance = 1e-8,
                  info = paste("PLIV", type))
-  }
+  }#FOR
   # HC3: regressor-based leverage matches sandwich exactly
   V_ddml <- vcov(fit, type = "HC3")
   V_sw <- sandwich::vcovHC(iv_fit, type = "HC3")

@@ -11,7 +11,7 @@ shortstacking(
   sample_folds = 2,
   ensemble_type = "average",
   custom_ensemble_weights = NULL,
-  cluster_variable = seq_along(y),
+  cluster_variable = seq_len(NROW(y)),
   subsamples = NULL,
   silent = FALSE,
   auxiliary_X = NULL,
@@ -89,32 +89,36 @@ that use packages not imported by \code{ddml}).}
 Default is \code{\link{stack_loss_mse}()}.}
 }
 \value{
-\code{shortstack} returns a list containing the following components:
+\code{shortstacking} returns a list containing the following
+components:
 \describe{
-\item{\code{cf_fitted}}{A matrix of out-of-sample predictions,
-each column corresponding to an ensemble type (in chronological
-order).}
-\item{\code{weights}}{An array, providing the weight
-assigned to each base learner (in chronological order) by the
-ensemble procedures.}
+\item{\code{cf_fitted}}{A matrix (or 3D array) of out-of-sample
+predictions, one column/slice per ensemble type (in
+chronological order).}
+\item{\code{weights}}{A matrix providing the weight assigned to each
+base learner (in chronological order) by the ensemble
+procedures.}
 \item{\code{mspe}}{A numeric vector of per-learner out-of-sample
 MSPEs, computed from cross-fitted residuals.}
 \item{\code{r2}}{A numeric vector of per-learner out-of-sample
 R-squared values.}
 \item{\code{auxiliary_fitted}}{When \code{auxiliary_X} is not
 \code{NULL}, a list of matrices with additional predictions.}
-\item{\code{cf_fitted_bylearner}}{A matrix of out-of-sample
-predictions, each column corresponding to a base learner (in
+\item{\code{cf_fitted_bylearner}}{A matrix (or 3D array) of
+out-of-sample predictions, one column/slice per base learner (in
 chronological order).}
+\item{\code{cf_loss_bylearner}}{A matrix of per-observation
+out-of-sample losses, each column corresponding to a base
+learner.}
 \item{\code{cf_resid_bylearner}}{A matrix of per-learner
 out-of-sample residuals used for weight estimation.}
 \item{\code{auxiliary_fitted_bylearner}}{When \code{auxiliary_X} is
 not \code{NULL}, a list of matrices with additional predictions
 for each learner.}
 }
-Note that unlike \code{crosspred}, \code{shortstack} always computes
-out-of-sample predictions for each base learner (at no additional
-computational cost).
+Unlike \code{\link{crosspred}}, \code{shortstacking} estimates ensemble
+weights directly from pooled cross-fitted base learner predictions
+without inner cross-validation.
 }
 \description{
 Predictions using short-stacking.

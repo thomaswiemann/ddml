@@ -128,15 +128,6 @@ normalize_learners <- function(learners) {
   learners
 }#NORMALIZE_LEARNERS
 
-# Compute MSPE and R-squared from a residual matrix and outcome.
-compute_mspe_r2 <- function(resid, y) {
-  mspe <- colMeans(resid^2)
-  y_var <- as.numeric(stats::var(y))
-  r2 <- if (y_var > 0) 1 - mspe / y_var else
-    rep(NA_real_, length(mspe))
-  list(mspe = mspe, r2 = r2)
-}#COMPUTE_MSPE_R2
-
 # Fit a single base learner to y and X, with tryCatch wrapping.
 fit_learner <- function(learner, y, X) {
   if (is.null(learner$assign_X))
@@ -149,44 +140,13 @@ fit_learner <- function(learner, y, X) {
     error = function(e) {
       stop("Learner fitting failed: ", conditionMessage(e),
            call. = FALSE)
-    })
+    })#TRYCATCH
 }#FIT_LEARNER
 
 # Count custom ensemble weight columns (0L when NULL).
 n_custom <- function(custom_weights) {
   if (is.null(custom_weights)) 0L else ncol(custom_weights)
 }#N_CUSTOM
-
-# Build a CEF-like result from pre-computed per-learner predictions.
-# When cv_resid_byfold + subsamples are available, recomputes
-# per-fold weights from inner-CV residuals (exact). Otherwise
-# uses sample-fold residuals (approximate, exact for shortstacking).
-build_CEF_from_crossfit <- function(y, cf_fitted_bylearner_eq,
-                                    ensemble_type,
-                                    custom_ensemble_weights,
-                                    cv_resid_byfold = NULL,
-                                    subsamples = NULL,
-                                    auxiliary_fitted_bylearner = NULL,
-                                    cv_fitted_byfold = NULL,
-                                    loss = stack_loss_mse()) {
-  stack_predictions(
-    y = y,
-    cf_fitted_bylearner = cf_fitted_bylearner_eq,
-    ensemble_type = ensemble_type,
-    loss = loss,
-    shortstack = FALSE,
-    subsamples = subsamples,
-    cv_fitted_byfold = cv_fitted_byfold,
-    cv_resid_byfold = cv_resid_byfold,
-    auxiliary_bylearner = auxiliary_fitted_bylearner,
-    custom_ensemble_weights = custom_ensemble_weights)
-}#BUILD_CEF_FROM_CROSSFIT
-
-# Apply ensemble weights to per-learner auxiliary predictions.
-extrapolate_auxiliary <- function(auxiliary_fitted_bylearner,
-                                  weights) {
-  blend_auxiliary(auxiliary_fitted_bylearner, weights)
-}#EXTRAPOLATE_AUXILIARY
 
 validate_fitted_splits_pair <- function(fitted, splits) {
   if (is.null(fitted)) return(invisible(NULL))
@@ -225,7 +185,7 @@ build_fitted_flat <- function(res_list, save_crossval,
   out
 }#BUILD_FITTED_FLAT
 
-# Input validation checks for DDML estimators
+# Input validation checks for DDML estimators.
 validate_inputs <- function(y = NULL, D = NULL, X = NULL, Z = NULL,
                             learners = NULL,
                             sample_folds = NULL, cv_folds = NULL,
@@ -233,132 +193,58 @@ validate_inputs <- function(y = NULL, D = NULL, X = NULL, Z = NULL,
                             weights = NULL,
                             cluster_variable = NULL,
                             require_binary_D = FALSE) {
-  nobs <- length(y)
-  if (!is.null(y)) {
-    if (!is.numeric(y) || anyNA(y) || nobs == 0) {
-      stop("y must be a numeric vector with no NAs.",
-           call. = FALSE)
-    }
-  }
-
+  nobs <- NROW(y)
+  if (!is.null(y) && (!is.numeric(y) || anyNA(y) || nobs == 0L)) {
+    stop("y must be numeric with no NAs.", call. = FALSE)
+  }#IF
   if (!is.null(D) && !is.null(y)) {
-    D_mat <- as.matrix(D)
-    if (!is.numeric(D_mat) || anyNA(D_mat)) {
-      stop("D must be numeric with no NAs.", call. = FALSE)
-    }
-    if (nrow(D_mat) != nobs) {
-      stop("Length/number of rows of D must match length of y.",
+    if (NROW(D) != nobs || anyNA(D)) {
+      stop("Length/number of rows of D must match NROW(y) with no NAs.",
            call. = FALSE)
-    }
-    if (require_binary_D) {
-      if (!all(D_mat %in% c(0, 1))) {
-        stop("D must be binary (0 or 1).", call. = FALSE)
-      }
-    }
-  }
-
-  if (!is.null(X) && !is.null(y)) {
-    if (NROW(X) != nobs) {
-      stop("Number of rows of X must match length of y.",
-           call. = FALSE)
-    }
-  }
-
-  if (!is.null(Z) && !is.null(y)) {
-    if (NROW(Z) != nobs) {
-      stop("Number of rows of Z must match length of y.",
-           call. = FALSE)
-    }
-  }
-
-  if (!is.null(learners)) {
-    if (!is.list(learners)) {
-      stop("learners must be a list.", call. = FALSE)
-    } else {
-      is_single <- is_single_learner(learners)
-      if (!is_single) {
-        for (l in learners) {
-          if (!is.list(l) ||
-              (is.null(l$what) && is.null(l$fun))) {
-            stop("Each stacking learner must have a ",
-                 "'what' element.",
-                 call. = FALSE)
-          }#IF
-        }#FOR
-      }#IF
-    }
-  }
-
-  if (!is.null(sample_folds)) {
-    if (!is.numeric(sample_folds) || length(sample_folds) > 1 ||
-        sample_folds < 1 || sample_folds %% 1 != 0) {
-      stop("sample_folds must be a positive integer.",
-           call. = FALSE)
-    }
-  }
-
-  if (!is.null(cv_folds)) {
-    if (!is.numeric(cv_folds) || length(cv_folds) > 1 ||
-        cv_folds < 1 || cv_folds %% 1 != 0) {
-      stop("cv_folds must be a positive integer.",
-           call. = FALSE)
-    }
-  }
-
+    }#IF
+    if (require_binary_D && !all(D %in% c(0, 1))) {
+      stop("D must be binary (0 or 1).", call. = FALSE)
+    }#IF
+  }#IF
+  if (!is.null(X) && !is.null(y) && NROW(X) != nobs) {
+    stop("Number of rows of X must match NROW(y).", call. = FALSE)
+  }#IF
+  if (!is.null(Z) && !is.null(y) && NROW(Z) != nobs) {
+    stop("Number of rows of Z must match NROW(y).", call. = FALSE)
+  }#IF
+  if (!is.null(learners) && !is.list(learners)) {
+    stop("learners must be a list.", call. = FALSE)
+  }#IF
   if (!is.null(ensemble_type)) {
     allowed_types <- c("nnls", "nnls1", "singlebest", "ols", "average")
-    if (!is.character(ensemble_type) ||
-        any(!ensemble_type %in% allowed_types)) {
+    if (!is.character(ensemble_type) || !all(ensemble_type %in% allowed_types)) {
       stop("ensemble_type must be one or more of: ",
-           "nnls, nnls1, singlebest, ols, average.",
-           call. = FALSE)
-    }
-  }
-
-  if (!is.null(trim)) {
-    if (!is.numeric(trim) || length(trim) > 1 ||
-        trim <= 0 || trim >= 0.5) {
-      stop("trim must be a numeric value strictly ",
-           "between 0 and 0.5.", call. = FALSE)
-    }
-  }
-
-  if (!is.null(weights) && !is.null(y)) {
-    if (!is.numeric(weights) || anyNA(weights)) {
-      stop("weights must be a numeric vector with no NAs.",
-           call. = FALSE)
-    }
-    if (length(weights) != nobs) {
-      stop("weights must have the same length as y.",
-           call. = FALSE)
-    }
-  }
-
-  if (!is.null(cluster_variable)) {
-    if (anyNA(cluster_variable)) {
-      stop("cluster_variable must not contain NAs.",
-           call. = FALSE)
-    }
-  }
+           "nnls, nnls1, singlebest, ols, average.", call. = FALSE)
+    }#IF
+  }#IF
+  if (!is.null(trim) && (trim <= 0 || trim >= 0.5)) {
+    stop("trim must be strictly between 0 and 0.5.", call. = FALSE)
+  }#IF
+  if (!is.null(weights) && !is.null(y) &&
+      (!is.numeric(weights) || anyNA(weights) || length(weights) != nobs)) {
+    stop("weights must be a numeric vector of length NROW(y) with no NAs.",
+         call. = FALSE)
+  }#IF
+  if (!is.null(cluster_variable) && anyNA(cluster_variable)) {
+    stop("cluster_variable must not contain NAs.", call. = FALSE)
+  }#IF
 }#VALIDATE_INPUTS
 
 validate_custom_weights <- function(custom_weights, learners) {
   if (is.null(custom_weights)) return(invisible(NULL))
-  if (!is.numeric(custom_weights)) {
-    stop("custom_ensemble_weights must be numeric.",
-         call. = FALSE)
-  }
-  custom_weights <- as.matrix(custom_weights)
-  n_learners <- if (is_single_learner(learners)) 1 else length(learners)
-  if (nrow(custom_weights) != n_learners) {
+  n_learners <- if (is_single_learner(learners)) 1L else length(learners)
+  if (NROW(custom_weights) != n_learners) {
     stop("Number of rows in custom_ensemble_weights must match ",
          "the number of base learners.", call. = FALSE)
-  }
+  }#IF
 }#VALIDATE_CUSTOM_WEIGHTS
 
-# print a 3D coefficient array.
-# Used by print.summary.ral, print.summary.ddml, and their
-# _rep counterparts.
+# Print a 3D coefficient array for summary.ral and summary.ddml.
 print_coef_tables <- function(coefficients, fit_label = "Fit", digits = 3) {
   nfit <- dim(coefficients)[3]
   for (j in seq_len(nfit)) {

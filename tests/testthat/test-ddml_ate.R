@@ -234,7 +234,7 @@ test_that("ddml_ate fitted pass-through works", {
              fitted = fit$fitted),
     "must be supplied when 'fitted' is supplied"
   )
-})
+})#TEST_THAT
 
 test_that("ddml_ate scores are mean-zero", {
   nobs <- 500
@@ -249,7 +249,7 @@ test_that("ddml_ate scores are mean-zero", {
   score_mean <- mean(fit$scores[, , 1])
   expect_true(abs(score_mean) < 0.01,
               label = paste("score mean =", round(score_mean, 6)))
-})
+})#TEST_THAT
 
 test_that("ddml_ate point estimate is close to true ATE", {
   nobs <- 2000
@@ -262,7 +262,7 @@ test_that("ddml_ate point estimate is close to true ATE", {
                   learners = list(what = ols),
                   sample_folds = 5, silent = TRUE)
   expect_equal(coef(fit), c(ATE = 1.0), tolerance = 0.3)
-})
+})#TEST_THAT
 
 test_that("ddml_ate computes with sparse matrices", {
   set.seed(42)

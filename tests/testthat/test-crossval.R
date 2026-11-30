@@ -39,16 +39,14 @@ test_that("crossval returns residuals by learner in correct order", {
   # split data to two folds and compute residuals manually
   subsample_list <- generate_subsamples(n, 2)
   cv_resid_manual <- matrix(0, n, 2)
-  for(i in seq_along(subsample_list)) {
+  for (i in seq_along(subsample_list)) {
     idx_i <- subsample_list[[i]]
-    # ols 1
     ols_fit <- ols(y[-idx_i], X[-idx_i, 1:5])
     cv_resid_manual[idx_i, 1] <- y[idx_i] -
-      ddml:::predict.ols(ols_fit, X[idx_i, 1:5])
-    # ols 1
+      predict(ols_fit, X[idx_i, 1:5])
     ols_fit <- ols(y[-idx_i], X[-idx_i, 1:10])
     cv_resid_manual[idx_i, 2] <- y[idx_i] -
-      ddml:::predict.ols(ols_fit, X[idx_i, 1:10])
+      predict(ols_fit, X[idx_i, 1:10])
   }#FOR
   # Compute cross-validation with crossval using the same subsamples
   cv_res <- crossval(y, X,
@@ -83,4 +81,33 @@ test_that("crossval returns identical results with parallel", {
                       parallel = list(cores = 2))
   expect_equal(res_par$mspe, res_seq$mspe)
   expect_equal(res_par$cv_resid, res_seq$cv_resid)
+})#TEST_THAT
+
+test_that("crossval, crosspred, and shortstacking support matrix y", {
+  set.seed(99)
+  n <- 90
+  X <- matrix(rnorm(n * 4), n, 4)
+  Y <- cbind(X[, 1] + rnorm(n, sd = 0.3),
+             -0.5 * X[, 2] + rnorm(n, sd = 0.3))
+  learners <- list(
+    list(what = ols, assign_X = 1:2),
+    list(what = ols, assign_X = 1:4)
+  )
+
+  cv_res <- crossval(Y, X, learners = learners, cv_folds = 3, silent = TRUE)
+  expect_equal(dim(cv_res$cv_fitted), c(n, 2, 2))
+  expect_null(cv_res$cv_resid)
+  expect_length(cv_res$mspe, 2)
+
+  cp_res <- crosspred(Y, X, learners = learners,
+                      sample_folds = 3, cv_folds = 3,
+                      ensemble_type = c("nnls1", "average"),
+                      silent = TRUE)
+  expect_equal(dim(cp_res$cf_fitted), c(n, 2, 2))
+
+  ss_res <- shortstacking(Y, X, learners = learners,
+                          sample_folds = 3,
+                          ensemble_type = c("nnls1", "singlebest"),
+                          silent = TRUE)
+  expect_equal(dim(ss_res$cf_fitted), c(n, 2, 2))
 })#TEST_THAT

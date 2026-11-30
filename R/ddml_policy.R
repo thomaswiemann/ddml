@@ -125,7 +125,7 @@ ddml_policy <- function(y, D, X,
                         ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   nobs <- length(y)
   d_levels <- sort(unique(policy))
@@ -191,7 +191,7 @@ ddml_policy <- function(y, D, X,
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
   apo_list <- vector("list", K)
 
@@ -255,7 +255,7 @@ ddml_policy <- function(y, D, X,
   ensemble_type <- apo_list[[1]]$ensemble_type
   nensb <- ncol(apo_list[[1]]$coefficients)
 
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
   pv <- rep(0, nensb)
   inf_func <- array(0, dim = c(nobs, 1, nensb))
@@ -281,7 +281,7 @@ ddml_policy <- function(y, D, X,
   rownames(coef) <- coef_names
   colnames(coef) <- ensemble_type
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   announce_finish(t0, messages, silent)
 

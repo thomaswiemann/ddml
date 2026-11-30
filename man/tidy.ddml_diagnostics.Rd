@@ -13,7 +13,9 @@
 }
 \value{
 A \code{data.frame} with columns \code{equation}, \code{learner},
-\code{mspe}, \code{r2}, \code{weight}, and optionally \code{cvc_pval}.
+\code{mspe}, \code{r2}, \code{weight} (single base learner) or
+\code{weight_<ensemble>} (one column per ensemble scheme), and optionally
+\code{cvc_pval}.
 }
 \description{
 Returns a flat data.frame of per-learner stacking

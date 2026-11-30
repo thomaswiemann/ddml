@@ -22,7 +22,7 @@ This article illustrates key features of ``ddml`` by estimating the effect of 40
 After introduction of the data, the article illustrates each above feature in turn.
 
 
-```r
+``` r
 library(ddml)
 set.seed(2410072)
 ```
@@ -30,17 +30,17 @@ set.seed(2410072)
 # Data Construction
 
 The 401K data considered here is from the Survey of Income and Program Participation (SIPP) from the year 1991. We use the data taken from the application in
-[Chernozhukov et al. (2018)](https://academic.oup.com/ectj/article/21/1/C1/5056401s}).
+[Chernozhukov et al. (2018)](https://doi.org/10.1111/ectj.12097).
 
 
-```r
+``` r
 SIPP91 <- readRDS("data/SIPP91.rds")
 ```
 
 The endogenous variable of interest is an indicator equal to 1 if the person participates in a 401k. We are interested in estimating its effect on net financial assets and control for various individual characteristics (e.g., age and income).
 
 
-```r
+``` r
 nobs <- nrow(SIPP91)
 y <- as.matrix(SIPP91$net_tfa)
 D <- as.matrix(SIPP91$p401)
@@ -55,7 +55,7 @@ The simplest Double/Debiased Machine Learning estimator for the causal effect of
 A comparison with a simple multiple linear regression estimate indicates a difference in the point estimates of about one standard deviation, suggesting that there are at least some non-linearities present in the data.
 
 
-```r
+``` r
 # PLM with gradient boosting
 xgboost_fit <- ddml_plm(y = y, D = D, X = X,
                         learners = list(what = mdl_xgboost,
@@ -111,7 +111,7 @@ Instead of considering just a single -- and possibly ill-tuned -- machine learne
 The estimate is nearly identical to the estimate using just gradient boosting.
 
 
-```r
+``` r
 # Specify set of learners
 learners <- list(list(what = ols),
                  list(what = mdl_glmnet),
@@ -144,9 +144,9 @@ summary(stacking_fit)
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
-To better understand which machine learners contribute to the final estimate, we can inspect the stacking diagnostics. The weights show that the two random forest estimators contribute the most in both reduced forms, followed by the lasso estimator. Neither gradient boosting nor linear regression are assigned substantial weight.
+To better understand which machine learners contribute to the final estimate, we can inspect the stacking diagnostics. The weights show that random forests contribute the most in both reduced forms, followed by linear regression, while lasso and gradient boosting receive little or zero weight.
 
-```r
+``` r
 diagnostics(stacking_fit)
 #> Stacking diagnostics: Partially Linear Model 
 #> Obs: 9915 
@@ -154,7 +154,7 @@ diagnostics(stacking_fit)
 #>   y_X:
 #>    learner       mspe     r2 weight_nnls
 #>  learner_1 3125114171 0.2255      0.1926
-#>  learner_2 3126016675 0.2253      0.0000
+#>  learner_2 3125738481 0.2254      0.0000
 #>  learner_3 3045999690 0.2451      0.0000
 #>  learner_4 2910378985 0.2787      0.7992
 #>  learner_5 3435902221 0.1485      0.0824
@@ -164,7 +164,7 @@ diagnostics(stacking_fit)
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
 #>  learner_1 0.1725  0.1072      0.2333
-#>  learner_2 0.1725  0.1071      0.0000
+#>  learner_2 0.1725  0.1072      0.0000
 #>  learner_3 0.1717  0.1112      0.1916
 #>  learner_4 0.1711  0.1144      0.5891
 #>  learner_5 0.1860  0.0371      0.0000
@@ -182,10 +182,10 @@ The large weight assigned to random forests suggests that non-linearities and po
 - linear regression and lasso with an extended set of control variables
 - random forests and gradient boosting with the original set of control variables
 
-We extend the control variables using a simple third-order polynomial expansion of the non-binary control variables (with interactions). These are combine with the original control variables. In addition, we construct to sets of indices that reference the two sets of controls.
+We extend the control variables using a simple third-order polynomial expansion of the non-binary control variables (with interactions). These are combined with the original control variables. In addition, we construct two sets of indices that reference the two sets of controls.
 
 
-```r
+``` r
 X_series <- poly(X[, c("age", "inc", "educ", "fsize")], degree = 3)
 X_c <- cbind(X, X_series)
 X_baseline <- 1:dim(X)[2] # baseline variables and indicators
@@ -195,7 +195,7 @@ X_extended <- 5:dim(X_c)[2] # indicators & series expansion
 ``ddml`` supports passing different sets of control variables to different base learners via the ``assign_X`` argument, which includes the column-indices corresponding to the desired variables of the control matrix.
 
 
-```r
+``` r
 # Specify base learners with different sets of controls
 learners <- list(list(what = ols,
                       assign_X = X_baseline),
@@ -230,8 +230,8 @@ summary(stacking_fit)
 #> Obs: 9915   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1             14120       1500    9.42   <2e-16 ***
-#> (Intercept)     -960        532   -1.80    0.071 .  
+#> D1             14189       1498    9.47   <2e-16 ***
+#> (Intercept)     -788        532   -1.48     0.14    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -239,7 +239,7 @@ summary(stacking_fit)
 To assess whether the additional effort in expanding the control variables had an effect on the composition of the reduced form estimates, we can again inspect the stacking diagnostics. Indeed, the new base learner that combines lasso with the polynomial expansion of the controls is assigned the largest weight, followed by the random forest estimators.
 
 
-```r
+``` r
 diagnostics(stacking_fit)
 #> Stacking diagnostics: Partially Linear Model 
 #> Obs: 9915 
@@ -248,23 +248,23 @@ diagnostics(stacking_fit)
 #>    learner       mspe      r2 weight_nnls
 #>  learner_1 3125864729  0.2253      0.0000
 #>  learner_2 2877766026  0.2868      0.0000
-#>  learner_3 2858270329  0.2916      0.7204
-#>  learner_4 3021160887  0.2513      0.0000
-#>  learner_5 2926909974  0.2746      0.3365
+#>  learner_3 2857804904  0.2918      0.7251
+#>  learner_4 3037401601  0.2473      0.0000
+#>  learner_5 2934545706  0.2727      0.3224
 #>  learner_6 4121257708 -0.0213      0.0000
 #>  learner_7 4614176089 -0.1435      0.0000
-#>       nnls 2838742034  0.2965          NA
+#>       nnls 2839863916  0.2962          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1727  0.1062      0.0123
-#>  learner_2 0.1719  0.1104      0.0370
-#>  learner_3 0.1714  0.1130      0.3921
-#>  learner_4 0.1718  0.1106      0.0773
-#>  learner_5 0.1710  0.1147      0.3848
-#>  learner_6 0.1825  0.0554      0.1035
-#>  learner_7 0.2001 -0.0360      0.0038
-#>       nnls 0.1705  0.1176          NA
+#>  learner_1 0.1727  0.1062      0.0159
+#>  learner_2 0.1719  0.1104      0.0943
+#>  learner_3 0.1714  0.1129      0.2489
+#>  learner_4 0.1716  0.1118      0.1444
+#>  learner_5 0.1709  0.1157      0.4105
+#>  learner_6 0.1825  0.0554      0.0940
+#>  learner_7 0.2001 -0.0360      0.0042
+#>       nnls 0.1704  0.1181          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -272,12 +272,12 @@ diagnostics(stacking_fit)
 
 # Estimation with Continuous and Binary Outcome and Treatment Variables
 
-Thus far, we have considered the same set of base learners for the reduced form of the outcome on controls and the reduced form of the endogenous variable on the controls. In contrast to net financial assets which is (approximately) continuous, participating in a 401k is a binary indicator. It may thus sensible to consider reduced form estimators with support on the unit-interval for the latter reduced form. For example, we could consider logistic regression instead of linear regression.
+Thus far, we have considered the same set of base learners for the reduced form of the outcome on controls and the reduced form of the endogenous variable on the controls. In contrast to net financial assets which is (approximately) continuous, participating in a 401k is a binary indicator. It may thus be sensible to consider reduced form estimators with support on the unit-interval for the latter reduced form. For example, we could consider logistic regression instead of linear regression.
 
 Equipped with the included ``mdl_glm`` wrapper for generalized linear models (see also ``?mdl_glm``), we now specify a second set of base-learners for the reduced form of the binary endogenous variable of interest on the controls. As in the previous section, we consider different sets of control variables as well. When estimating the Double/Debiased Machine Learning estimator, we pass the second set of base learners via the ``learners_DX`` argument.
 
 
-```r
+``` r
 # Specify an additional set of learners for the reduced form E[D|X]
 learners_DX <- list(list(what = mdl_glm,
                          args = list(family = "binomial"),
@@ -316,8 +316,8 @@ summary(stacking_fit)
 #> Obs: 9915   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1             14025       1490    9.41   <2e-16 ***
-#> (Intercept)     -387        534   -0.72     0.47    
+#> D1             14123       1480    9.55   <2e-16 ***
+#> (Intercept)     -715        533   -1.34     0.18    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -326,48 +326,43 @@ The diagnostics associated with the new base learners show slightly larger weigh
 
 
 
-```r
+``` r
 diagnostics(stacking_fit)
 #> Stacking diagnostics: Partially Linear Model 
 #> Obs: 9915 
 #> 
 #>   y_X:
 #>    learner       mspe      r2 weight_nnls
-#>  learner_1 3118730135  0.2271      0.0652
-#>  learner_2 2902039913  0.2808      0.0000
-#>  learner_3 2871909268  0.2883      0.8547
-#>  learner_4 3089111001  0.2344      0.0000
-#>  learner_5 3026275768  0.2500      0.0347
-#>  learner_6 3906568364  0.0319      0.0656
-#>  learner_7 4253407158 -0.0541      0.0000
-#>       nnls 2863776446  0.2903          NA
+#>  learner_1 3127801207  0.2249      0.0428
+#>  learner_2 2898685101  0.2816      0.0000
+#>  learner_3 2872621299  0.2881      0.6407
+#>  learner_4 3039475592  0.2467      0.0000
+#>  learner_5 2934961483  0.2726      0.3561
+#>  learner_6 3920066370  0.0285      0.0000
+#>  learner_7 4249458381 -0.0531      0.0000
+#>       nnls 2847866347  0.2942          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1735  0.1020      0.0673
-#>  learner_2 0.1717  0.1114      0.3660
-#>  learner_3 0.1715  0.1125      0.0000
-#>  learner_4 0.1718  0.1106      0.1588
-#>  learner_5 0.1714  0.1127      0.3949
-#>  learner_6 0.1856  0.0394      0.0203
-#>  learner_7 0.2037 -0.0544      0.0000
-#>       nnls 0.1707  0.1162          NA
+#>  learner_1 0.1735  0.1022      0.0827
+#>  learner_2 0.1717  0.1115      0.3427
+#>  learner_3 0.1714  0.1127      0.0000
+#>  learner_4 0.1719  0.1104      0.1168
+#>  learner_5 0.1711  0.1142      0.3944
+#>  learner_6 0.1841  0.0473      0.0512
+#>  learner_7 0.2014 -0.0426      0.0201
+#>       nnls 0.1705  0.1174          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
 ```
 
-# Advanced: Rapid Refits with the Passthrough API
+# Refitting with Stored Cross-Fitted Predictions
 
-Estimating multiple machine learners via cross-fitting can be computationally expensive. Suppose that, after inspecting ``stacking_fit`` above, you decide you additionally want to see the results if you had used the ``singlebest`` ensemble type instead of ``nnls``. 
-
-Rather than waiting for all base learners to be refit from scratch, ``ddml`` allows you to extract the out-of-sample predictions from the initial fit and pass them directly into a new ``ddml_plm`` call via the ``fitted`` argument. 
-
-Because ``stacking_fit`` already contains the cross-fitted predictions and sample splits in its ``fitted`` component, we can bypass the estimation step entirely.
+Cross-fitting multiple machine learners can be computationally expensive. To evaluate an alternative ensemble scheme such as ``singlebest`` after fitting ``stacking_fit`` with ``nnls``, pass the stored cross-fitted predictions and sample splits via ``fitted`` and ``splits`` to skip refitting the base learners:
 
 
-```r
-# Recompute the structural parameter instantly using 'singlebest'
+``` r
 stacking_refit <- ddml_plm(
   y = y, D = D, X = X_c,
   learners = learners,
@@ -383,8 +378,8 @@ summary(stacking_refit)
 #> Obs: 9915   Folds: 5
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1          13963.03    1492.40    9.36   <2e-16 ***
-#> (Intercept)    -5.36     535.14   -0.01     0.99    
+#> D1           14184.6     1486.4    9.54   <2e-16 ***
+#> (Intercept)    -79.4      535.1   -0.15     0.88    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -396,7 +391,7 @@ Instead of considering the partially linear regression model, we may also be int
 The below code-snippet estimates the partially linear IV model using the two sets of machine learners introduced in previous sections. Because the instrument is binary, we use the generalized linear models to estimate the reduced form of 401k eligibility on the controls.
 
 
-```r
+``` r
 # 401k eligibility as the instrument
 Z <- as.matrix(SIPP91$e401)
 
@@ -414,8 +409,8 @@ summary(stacking_IV_fit)
 #> Obs: 9915   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1             13151       1888    6.96  3.3e-12 ***
-#> (Intercept)     -966        530   -1.83    0.068 .  
+#> D1             12678       1902    6.66  2.7e-11 ***
+#> (Intercept)     -774        536   -1.44     0.15    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -423,43 +418,43 @@ summary(stacking_IV_fit)
 The stacking diagnostics for the IV model:
 
 
-```r
+``` r
 diagnostics(stacking_IV_fit)
 #> Stacking diagnostics: Partially Linear IV Model 
 #> Obs: 9915 
 #> 
 #>   y_X:
-#>    learner       mspe     r2 weight_nnls
-#>  learner_1 3120947021 0.2266      0.0000
-#>  learner_2 2864489352 0.2901      0.0000
-#>  learner_3 2836320542 0.2971      0.7226
-#>  learner_4 3061626328 0.2413      0.0000
-#>  learner_5 2914205541 0.2778      0.2624
-#>  learner_6 3518126794 0.1281      0.0626
-#>  learner_7 3808805316 0.0561      0.0099
-#>       nnls 2812746541 0.3029          NA
+#>    learner       mspe      r2 weight_nnls
+#>  learner_1 3131382295  0.2240      0.0368
+#>  learner_2 2935511735  0.2725      0.0000
+#>  learner_3 2918295746  0.2768      0.5753
+#>  learner_4 3083870155  0.2357      0.0000
+#>  learner_5 2950539190  0.2688      0.3983
+#>  learner_6 3842997111  0.0476      0.0274
+#>  learner_7 4267660375 -0.0576      0.0088
+#>       nnls 2880953349  0.2860          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1736  0.1013      0.0370
-#>  learner_2 0.1718  0.1110      0.2420
-#>  learner_3 0.1714  0.1126      0.1068
-#>  learner_4 0.1719  0.1102      0.0433
-#>  learner_5 0.1709  0.1152      0.5302
-#>  learner_6 0.1840  0.0478      0.0469
-#>  learner_7 0.2024 -0.0475      0.0000
-#>       nnls 0.1705  0.1174          NA
+#>  learner_1 0.1735  0.1022      0.1055
+#>  learner_2 0.1718  0.1109      0.3337
+#>  learner_3 0.1715  0.1124      0.0769
+#>  learner_4 0.1721  0.1093      0.0950
+#>  learner_5 0.1717  0.1113      0.3580
+#>  learner_6 0.1857  0.0390      0.0377
+#>  learner_7 0.2049 -0.0605      0.0000
+#>       nnls 0.1709  0.1154          NA
 #> 
 #>   Z1_X:
-#>    learner   mspe     r2 weight_nnls
-#>  learner_1 0.2014 0.1375      0.0000
-#>  learner_2 0.1973 0.1550      0.3248
-#>  learner_3 0.1972 0.1555      0.0000
-#>  learner_4 0.1977 0.1533      0.0235
-#>  learner_5 0.1959 0.1608      0.6553
-#>  learner_6 0.2121 0.0916      0.0000
-#>  learner_7 0.2313 0.0092      0.0000
-#>       nnls 0.1955 0.1627          NA
+#>    learner   mspe      r2 weight_nnls
+#>  learner_1 0.2012  0.1380      0.0160
+#>  learner_2 0.1978  0.1526      0.3282
+#>  learner_3 0.1976  0.1535      0.0000
+#>  learner_4 0.1979  0.1522      0.1618
+#>  learner_5 0.1969  0.1567      0.4990
+#>  learner_6 0.2126  0.0895      0.0026
+#>  learner_7 0.2364 -0.0126      0.0000
+#>       nnls 0.1962  0.1595          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.

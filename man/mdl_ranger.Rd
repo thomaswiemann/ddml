@@ -4,19 +4,22 @@
 \alias{mdl_ranger}
 \title{Wrapper for ranger::ranger()}
 \usage{
-mdl_ranger(y, X, ...)
+mdl_ranger(y, X, num.threads = 1L, ...)
 }
 \arguments{
 \item{y}{The outcome variable.}
 
 \item{X}{The feature matrix.}
 
+\item{num.threads}{Number of threads used for tree growing. Default
+\code{1L}.}
+
 \item{...}{Additional arguments passed to \code{ranger}. See
 \code{\link[ranger:ranger]{ranger::ranger()}} for a complete list of arguments.}
 }
 \value{
-\code{mdl_ranger} returns an object of S3 class \code{ranger} as a
-simple mask of the return object of \code{\link[ranger:ranger]{ranger::ranger()}}.
+\code{mdl_ranger} returns an object of S3 class \code{mdl_ranger} as
+a simple mask of the return object of \code{\link[ranger:ranger]{ranger::ranger()}}.
 }
 \description{
 Simple wrapper for \code{\link[ranger:ranger]{ranger::ranger()}}. Supports regression

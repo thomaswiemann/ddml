@@ -381,9 +381,9 @@ test_that("ddml_plm fitted pass-through works", {
              fitted = fit$fitted),
     "must be supplied when 'fitted' is supplied"
   )
-})
+})#TEST_THAT
 
-test_that("ddml_plm pass-through with nnls/nnls1 reproduces exactly via cv_resid_byfold", {
+test_that("ddml_plm pass-through with nnls/nnls1 reproduces via cv_resid_byfold", {
   set.seed(42)
   nobs <- 200
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -406,12 +406,10 @@ test_that("ddml_plm pass-through with nnls/nnls1 reproduces exactly via cv_resid
                           splits = splits,
                           silent = TRUE)
 
-    # cv_resid_byfold must be stored for exact reproduction
     expect_true(
       !is.null(fit_fresh$fitted$y_X$cv_resid_byfold),
       info = paste(ens, "y_X cv_resid_byfold"))
 
-    # Pass-through with same ensemble reproduces exactly
     fit_pt <- ddml_plm(y, D, X,
                        learners = learners,
                        ensemble_type = ens,
@@ -422,10 +420,10 @@ test_that("ddml_plm pass-through with nnls/nnls1 reproduces exactly via cv_resid
     expect_equal(coef(fit_pt), coef(fit_fresh),
                  tolerance = 1e-10,
                  info = paste(ens, "exact reproduction"))
-  }
-})
+  }#FOR
+})#TEST_THAT
 
-test_that("ddml_plm pass-through with save_crossval = FALSE uses approximate path", {
+test_that("ddml_plm pass-through with save_crossval = FALSE pools OOF predictions", {
   set.seed(42)
   nobs <- 200
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -440,7 +438,6 @@ test_that("ddml_plm pass-through with save_crossval = FALSE uses approximate pat
                  cv_subsamples = presplits$cv_subsamples)
   splits <- list(y_X = shared, D1_X = shared)
 
-  # Fit with save_crossval = FALSE strips cv_resid_byfold
   fit_no_cv <- ddml_plm(y, D, X,
                         learners = learners,
                         ensemble_type = "nnls1",
@@ -450,7 +447,6 @@ test_that("ddml_plm pass-through with save_crossval = FALSE uses approximate pat
                         silent = TRUE)
   expect_null(fit_no_cv$fitted$y_X$cv_resid_byfold)
 
-  # average ensemble: still exact without cv_resid_byfold
   fit_avg <- ddml_plm(y, D, X,
                       learners = learners,
                       ensemble_type = "average",
@@ -467,7 +463,6 @@ test_that("ddml_plm pass-through with save_crossval = FALSE uses approximate pat
   expect_equal(coef(fit_avg_pt), coef(fit_avg),
                tolerance = 1e-10)
 
-  # nnls1 ensemble: approximate (close but not identical)
   fit_nnls_fresh <- ddml_plm(y, D, X,
                              learners = learners,
                              ensemble_type = "nnls1",
@@ -484,9 +479,9 @@ test_that("ddml_plm pass-through with save_crossval = FALSE uses approximate pat
   expect_true(is.numeric(coef(fit_nnls_pt)))
   expect_equal(coef(fit_nnls_pt), coef(fit_nnls_fresh),
                tolerance = 0.5)
-})
+})#TEST_THAT
 
-test_that("ddml_plm HC0/HC1/HC3 SEs close to sandwich::vcovHC on ols_fit", {
+test_that("ddml_plm HC0/HC1/HC3 SEs match sandwich::vcovHC on residualized OLS", {
   skip_if_not_installed("sandwich")
   set.seed(42)
   nobs <- 500
@@ -499,7 +494,7 @@ test_that("ddml_plm HC0/HC1/HC3 SEs close to sandwich::vcovHC on ols_fit", {
                   sample_folds = 5,
                   silent = TRUE)
 
-  # Reconstruct the final partialing-out regression since ols_fit is removed:
+  # Partialed-out second-stage regression
   y_r <- as.vector(y - fit$fitted$y_X$cf_fitted_bylearner[, 1])
   D_r <- as.matrix(D - fit$fitted$D1_X$cf_fitted_bylearner[, 1])
   colnames(D_r) <- colnames(D)
@@ -508,15 +503,13 @@ test_that("ddml_plm HC0/HC1/HC3 SEs close to sandwich::vcovHC on ols_fit", {
   for (type in c("HC0", "HC1")) {
     V_ddml <- vcov(fit, type = type)
     V_sw <- sandwich::vcovHC(ols_fit, type = type)
-    # Reorder sandwich: intercept first -> last
     idx <- c(seq_len(nrow(V_sw))[-1], 1)
     V_sw_reord <- V_sw[idx, idx, drop = FALSE]
     expect_equal(as.numeric(V_ddml),
                  as.numeric(V_sw_reord),
                  tolerance = 1e-8,
                  info = paste("PLM", type))
-  }
-  # HC3: regressor-based leverage matches sandwich exactly
+  }#FOR
   V_ddml <- vcov(fit, type = "HC3")
   V_sw <- sandwich::vcovHC(ols_fit, type = "HC3")
   idx <- c(seq_len(nrow(V_sw))[-1], 1)

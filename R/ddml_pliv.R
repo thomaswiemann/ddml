@@ -82,7 +82,7 @@ ddml_pliv <- function(y, D, Z, X,
                       ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   dots <- list(...)
   messages <- resolve_messages(dots, "ddml_pliv", list(
@@ -119,7 +119,7 @@ ddml_pliv <- function(y, D, Z, X,
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
   # E[Y|X]
   y_X_res <- get_CEF(y, X,
@@ -172,7 +172,7 @@ ddml_pliv <- function(y, D, Z, X,
   nensb <- if (is.null(ensemble_type)) 1L
     else length(ensemble_type)
 
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
   coef <- matrix(0, nD + 1, nensb)
   scores <- array(NA_real_, dim = c(nobs, nD + 1, nensb))
@@ -220,7 +220,7 @@ ddml_pliv <- function(y, D, Z, X,
   rownames(coef) <- c(cn_j, "(Intercept)")
   coef_names <- rownames(coef)
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   ensemble_weights <- list(y_X = y_X_res$weights)
   mspe <- list(y_X = y_X_res$mspe)

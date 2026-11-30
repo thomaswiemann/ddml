@@ -38,12 +38,12 @@ Although the data is quite large ($n = 329509$), a need for sparse matrices only
 # Load data
 AK91 <- readRDS("data/AK91.rds")
 
-# Obtain instument matrix for 180 IVs
+# Obtain instrument matrix for 180 IVs
 dat_IV180 <- sparse.model.matrix(~ YOB*POB +  QOB*YOB + QOB*POB, data = AK91)
 which_instrument <- which(grepl("QOB", colnames(dat_IV180), fixed = TRUE))
 Z_IV180 <- dat_IV180[, which_instrument]
 
-# Obtain instument matrix for 1530 IVs
+# Obtain instrument matrix for 1530 IVs
 dat_IV1530 <- sparse.model.matrix(~ QOB * YOB * POB, data = AK91)
 which_instrument <-  which(grepl("QOB", colnames(dat_IV1530), fixed = TRUE))
 Z_IV1530 <- dat_IV1530[, which_instrument]
@@ -52,7 +52,7 @@ Z_IV1530 <- dat_IV1530[, which_instrument]
 X <- dat_IV1530[, -which_instrument]
 ```
 
-To illustrate the need for sparse matrices when working with the data of AK91, consider differences in memory needed to hold the control matrix alone. For the $329509 \times 510$ matrix of control variables, the sparse version requires only 34.3Mb while the dense version requires 1.3Gb(=1300Mb)! The instrument matrix with 1530 instrument requires even more space and regularly fails to load into memory.
+To illustrate the need for sparse matrices when working with the data of AK91, consider differences in memory needed to hold the control matrix alone. For the $329509 \times 510$ matrix of control variables, the sparse version requires only 34.3Mb while the dense version requires 1.3Gb(=1300Mb)! The instrument matrix with 1530 instruments requires even more space and regularly fails to load into memory.
 
 ```{r}
 # Memory needed for the sparse control matrix
@@ -65,7 +65,7 @@ format(object.size(as.matrix(X)), units = "Mb")
 
 The syntax for estimation with sparse matrices in ``ddml`` is _exactly_ the same as estimation with dense matrices. In the below, we replicate AK91 using the simplified set of instruments and controls.
 
-We begin with estimating the returns to schooling using the set of 180 instruments. Following the convention of the returns to education-literature, our estimator selects only among the instruments but does regularize the coefficients corresponding to the control variables. This is achieved by formulating different base learners for the first and second stage reduced forms (see ``?ddml_fpliv``), and by setting the ``penalty.factor`` of the control variables to zero (see ``?mdl_glmnet``).
+We begin with estimating the returns to schooling using the set of 180 instruments. Following the convention of the returns to education-literature, our estimator selects only among the instruments and does not regularize the coefficients corresponding to the control variables. This is achieved by formulating different base learners for the first and second stage reduced forms (see ``?ddml_fpliv``), and by setting the ``penalty.factor`` of the control variables to zero (see ``?mdl_glmnet``).
 
 ```{r}
 learners_XZ <- list(list(what = ols),

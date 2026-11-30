@@ -17,32 +17,32 @@ test_that("stack_predictions handles 3D fold-wise and short-stacking arrays", {
   yc <- apply(probs, 1, function(pr) sample.int(3, 1, prob = pr))
   y_data <- cbind(yc, D)
 
-  mnl_loss <- stack_loss(
-    fun = function(ym, tm) {
-      y1 <- ym[, 1]
-      v1 <- rowSums(ym[, 2:3, drop = FALSE] * tm)
-      v2 <- rowSums(ym[, 4:5, drop = FALSE] * tm)
-      m <- pmax(0, v1, v2)
-      lse <- m + log(exp(-m) + exp(v1 - m) + exp(v2 - m))
-      lse - ifelse(y1 == 1, v1, ifelse(y1 == 2, v2, 0))
-    },
-    grad = function(ym, tm) {
-      y1 <- ym[, 1]
-      d1 <- ym[, 2:3, drop = FALSE]
-      d2 <- ym[, 4:5, drop = FALSE]
-      v1 <- rowSums(d1 * tm)
-      v2 <- rowSums(d2 * tm)
-      m <- pmax(0, v1, v2)
-      s1 <- exp(v1 - m)
-      s2 <- exp(v2 - m)
-      tot <- exp(-m) + s1 + s2
-      (s1 / tot - (y1 == 1)) * d1 + (s2 / tot - (y1 == 2)) * d2
-    },
-    r2_denom = function(ym) {
-      tab <- tabulate(ym[, 1], nbins = 3) / nrow(ym)
-      -sum(tab[tab > 0] * log(tab[tab > 0]))
-    },
-    name = "mnl_nll")
+  mnl_fun <- function(ym, tm) {
+    y1 <- ym[, 1]
+    v1 <- rowSums(ym[, 2:3, drop = FALSE] * tm)
+    v2 <- rowSums(ym[, 4:5, drop = FALSE] * tm)
+    m <- pmax(0, v1, v2)
+    lse <- m + log(exp(-m) + exp(v1 - m) + exp(v2 - m))
+    lse - ifelse(y1 == 1, v1, ifelse(y1 == 2, v2, 0))
+  }#MNL_FUN
+  mnl_grad <- function(ym, tm) {
+    y1 <- ym[, 1]
+    d1 <- ym[, 2:3, drop = FALSE]
+    d2 <- ym[, 4:5, drop = FALSE]
+    v1 <- rowSums(d1 * tm)
+    v2 <- rowSums(d2 * tm)
+    m <- pmax(0, v1, v2)
+    s1 <- exp(v1 - m)
+    s2 <- exp(v2 - m)
+    tot <- exp(-m) + s1 + s2
+    (s1 / tot - (y1 == 1)) * d1 + (s2 / tot - (y1 == 2)) * d2
+  }#MNL_GRAD
+  mnl_r2 <- function(ym) {
+    tab <- tabulate(ym[, 1], nbins = 3) / nrow(ym)
+    -sum(tab[tab > 0] * log(tab[tab > 0]))
+  }#MNL_R2
+  mnl_loss <- stack_loss(fun = mnl_fun, grad = mnl_grad,
+                         r2_denom = mnl_r2, name = "mnl_nll")
 
   cf_3d <- array(0, dim = c(n, 2, 3))
   cf_3d[, , 1] <- matrix(theta0, n, 2, byrow = TRUE) +
@@ -105,17 +105,16 @@ test_that("crosspred and shortstacking accept custom stack_loss", {
     list(what = mdl_glm, args = list(family = binomial()), assign_X = 1:2)
   )
   eps <- 1e-10
-  logloss <- stack_loss(
-    fun = function(y, pred) {
-      p <- pmin(pmax(pred[, 1], eps), 1 - eps)
-      -(y * log(p) + (1 - y) * log(1 - p))
-    },
-    grad = function(y, pred) {
-      p <- pmin(pmax(pred[, 1], eps), 1 - eps)
-      matrix((p - y) / (p * (1 - p)), ncol = 1)
-    },
-    domain = c(0, 1),
-    name = "logloss")
+  ll_fun <- function(y, pred) {
+    p <- pmin(pmax(pred[, 1], eps), 1 - eps)
+    -(y * log(p) + (1 - y) * log(1 - p))
+  }#LL_FUN
+  ll_grad <- function(y, pred) {
+    p <- pmin(pmax(pred[, 1], eps), 1 - eps)
+    matrix((p - y) / (p * (1 - p)), ncol = 1)
+  }#LL_GRAD
+  logloss <- stack_loss(fun = ll_fun, grad = ll_grad,
+                        domain = c(0, 1), name = "logloss")
 
   cp <- crosspred(y, X, learners = learners,
                   sample_folds = 3, cv_folds = 3,

@@ -18,9 +18,9 @@ weighted ensemble predictions, \code{"bylearner"} returns
 the raw per-learner prediction matrix.}
 }
 \value{
-A matrix of predictions. When \code{type = "ensemble"},
-one column per ensemble type; when \code{type = "bylearner"},
-one column per base learner.
+A matrix (or 3D array for multi-column outcomes) of predictions.
+When \code{type = "ensemble"}, one column/slice per ensemble type; when
+\code{type = "bylearner"}, one column/slice per base learner.
 }
 \description{
 Predict Method for \code{ensemble} Objects

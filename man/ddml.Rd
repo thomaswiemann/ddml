@@ -25,6 +25,7 @@ ddml(
   call = match.call(),
   subclass = NULL,
   dinf_dtheta = NULL,
+  loss = NULL,
   ...
 )
 }
@@ -81,8 +82,12 @@ objects. Optional.}
 provided, the object will have class
 \code{c(subclass, "ddml")}.}
 
-\item{dinf_dtheta}{An optional 4D array of dimensions \code{(nobs x p x p x nensb)}
-containing the derivatives of the influence functions.}
+\item{dinf_dtheta}{An optional 4D array of dimensions
+\code{(nobs x p x p x nensb)} containing the derivatives of the
+influence functions.}
+
+\item{loss}{Optional named character vector or list of per-equation loss
+names for \code{\link{diagnostics}}.}
 
 \item{...}{Additional named components to include in the object.}
 }
@@ -107,10 +112,8 @@ theta <- mean(y)
 
 scores <- array(y - theta, dim = c(n, 1, 1))
 J <- array(-1, dim = c(1, 1, 1))
-psi_b <- list(matrix(y, ncol = 1))
-psi_a <- list(array(-1, dim = c(n, 1, 1)))
 inf_func <- array(y - theta, dim = c(n, 1, 1))
-dinf_dtheta <- array(1, dim = c(n, 1, 1, 1))
+dinf_dtheta <- array(-1, dim = c(n, 1, 1, 1))
 coef <- matrix(theta, 1, 1, dimnames = list("mean", "custom"))
 
 fit <- ddml(coefficients = coef, scores = scores, J = J,

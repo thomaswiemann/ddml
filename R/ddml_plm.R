@@ -59,7 +59,7 @@
 #'
 #' # Estimate the partially linear model using short-stacking with base learners
 #' #     ols, lasso, and ridge. We can also use custom_ensemble_weights
-#' #     to estimate the ATE using every individual base learner.
+#' #     to estimate the PLM using every individual base learner.
 #' weights_everylearner <- diag(1, 3)
 #' colnames(weights_everylearner) <- c("mdl:ols", "mdl:lasso", "mdl:ridge")
 #' plm_fit <- ddml_plm(y, D, X,
@@ -108,7 +108,7 @@ ddml_plm <- function(y, D, X,
                      ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   dots <- list(...)
   messages <- resolve_messages(dots, "ddml_plm", list(
@@ -140,7 +140,7 @@ ddml_plm <- function(y, D, X,
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
   # E[Y|X]
   y_X_res <- get_CEF(y, X,
@@ -175,7 +175,7 @@ ddml_plm <- function(y, D, X,
   nensb <- if (is.null(ensemble_type)) 1L
     else length(ensemble_type)
 
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
   coef <- matrix(0, nD + 1, nensb)
   scores <- array(NA_real_, dim = c(nobs, nD + 1, nensb))
@@ -214,7 +214,7 @@ ddml_plm <- function(y, D, X,
   rownames(coef) <- c(cn_j, "(Intercept)")
   coef_names <- rownames(coef)
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   # Ensemble metrics
   ensemble_weights <- list(y_X = y_X_res$weights)

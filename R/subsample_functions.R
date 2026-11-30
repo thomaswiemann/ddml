@@ -388,7 +388,7 @@ get_cf_indices_stratified <- function(cluster_variable, sample_folds,
       counts <- as.numeric(D_levels %in% D_values)
       names(counts) <- as.character(D_levels)
       counts
-    })
+    })#LAPPLY
     names(cluster_D_counts) <- clusters
 
     # Create a data frame with clusters and their D counts

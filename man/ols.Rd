@@ -20,7 +20,7 @@ ols(y, X, const = TRUE, w = NULL)
 \code{ols}. An object of class \code{ols} is a list containing
 the following components:
 \describe{
-\item{\code{coef}}{A vector with the regression coefficents.}
+\item{\code{coef}}{A vector with the regression coefficients.}
 \item{\code{y}, \code{X}, \code{const}, \code{w}}{Pass-through of the
 user-provided arguments. See above.}
 }

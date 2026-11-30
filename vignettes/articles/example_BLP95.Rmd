@@ -1,9 +1,9 @@
 ---
-title: "Example based on Berry, Levinson, & Pakes (1995)"
+title: "Example based on Berry, Levinsohn, & Pakes (1995)"
 resource_files: "data/BLP95.rds"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Example based on Berry, Levinson, & Pakes (1995)}
+  %\VignetteIndexEntry{Example based on Berry, Levinsohn, & Pakes (1995)}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -23,7 +23,7 @@ approaches, random forests, and gradient boosting.
 
 
 
-```r
+``` r
 library(ddml)
 library(AER) # for iv regression
 set.seed(713954)
@@ -36,7 +36,7 @@ the reproduction exercise in Chernozhukov, Hansen, and Spindler (2015).
 [link](https://www.aeaweb.org/articles?id=10.1257/aer.p20151022)
 
 
-```r
+``` r
 BLP95 <- readRDS("data/BLP95.rds")
 
 nobs <- length(BLP95$id)
@@ -54,7 +54,7 @@ competing firms. The exact instrument specification here follows the
 approach of CHS2015.
 
 
-```r
+``` r
 ncol_X <- ncol(X)
 sum_other <- sum_rival <- matrix(0, nobs, 5)
 for (i in 1:nobs) {
@@ -76,7 +76,7 @@ In addition, we may be interested in extending the list of instruments. The belo
 constructs the additional instruments considered in CHS2015.
 
 
-```r
+``` r
 tu = BLP95$trend/19;
 mpdu = BLP95$mpd/7;
 spaceu = BLP95$space/2;
@@ -108,7 +108,7 @@ cat("Number of extended controls: ", ncol_XL, "\n",
 
 We begin by computing the OLS and TSLS estimates using the baseline controls and instrumental variables. Note that the TSLS estimates differ from those in CHS2015. This is due to a slight instrument-construction error in the original code of the CHS2015.
 
-```r
+``` r
 ols_fit <- lm(y ~ D + X)
 round(summary(ols_fit)$coefficients[2, ], 4)
 #>   Estimate Std. Error    t value   Pr(>|t|) 
@@ -123,7 +123,7 @@ round(summary(tsls_fit)$coefficients[2, ], 4)
 Similarly, we compute estimates using the expanded set of controls and instruments.
 
 
-```r
+``` r
 ols_L_fit <- lm(y ~ D + XL)
 round(summary(ols_L_fit)$coefficients[2, ], 4)
 #>   Estimate Std. Error    t value   Pr(>|t|) 
@@ -140,7 +140,7 @@ round(summary(tsls_L_fit)$coefficients[2, ], 4)
 Given the large set of controls and instruments in the expanded set relative to the moderate sample size, it is reasonable to consider regularized estimators. A frequent choice with many variables are lasso-based estimators. Below, we combine Double/Debiased Machine Learning with lasso selection of instruments and controls. (See ``?mdl_glmnet`` and ``?ddml_fpliv`` for details.)
 
 
-```r
+``` r
 # Base learner
 learner <- list(what = mdl_glmnet)
 
@@ -168,7 +168,7 @@ A more ambitious approach may consider a variety of computational models for the
 In addition to allowing for different machine learners, we also consider different sets of instruments and controls: Either the initial set of instruments as in BLP1995 or the extended set as in CHS2015. For this purpose, it is convenient to pre-specify sets of indices corresponding to the initial and extended sets.
 
 
-```r
+``` r
 # Construct column indices for combined control and instrument sets
 X_c <- cbind(X, XL); colnames(X_c) <- c(1:ncol(X_c))
 Z_c <- cbind(Z, ZL); colnames(Z_c) <- c(1:ncol(Z_c))
@@ -213,8 +213,8 @@ summary(stacking_fit)
 #> Obs: 2217   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> price       -0.09812    0.00967  -10.15   <2e-16 ***
-#> (Intercept)  0.00223    0.02035    0.11     0.91    
+#> price       -0.09937    0.00973  -10.21   <2e-16 ***
+#> (Intercept)  0.00273    0.02035    0.13     0.89    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -223,7 +223,7 @@ Interestingly, the coefficient is closer to the OLS estimates than to the TSLS e
 To better understand the composition of the final estimator, it is often useful to inspect the stacking diagnostics. Here, we see that the boosted trees and the random forest learners have been assigned the most weight. The linear methods -- ols, lasso, and ridge -- do not contribute substantially to the final estimates, suggesting that the user-defined expansions of the controls and instruments does little to improve bias and precision.
 
 
-```r
+``` r
 diagnostics(stacking_fit)
 #> Stacking diagnostics: Flexible Partially Linear IV Model 
 #> Obs: 2217 
@@ -232,7 +232,7 @@ diagnostics(stacking_fit)
 #>    learner   mspe     r2 weight_nnls1
 #>  learner_1 1.4341 0.2488       0.0000
 #>  learner_2 1.3458 0.2950       0.0000
-#>  learner_3 1.3543 0.2905       0.0000
+#>  learner_3 1.3536 0.2909       0.0000
 #>  learner_4 1.3850 0.2744       0.0000
 #>  learner_5 1.1000 0.4237       0.3525
 #>  learner_6 1.0350 0.4578       0.6475
@@ -242,21 +242,21 @@ diagnostics(stacking_fit)
 #>    learner    mspe     r2 weight_nnls1
 #>  learner_1 32.8790 0.5599       0.0000
 #>  learner_2 25.9267 0.6530       0.0000
-#>  learner_3 25.9418 0.6528       0.0553
+#>  learner_3 25.9425 0.6528       0.0339
 #>  learner_4 28.2471 0.6219       0.0000
-#>  learner_5 16.9611 0.7730       0.1252
-#>  learner_6 13.4904 0.8194       0.8195
-#>      nnls1 13.2407 0.8228           NA
+#>  learner_5 16.6638 0.7770       0.1731
+#>  learner_6 13.4904 0.8194       0.7929
+#>      nnls1 13.2117 0.8232           NA
 #> 
 #>   D1_XZ:
 #>    learner    mspe     r2 weight_nnls1
 #>  learner_1 28.1808 0.6228       0.0000
 #>  learner_2 20.3428 0.7277       0.0000
-#>  learner_3 18.3504 0.7544       0.0080
+#>  learner_3 18.3161 0.7549       0.0067
 #>  learner_4 23.9814 0.6790       0.0000
-#>  learner_5 10.2051 0.8634       0.3372
-#>  learner_6  8.9730 0.8799       0.6548
-#>      nnls1  8.4965 0.8863           NA
+#>  learner_5 10.2051 0.8634       0.3386
+#>  learner_6  8.9730 0.8799       0.6547
+#>      nnls1  8.4966 0.8863           NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -267,7 +267,7 @@ diagnostics(stacking_fit)
 Equipped with the multiple coefficient estimates, we may recalculate the number of products with inelastic demand as in CHS2015.
 
 
-```r
+``` r
 compute_inelastic_demand <- function(price_coef) {
   sum(price_coef * (BLP95$price) * (1 - BLP95$share) > -1)
 }#COMPUTE_INELASTIC_DEMAND
@@ -276,7 +276,7 @@ compute_inelastic_demand <- function(price_coef) {
 BLP1995's TSLS estimates suggest about 746-896 products with inelastic demand, nearly half of the number of products implied by simple OLS estimates.
 
 
-```r
+``` r
 # OLS implied number of products with inelastic demand
 compute_inelastic_demand(ols_fit$coef[2])
 #> [1] 1502
@@ -291,14 +291,14 @@ compute_inelastic_demand(tsls_L_fit$coef[2])
 ```
 Double/Debiased Machine Learning estimates using only a single lasso base learner suggest the smallest number of inelastic products. In stark contrast, the estimates based on multiple machine learners suggest a number closer to the initial OLS estimates.
 
-```r
+``` r
 # ddml-lasso implied number of products with inelastic demand
-compute_inelastic_demand(coef(lasso_fit))
-#> [1] 1416
+compute_inelastic_demand(coef(lasso_fit)["price"])
+#> [1] 635
 
 # ddml-stacking implied number of products with inelastic demand
-compute_inelastic_demand(coef(stacking_fit))
-#> [1] 1829
+compute_inelastic_demand(coef(stacking_fit)["price"])
+#> [1] 1404
 ```
 
 # Bonus: Post-Lasso Estimates without Sample-Splitting
@@ -306,7 +306,7 @@ compute_inelastic_demand(coef(stacking_fit))
 In addition to ``ddml``, we can also consider estimators from the ``hdm`` package based on rigorous lasso -- i.e., with plug-in penalty parameters and without sample-splitting.
 
 
-```r
+``` r
 # Load hdm
 library(hdm)
 
@@ -326,7 +326,7 @@ The coefficient is drastically different from previous estimates, including the 
 To gain some insight into potential causes for these differences, we check which instruments and controls were selected by the lasso procedure. Not surprisingly, lasso with a plug-in penalty selects only very few instruments and controls.
 
 
-```r
+``` r
 Zr_ <- ZL[, which(rlassoIV_fit$selected[1:48])]
 dim(Zr_)[2]
 #> [1] 2
@@ -337,7 +337,7 @@ dim(Xr_)[2]
 From the stacking weights above, we know that the Double/Debiased Machine Learning estimator assigns most weight to boosted trees. In contrast to lasso-based estimates, boosted trees adaptively create interactions from their input variables, allowing for rich non-linearities in the final predictions. It thus makes sense to check whether the stark differences between the rlasso-based IV estimates above and the stacking estimates is primarily due to potential non-linearities as opposed to the specific instrument and control variables that were selected. The below code snippet re-estimates the stacking learner with the pre-selected set of controls and instruments.
 
 
-```r
+``` r
 # Base learner
 learner <- list(list(what = ols),
                 list(what = mdl_xgboost,
@@ -356,8 +356,8 @@ summary(stacking_r_fit)
 #> Obs: 2217   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> price       -0.10628    0.01316   -8.08  6.5e-16 ***
-#> (Intercept)  0.00425    0.02189    0.19     0.85    
+#> price       -0.11527    0.01449   -7.96  1.8e-15 ***
+#> (Intercept) -0.00555    0.02226   -0.25      0.8    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -365,28 +365,28 @@ summary(stacking_r_fit)
 The similarity of the coefficient estimates to the initial stacking estimates suggests that adaptively created interactions are indeed the key driver between the coefficient differences. This is further confirmed by the stacking diagnostics, which again place substantial weight on the boosted trees.
 
 
-```r
+``` r
 diagnostics(stacking_r_fit)
 #> Stacking diagnostics: Flexible Partially Linear IV Model 
 #> Obs: 2217 
 #> 
 #>   y_X:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 1.4843 0.2224       0.2298
-#>  learner_2 1.1869 0.3782       0.7702
-#>      nnls1 1.1579 0.3934           NA
+#>  learner_1 1.4854 0.2218        0.294
+#>  learner_2 1.2465 0.3470        0.706
+#>      nnls1 1.1964 0.3733           NA
 #> 
 #>   D1_X:
 #>    learner    mspe     r2 weight_nnls1
-#>  learner_1 29.7015 0.6025       0.1121
-#>  learner_2 14.2630 0.8091       0.8879
-#>      nnls1 14.0130 0.8124           NA
+#>  learner_1 29.6075 0.6037       0.0845
+#>  learner_2 13.7103 0.8165       0.9155
+#>      nnls1 13.5738 0.8183           NA
 #> 
 #>   D1_XZ:
 #>    learner    mspe     r2 weight_nnls1
-#>  learner_1 28.2924 0.6213       0.0725
-#>  learner_2 10.4439 0.8602       0.9275
-#>      nnls1 10.3342 0.8617           NA
+#>  learner_1 28.0764 0.6242       0.0707
+#>  learner_2 11.5164 0.8459       0.9293
+#>      nnls1 11.4199 0.8472           NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -396,7 +396,7 @@ The example thus highlights the importance of considering multiple machine learn
 
 # References
 
-Berry S, Levinshon J, Pakes A (1995). "Automobile Prices in Market Equilibrium." Econometrica, 63(4), 841-890.
+Berry S, Levinsohn J, Pakes A (1995). "Automobile Prices in Market Equilibrium." Econometrica, 63(4), 841-890.
 
 Chernozhukov V, Hansen C, Spindler M (2015). "Post-selection and post-regularization inference in linear models with many controls and instruments." American Economic Review, 105(5), 486-490.
 

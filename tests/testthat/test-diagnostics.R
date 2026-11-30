@@ -17,10 +17,9 @@ test_that("diagnostics works with PLM single learner", {
   # Should have at least one equation table
   expect_true(length(diag$tables) >= 1)
 
-  # print should run without error
   out <- capture_output(print(diag))
   expect_true(grepl("Stacking diagnostics", out))
-})
+})#TEST_THAT
 
 test_that("diagnostics works with PLM multiple learners", {
   set.seed(42)
@@ -38,17 +37,15 @@ test_that("diagnostics works with PLM multiple learners", {
 
   diag <- diagnostics(fit)
 
-  # Should have 2 learners + ensemble per equation
   for (eq in names(diag$tables)) {
     expect_true(nrow(diag$tables[[eq]]) >= 3)
-  }
+  }#FOR
 
-  # Weights should sum to ~1
   for (eq in names(diag$tables)) {
     expect_equal(sum(diag$tables[[eq]]$weight, na.rm = TRUE), 1,
                  tolerance = 1e-4)
-  }
-})
+  }#FOR
+})#TEST_THAT
 
 test_that("tidy.ddml_diagnostics returns flat data.frame", {
   set.seed(42)
@@ -68,7 +65,7 @@ test_that("tidy.ddml_diagnostics returns flat data.frame", {
   expect_true(all(c("equation", "learner", "mspe", "r2",
                      "weight") %in% colnames(td)))
   expect_true(nrow(td) >= 1)
-})
+})#TEST_THAT
 
 test_that("diagnostics with CVC", {
   set.seed(42)
@@ -86,22 +83,19 @@ test_that("diagnostics with CVC", {
 
   diag <- diagnostics(fit, cvc = TRUE, bootnum = 100)
 
-  # CVC column should be present
   for (eq in names(diag$tables)) {
     expect_true("cvc_pval" %in% colnames(diag$tables[[eq]]))
-  }
+  }#FOR
 
-  # in_conf_set should NOT be present
   for (eq in names(diag$tables)) {
     expect_false("in_conf_set" %in%
                   colnames(diag$tables[[eq]]))
-  }
+  }#FOR
 
-  # tidy should include CVC column
   td <- tidy(diag)
   expect_true("cvc_pval" %in% colnames(td))
   expect_false("in_conf_set" %in% colnames(td))
-})
+})#TEST_THAT
 
 test_that("diagnostics works with ATE", {
   set.seed(42)
@@ -122,7 +116,7 @@ test_that("diagnostics works with ATE", {
   expect_true(length(diag$tables) >= 2)
   out <- capture_output(print(diag))
   expect_true(grepl("Average Treatment Effect", out))
-})
+})#TEST_THAT
 
 test_that("diagnostics r2 matches manual calculation", {
   set.seed(42)
@@ -138,16 +132,14 @@ test_that("diagnostics r2 matches manual calculation", {
                     sample_folds = 2,
                     silent = TRUE)
 
-  # R2 per learner per fold from crossval: 1 - mspe / var(y)
-  # Check that r2 is stored and non-NULL
   expect_false(is.null(fit$r2$y_X))
   expect_true(all(fit$r2$y_X <= 1))
-})
+})#TEST_THAT
 
 test_that("diagnostics rejects non-ddml objects", {
   expect_error(diagnostics(lm(1:10 ~ rnorm(10))),
                "class")
-})
+})#TEST_THAT
 
 test_that("cvc_one_vs_many detects a dominant learner", {
   set.seed(42)
@@ -156,11 +148,10 @@ test_that("cvc_one_vs_many detects a dominant learner", {
   resid_others <- cbind(rnorm(n, sd = 1.5), rnorm(n, sd = 2.0))
   fid <- rep(seq_len(5), each = n / 5)
 
-  # Best learner: should NOT be rejected (large p-value)
   pval <- cvc_one_vs_many(resid_best, resid_others, fid,
                           bootnum = 500)
   expect_true(pval > 0.5)
-})
+})#TEST_THAT
 
 test_that("cvc_one_vs_many rejects a weak learner", {
   set.seed(42)
@@ -169,11 +160,10 @@ test_that("cvc_one_vs_many rejects a weak learner", {
   resid_others <- cbind(rnorm(n, sd = 0.5), rnorm(n, sd = 0.5))
   fid <- rep(seq_len(5), each = n / 5)
 
-  # Weak learner: should be rejected (small p-value)
   pval <- cvc_one_vs_many(resid_weak, resid_others, fid,
                           bootnum = 500)
   expect_true(pval < 0.1)
-})
+})#TEST_THAT
 
 test_that("cvc_pvalues returns NA for single learner", {
   # Mock a fitted object with single learner residuals
@@ -246,5 +236,33 @@ test_that("diagnostics supports cf_loss_bylearner, mixed learner counts, and ATT
 
   td_mock <- tidy(diag_mock)
   expect_equal(nrow(td_mock), 4)
+  expect_equal(tail(colnames(td_mock), 1), "cvc_pval")
+  expect_equal(as.list(mock_fit)[[1]]$loss, mock_fit$loss)
+
+  # Heterogeneous ensemble weight columns keep cvc_pval last
+  w_lam2 <- matrix(c(0.6, 0.4), nrow = 2, ncol = 1,
+                   dimnames = list(NULL, "nnls"))
+  mock_het <- ddml(
+    coefficients = matrix(0.5, 1, 1, dimnames = list("theta", "nnls")),
+    scores = array(rnorm(nobs), dim = c(nobs, 1, 1)),
+    J = array(-1, dim = c(1, 1, 1)),
+    inf_func = array(rnorm(nobs), dim = c(nobs, 1, 1)),
+    nobs = nobs,
+    coef_names = "theta",
+    estimator_name = "Mock Het Ensembles",
+    ensemble_weights = list(theta = w_theta, Lambda = w_lam2),
+    mspe = list(theta = c(learner_1 = 0.2, learner_2 = 0.5, nnls1 = 0.21),
+                Lambda = c(learner_1 = 0.3, learner_2 = 0.4, nnls = 0.29)),
+    r2 = list(theta = c(learner_1 = 0.4, learner_2 = -0.1, nnls1 = 0.39),
+              Lambda = c(learner_1 = 0.5, learner_2 = 0.3, nnls = 0.51)),
+    fitted = list(theta = list(cf_loss_bylearner = loss_mat),
+                  Lambda = list(cf_loss_bylearner = loss_mat)),
+    splits = list(theta = list(subsamples = subs),
+                  Lambda = list(subsamples = subs)),
+    loss = list(theta = "mnl_nll", Lambda = "mse"))
+  td_het <- tidy(diagnostics(mock_het, cvc = TRUE, bootnum = 50))
+  expect_equal(colnames(td_het),
+               c("equation", "learner", "mspe", "r2",
+                 "weight_nnls1", "weight_nnls", "cvc_pval"))
 })#TEST_THAT
 

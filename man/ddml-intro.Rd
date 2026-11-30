@@ -112,7 +112,7 @@ All \code{ddml_*} estimators (\code{\link{ddml_plm}},
 \code{\link{ddml_pliv}}, \code{\link{ddml_fpliv}},
 \code{\link{ddml_ate}}, \code{\link{ddml_att}},
 \code{\link{ddml_late}}, \code{\link{ddml_apo}},
-\code{\link{ddml_policy}}) return
+\code{\link{ddml_policy}}, \code{\link{ddml_attgt}}) return
 objects that inherit from S3 class \code{"ddml"}.
 
 Each object is a list containing the components described below.
@@ -204,9 +204,9 @@ are documented on their respective help pages (e.g.,
 parameters: rows correspond to components of
 \eqn{\theta}, columns to ensemble types.}
 \item{\code{ensemble_weights}}{A named list. Each element
-is a weight matrix (or 3D array when
-\code{shortstack = TRUE}) showing the weight assigned
-to each base learner by the ensemble procedure for
+is a 3D weight array when \code{shortstack = FALSE} (or a 2D
+weight matrix when \code{shortstack = TRUE}) showing the weight
+assigned to each base learner by the ensemble procedure for
 the corresponding nuisance equation.}
 \item{\code{mspe}}{A named list of numeric vectors
 containing per-learner out-of-sample MSPEs, computed
@@ -262,7 +262,7 @@ The following generic methods are available for all
 \references{
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E,
 Wiemann T (2026). "An Introduction to Double/Debiased Machine
-Learning." Journal of Economic Literature, forthcoming.
+Learning." Journal of Economic Literature, 64(4), 1263-1313.
 
 Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C B,
 Newey W, Robins J (2018). "Double/debiased machine learning

@@ -1,4 +1,4 @@
-# ddml_rep: DML-specific replicated inference ===================================
+# ddml_rep: DML-specific replicated inference ==================================
 #
 # Class hierarchy:
 #   ddml_rep > ral_rep — adds DML-specific fields and display
@@ -151,7 +151,7 @@ ddml_replicate <- function(fn, ..., resamples = 5,
   ddml_rep(fits)
 }#DDML_REPLICATE
 
-# DML-specific S3 methods =====================================================
+# DML-specific S3 methods ======================================================
 # Inference methods (coef, nobs, vcov, confint, [[, length)
 # are inherited from ral_rep in ral_rep.R.
 
@@ -366,7 +366,7 @@ glance.ddml_rep <- function(x, ...) {
   )
 }#GLANCE.DDML_REP
 
-# List conversion =============================================================
+# List conversion ==============================================================
 
 #' Split a ddml_rep Object by Ensemble Type
 #'

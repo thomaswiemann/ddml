@@ -51,8 +51,8 @@ from the parent fit.}
 naming the linear combinations. Defaults to column
 names of \code{R}, or \code{"lc1"}, \code{"lc2"}, etc.}
 
-\item{inf_func_R}{An optional \eqn{(n \times p \times q)}
-{n x p x q} array of influence functions
+\item{inf_func_R}{An optional \eqn{(n \times p \times q)}{n x p x q}
+array of influence functions
 \eqn{\Phi_{R,i}} for the contrast matrix \eqn{R}.
 Slice \code{[,,k]} contains the IFs for column
 \eqn{k} of \eqn{R}. When supplied, a delta-method

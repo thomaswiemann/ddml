@@ -11,16 +11,16 @@ make_attgt_fit <- function(seed = 42, n = 800, T_ = 4) {
     if (is.finite(G[i])) {
       for (tt in seq_len(T_)) {
         if (tt >= G[i]) y[i, tt] <- y[i, tt] + 1
-      }
-    }
-  }
+      }#FOR
+    }#IF
+  }#FOR
   ddml_attgt(y, X, t = 1:T_, G = G,
             learners = list(what = ols),
             sample_folds = 2, cv_folds = 3,
             silent = TRUE)
 }#MAKE_ATTGT_FIT
 
-# lincom ======================================================================
+# lincom =======================================================================
 
 test_that("lincom identity R recovers original", {
   fit <- make_attgt_fit()
@@ -205,9 +205,9 @@ test_that("lincom_rep inherits from ral_rep", {
     if (is.finite(G[i])) {
       for (tt in seq_len(T_)) {
         if (tt >= G[i]) y[i, tt] <- y[i, tt] + 1
-      }
-    }
-  }
+      }#FOR
+    }#IF
+  }#FOR
 
   reps <- ddml_replicate(
     ddml_attgt, y = y, X = X,
@@ -265,7 +265,7 @@ test_that("rep vcov matches inflate-then-median", {
     Sigma_r <- vcov(lc$fits[[r]])
     bdiff <- coef(lc$fits[[r]]) - agg_coef
     V_arr[, , r] <- Sigma_r + tcrossprod(bdiff)
-  }
+  }#FOR
   V_manual <- apply(V_arr, c(1, 2), median)
   dimnames(V_manual) <- dimnames(vcov(lc))
 
@@ -337,7 +337,7 @@ test_that("lincom.ddml_rep rejects non-rep fit", {
   expect_error(lincom(fit, R = R), NA)  # ddml works
 })#TEST_THAT
 
-test_that("lincom_rep HC3 vcov works now", {
+test_that("lincom_rep HC3 vcov works", {
   set.seed(42)
   n <- 800; T_ <- 4
   X <- matrix(rnorm(n * 2), n, 2)
@@ -356,13 +356,12 @@ test_that("lincom_rep HC3 vcov works now", {
   R <- diag(p)
   lc <- lincom(reps, R = R)
 
-  # HC3 should now work for lincom via ral
   V_hc3 <- vcov(lc, type = "HC3")
   expect_equal(dim(V_hc3), c(p, p))
   expect_true(all(diag(V_hc3) > 0))
 })#TEST_THAT
 
-# Multi-ensemble lincom ======================================================
+# Multi-ensemble lincom ========================================================
 
 test_that("lincom all ensembles with fit_idx = NULL", {
   set.seed(42)
@@ -375,9 +374,9 @@ test_that("lincom all ensembles with fit_idx = NULL", {
     if (is.finite(G[i])) {
       for (tt in seq_len(T_)) {
         if (tt >= G[i]) y[i, tt] <- y[i, tt] + 1
-      }
-    }
-  }
+      }#FOR
+    }#IF
+  }#FOR
   fit <- ddml_attgt(y, X, t = 1:T_, G = G,
                    learners = list(
                      list(what = ols),
@@ -391,20 +390,17 @@ test_that("lincom all ensembles with fit_idx = NULL", {
   nensb <- ncol(fit$coefficients)
   R <- diag(p)
 
-  # Default fit_idx = NULL -> all ensembles
   lc <- lincom(fit, R = R)
   expect_equal(ncol(lc$coefficients), nensb)
   expect_equal(dim(lc$inf_func)[3], nensb)
 
-  # Each ensemble matches single-ensemble lincom
   for (j in seq_len(nensb)) {
     lc_j <- lincom(fit, R = R, fit_idx = j)
     expect_equal(lc$coefficients[, j],
                  lc_j$coefficients[, 1],
                  tolerance = 1e-10)
-  }
+  }#FOR
 
-  # summary works with multiple ensembles
   s <- summary(lc)
   expect_equal(dim(s$coefficients)[3], nensb)
 })#TEST_THAT
@@ -412,13 +408,11 @@ test_that("lincom all ensembles with fit_idx = NULL", {
 test_that("lincom_weights_did multi-ensemble dinf_dR", {
   fit <- make_attgt_fit()
 
-  # Single-ensemble fit: only 1 ensemble, dinf_dR is 3D
   w <- lincom_weights_did(fit, type = "dynamic")
   expect_equal(length(dim(w$dinf_dR)), 3L)
   q <- ncol(w$R)
   expect_equal(dim(w$dinf_dR), c(fit$nobs, q, q))
 
-  # Explicit fit_idx = 1: same shape
   w1 <- lincom_weights_did(fit, type = "dynamic", fit_idx = 1)
   expect_equal(dim(w1$dinf_dR), c(fit$nobs, q, q))
   expect_equal(w$dinf_dR, w1$dinf_dR, tolerance = 1e-12)
@@ -435,9 +429,9 @@ test_that("as.list on lincom with multi-ensemble", {
     if (is.finite(G[i])) {
       for (tt in seq_len(T_)) {
         if (tt >= G[i]) y[i, tt] <- y[i, tt] + 1
-      }
-    }
-  }
+      }#FOR
+    }#IF
+  }#FOR
   fit <- ddml_attgt(y, X, t = 1:T_, G = G,
                    learners = list(
                      list(what = ols),
@@ -455,5 +449,5 @@ test_that("as.list on lincom with multi-ensemble", {
   for (j in 1:2) {
     expect_s3_class(L[[j]], "lincom")
     expect_equal(ncol(L[[j]]$coefficients), 1L)
-  }
+  }#FOR
 })#TEST_THAT

@@ -1,4 +1,4 @@
-# --- get_sample_splits: basic (no D) ---
+# get_sample_splits ============================================================
 
 test_that("get_sample_splits returns correct structure without D", {
   nobs <- 200
@@ -24,8 +24,6 @@ test_that("get_sample_splits returns correct structure without D", {
     nobs - length(res_cv$subsamples[[1]]))
 })#TEST_THAT
 
-# --- get_sample_splits: with D ---
-
 test_that("get_sample_splits returns correct structure with D", {
   nobs <- 200
   cl <- seq_len(nobs)
@@ -50,8 +48,6 @@ test_that("get_sample_splits returns correct structure with D", {
     n_D0 - n_D0_fold1)
 })#TEST_THAT
 
-# --- get_sample_splits: multi-valued D ---
-
 test_that("get_sample_splits works with multi-valued D", {
   nobs <- 500
   X <- matrix(rnorm(nobs * 5), nobs, 5)
@@ -73,8 +69,6 @@ test_that("get_sample_splits works with multi-valued D", {
   expect_equal(all_indx, seq_len(nobs))
 })#TEST_THAT
 
-# --- get_sample_splits: clustered ---
-
 test_that("get_sample_splits respects clusters", {
   nobs <- 500
   n_cluster <- 100
@@ -90,8 +84,6 @@ test_that("get_sample_splits respects clusters", {
   expect_equal(length(intersect(cl_fold1, cl_fold2)), 0)
 })#TEST_THAT
 
-# --- get_sample_splits: pre-specified subsamples pass through ---
-
 test_that("pre-specified subsamples pass through unchanged", {
   nobs <- 100
   cl <- seq_len(nobs)
@@ -103,8 +95,6 @@ test_that("pre-specified subsamples pass through unchanged", {
     expect_equal(res$subsamples[[k]], my_subsamples[[k]])
   }#FOR
 })#TEST_THAT
-
-# --- get_sample_splits: auto-merge subsamples_byD ---
 
 test_that("subsamples_byD without subsamples auto-merges", {
   nobs <- 100
@@ -125,7 +115,7 @@ test_that("subsamples_byD without subsamples auto-merges", {
   expect_equal(all_indx, seq_len(nobs))
 })#TEST_THAT
 
-# --- get_cf_indices_stratified: balance ---
+# Stratified folds and checks ==================================================
 
 test_that("stratified folds have balanced treatment counts", {
   nobs <- 500
@@ -143,8 +133,6 @@ test_that("stratified folds have balanced treatment counts", {
   # Folds should be roughly balanced (max - min <= 1 for integer rounding)
   expect_lte(max(d1_per_fold) - min(d1_per_fold), 1)
 })#TEST_THAT
-
-# --- check_subsamples: warning for small training sets ---
 
 test_that("check_subsamples warns for small training sets", {
   # 50 obs split into 5 folds = 10 obs per fold = 40 training
@@ -164,7 +152,7 @@ test_that("check_subsamples does not warn for large training sets", {
     check_subsamples(large_subsamples, NULL, stratify = FALSE))
 })#TEST_THAT
 
-# --- auxiliary_X construction ---
+# Auxiliary indices and derivation =============================================
 
 test_that("auxiliary_X construction works with multi-valued D", {
   nobs <- 500
@@ -187,8 +175,6 @@ test_that("auxiliary_X construction works with multi-valued D", {
   expect_equal(dim(auxiliary_X_d[[1]])[1],
                length(res$aux_indx[[1]][[1]]))
 })#TEST_THAT
-
-# --- derive_subsamples_byD round-trip ---
 
 test_that("derive_subsamples_byD matches get_sample_splits", {
   set.seed(42)

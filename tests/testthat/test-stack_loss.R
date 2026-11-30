@@ -65,21 +65,20 @@ test_that("bounded-domain custom loss enforces convex combinations and KKT", {
   )
 
   eps <- 1e-12
-  logloss <- stack_loss(
-    fun = function(y, pred) {
-      p <- pmin(pmax(pred[, 1], eps), 1 - eps)
-      -(y * log(p) + (1 - y) * log(1 - p))
-    },
-    grad = function(y, pred) {
-      p <- pmin(pmax(pred[, 1], eps), 1 - eps)
-      matrix((p - y) / (p * (1 - p)), ncol = 1)
-    },
-    r2_denom = function(y) {
-      p0 <- mean(y)
-      -(p0 * log(p0) + (1 - p0) * log(1 - p0))
-    },
-    domain = c(0, 1),
-    name = "logloss")
+  ll_fun <- function(y, pred) {
+    p <- pmin(pmax(pred[, 1], eps), 1 - eps)
+    -(y * log(p) + (1 - y) * log(1 - p))
+  }#LL_FUN
+  ll_grad <- function(y, pred) {
+    p <- pmin(pmax(pred[, 1], eps), 1 - eps)
+    matrix((p - y) / (p * (1 - p)), ncol = 1)
+  }#LL_GRAD
+  ll_r2 <- function(y) {
+    p0 <- mean(y)
+    -(p0 * log(p0) + (1 - p0) * log(1 - p0))
+  }#LL_R2
+  logloss <- stack_loss(fun = ll_fun, grad = ll_grad, r2_denom = ll_r2,
+                        domain = c(0, 1), name = "logloss")
 
   w <- ensemble_weights(
     y, type = c("average", "singlebest", "nnls1"),
@@ -119,31 +118,30 @@ test_that("3D multi-parameter M-estimation loss works with matrix y", {
   y_choice <- apply(probs, 1, function(pr) sample.int(3, 1, prob = pr))
   y_data <- cbind(y_choice, D)
 
-  mnl_loss <- stack_loss(
-    fun = function(y_mat, theta_mat) {
-      yc <- y_mat[, 1]
-      v1 <- rowSums(y_mat[, 2:3, drop = FALSE] * theta_mat)
-      v2 <- rowSums(y_mat[, 4:5, drop = FALSE] * theta_mat)
-      m <- pmax(0, v1, v2)
-      lse <- m + log(exp(-m) + exp(v1 - m) + exp(v2 - m))
-      v_chosen <- ifelse(yc == 1, v1, ifelse(yc == 2, v2, 0))
-      lse - v_chosen
-    },
-    grad = function(y_mat, theta_mat) {
-      yc <- y_mat[, 1]
-      d1 <- y_mat[, 2:3, drop = FALSE]
-      d2 <- y_mat[, 4:5, drop = FALSE]
-      v1 <- rowSums(d1 * theta_mat)
-      v2 <- rowSums(d2 * theta_mat)
-      m <- pmax(0, v1, v2)
-      s1 <- exp(v1 - m)
-      s2 <- exp(v2 - m)
-      tot <- exp(-m) + s1 + s2
-      p1 <- s1 / tot
-      p2 <- s2 / tot
-      (p1 - (yc == 1)) * d1 + (p2 - (yc == 2)) * d2
-    },
-    name = "mnl_nll")
+  mnl_fun <- function(y_mat, theta_mat) {
+    yc <- y_mat[, 1]
+    v1 <- rowSums(y_mat[, 2:3, drop = FALSE] * theta_mat)
+    v2 <- rowSums(y_mat[, 4:5, drop = FALSE] * theta_mat)
+    m <- pmax(0, v1, v2)
+    lse <- m + log(exp(-m) + exp(v1 - m) + exp(v2 - m))
+    v_chosen <- ifelse(yc == 1, v1, ifelse(yc == 2, v2, 0))
+    lse - v_chosen
+  }#MNL_FUN
+  mnl_grad <- function(y_mat, theta_mat) {
+    yc <- y_mat[, 1]
+    d1 <- y_mat[, 2:3, drop = FALSE]
+    d2 <- y_mat[, 4:5, drop = FALSE]
+    v1 <- rowSums(d1 * theta_mat)
+    v2 <- rowSums(d2 * theta_mat)
+    m <- pmax(0, v1, v2)
+    s1 <- exp(v1 - m)
+    s2 <- exp(v2 - m)
+    tot <- exp(-m) + s1 + s2
+    p1 <- s1 / tot
+    p2 <- s2 / tot
+    (p1 - (yc == 1)) * d1 + (p2 - (yc == 2)) * d2
+  }#MNL_GRAD
+  mnl_loss <- stack_loss(fun = mnl_fun, grad = mnl_grad, name = "mnl_nll")
 
   # Learner 1: near truth; Learner 2: zero; Learner 3: wrong sign
   oof_3d <- array(0, dim = c(n, 2, 3))

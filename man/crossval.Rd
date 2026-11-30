@@ -9,7 +9,7 @@ crossval(
   X,
   learners,
   cv_folds = 10,
-  cluster_variable = seq_along(y),
+  cluster_variable = seq_len(NROW(y)),
   cv_subsamples = NULL,
   silent = FALSE,
   parallel = NULL,

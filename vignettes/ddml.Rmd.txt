@@ -48,7 +48,7 @@ X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 ``ddml_late`` estimates the local average treatment effect (LATE) using Double/Debiased Machine Learning (see ``?ddml_late``). The high-dimensional nuisance parameters arising in the estimate of the LATE are conditional expectation functions of the control variables $X$. In particular, we require first step estimates of the reduced forms $E[Y|Z=z, X], E[D|Z=z, X]$ for $z=0,1$ and $E[Z|X]$. In the absence of functional form assumptions, these conditional expectations need to be estimated nonparametrically.
 
-Here, we consider gradient boosting from the popular [xgboost](https://rdrr.io/cran/xgboost/) package to estimate the nuisance parameters. The function ``mdl_xgboost`` is a wrapper for ``xgboost``, allowing to specify all parameters of the original function. See ``?mdl_xgboost`` for details and take a look at ``vignette("new_ml_wrapper")`` to learn how to write a wrapper for a different machine learner yourself.
+Here, we consider gradient boosting from the popular [xgboost](https://CRAN.R-project.org/package=xgboost) package to estimate the nuisance parameters. The function ``mdl_xgboost`` is a wrapper for ``xgboost``, allowing to specify all parameters of the original function. See ``?mdl_xgboost`` for details and take a look at ``vignette("new_ml_wrapper")`` to learn how to write a wrapper for a different machine learner yourself.
 
 ```{r}
 # Specify a single learner
@@ -113,14 +113,14 @@ For formal statistical tests of whether learner performance differences are sign
 
 ``ddml`` supports multiple schemes for constructing linear combinations of base learners. Since each of them relies on the out-of-sample predictions of the base learners, it is computationally cheap to compute them simultaneously. The below snippet estimates the LATE using the base learners in four different linear combinations:
 
-- ``'nls'`` constraints the coefficients of each base learner to be non-negative
+- ``'nnls'`` constrains the coefficients of each base learner to be non-negative
 - ``'singlebest'`` selects the single MSPE-minimizing base learner
 - ``'ols'`` constructs unconstrained linear combinations of base learners
 - ``'average'`` computes an unweighted average of base learners
 
 ```{r}
 # Estimate the local average treatment effect using short-stacking with base
-#     learners ols, lasso, ridge, and xgboost.
+#     learners ols, lasso, and xgboost.
 late_fit <- ddml_late(y, D, Z, X,
                       learners = learners_multiple,
                       ensemble_type = c('nnls', 'singlebest',
@@ -145,10 +145,13 @@ plm_fit <- ddml_plm(y, D, X,
 summary(plm_fit)
 ```
 
-Beyond ``ddml_late`` and ``ddml_plm``, the package supports several other causal models:
+Beyond ``ddml_late`` and ``ddml_plm``, the package supports several other estimands:
 
 - ``ddml_ate`` -- average treatment effect (see ``?ddml_ate``)
 - ``ddml_att`` -- average treatment effect on the treated (see ``?ddml_att``)
+- ``ddml_apo`` -- average potential outcome (see ``?ddml_apo``)
+- ``ddml_policy`` -- multi-action policy value (see ``?ddml_policy``)
+- ``ddml_attgt`` -- group-time average treatment effects for staggered DiD (see ``?ddml_attgt``)
 - ``ddml_pliv`` -- partially linear IV model (see ``?ddml_pliv``)
 - ``ddml_fpliv`` -- flexible partially linear IV model (see ``?ddml_fpliv``)
 
@@ -172,7 +175,7 @@ For a detailed discussion of aggregation methods and the ``ddml_rep`` class, see
 
 # Where to Go Next
 
-Check out the following articles to learn more:
+Additional articles are available on the [package website](https://thomaswiemann.com/ddml/):
 
 - ``vignette("stacking")`` discusses computational benefits of short-stacking
 - ``vignette("stacking_diagnostics")`` shows how to evaluate base learners and test for equal predictive ability
@@ -180,7 +183,7 @@ Check out the following articles to learn more:
 - ``vignette("modelsummary_integration")`` illustrates integration with ``broom`` and ``modelsummary``
 - ``vignette("new_ml_wrapper")`` shows how to write user-provided base learners
 - ``vignette("sparse")`` illustrates support of sparse matrices (see ``?Matrix``)
-- ``vignette("did")`` discusses integration with the diff-in-diff package [``did``](https://bcallaway11.github.io/did/)
+- ``vignette("did")`` covers difference-in-differences estimation, dynamic aggregation, and uniform inference via ``ddml_attgt`` and ``lincom``
 
 For additional applied examples, see:
 
@@ -189,7 +192,7 @@ For additional applied examples, see:
 
 # References
 
-Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T (2026). "An Introduction to Double/Debiased Machine Learning." Journal of Economic Literature, forthcoming.
+Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T (2026). "An Introduction to Double/Debiased Machine Learning." Journal of Economic Literature, 64(4), 1263-1313.
 
 Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "Model Averaging and Double Machine Learning." Journal of Applied Econometrics, 40(3): 249-269.
 

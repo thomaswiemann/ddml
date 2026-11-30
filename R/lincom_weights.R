@@ -65,16 +65,15 @@
 #' \describe{
 #'   \item{\code{R}}{A \eqn{(C \times q)}{C x q} contrast
 #'       matrix where \eqn{C} is the number of GT cells.}
-#'   \item{\code{inf_func_R}}{An \eqn{(n \times C \times q)}
-#'       {n x C x q} array of influence functions for
+#'   \item{\code{inf_func_R}}{An \eqn{(n \times C \times q)}{n x C x q}
+#'       array of influence functions for
 #'       the contrast matrix \eqn{R}. Slice \code{[,,k]}
 #'       contains the IFs for column \eqn{k} of \eqn{R}.}
-#'   \item{\code{dinf_dR}}{An \eqn{(n \times q \times q)}
-#'       {n x q x q} array of weighting leverage. Each
-#'       slice is the constant matrix \eqn{V'V} where
+#'   \item{\code{dinf_dR}}{An \eqn{(n \times q \times q)}{n x q x q}
+#'       array of weighting leverage. Each
+#'       slice is the constant matrix \eqn{-V'V} where
 #'       \eqn{V_{g,k} = \sum_{c \in \mathcal{K}_k,\,
-#'       g_c = g} (\theta_c - \gamma_k) / S_k}. See
-#'       D89 §5.3.}
+#'       g_c = g} (\theta_c - \gamma_k) / S_k}.}
 #'   \item{\code{labels}}{Character vector of length
 #'       \eqn{q} naming the aggregated quantities.}
 #' }
@@ -138,30 +137,27 @@ lincom_weights_did <- function(fit,
   post <- which(group <= time)
 
   # Build aggregation groups
-  agg <- switch(type,
-    dynamic = {
-      et <- time - group
-      all_et <- sort(unique(et))
-      all_et <- all_et[all_et >= min_e & all_et <= max_e]
-      lapply(all_et, function(e) {
-        list(keepers = which(et == e), label = paste0("e=", e))
-      })
-    },
-    group = {
-      lapply(glist, function(g) {
-        list(keepers = which(group == g & seq_len(C) %in% post),
-             label = paste0("g=", g))
-      })
-    },
-    calendar = {
-      tlist <- sort(unique(time[post]))
-      lapply(tlist, function(t1) {
-        list(keepers = which(time == t1 & seq_len(C) %in% post),
-             label = paste0("t=", t1))
-      })
-    },
-    simple = list(list(keepers = post, label = "ATT"))
-  )
+  if (type == "dynamic") {
+    et <- time - group
+    all_et <- sort(unique(et))
+    all_et <- all_et[all_et >= min_e & all_et <= max_e]
+    agg <- lapply(all_et, function(e) {
+      list(keepers = which(et == e), label = paste0("e=", e))
+    })#LAPPLY
+  } else if (type == "group") {
+    agg <- lapply(glist, function(g) {
+      list(keepers = which(group == g & seq_len(C) %in% post),
+           label = paste0("g=", g))
+    })#LAPPLY
+  } else if (type == "calendar") {
+    tlist <- sort(unique(time[post]))
+    agg <- lapply(tlist, function(t1) {
+      list(keepers = which(time == t1 & seq_len(C) %in% post),
+           label = paste0("t=", t1))
+    })#LAPPLY
+  } else {
+    agg <- list(list(keepers = post, label = "ATT"))
+  }#IFELSE
 
   q <- length(agg)
   labels <- vapply(agg, `[[`, character(1), "label")
@@ -181,7 +177,7 @@ lincom_weights_did <- function(fit,
     S <- sum(pg[keepers])
     if1 <- sapply(keepers, function(kk) {
       (as.numeric(G == group[kk]) - pg[kk]) / S
-    })
+    })#SAPPLY
     if2 <- rowSums(if1) %*% t(w_norm)
     wif_k <- if1 - if2
     for (j in seq_along(keepers)) {
@@ -189,7 +185,7 @@ lincom_weights_did <- function(fit,
     }#FOR
   }#FOR
 
-  # Weighting leverage: dinf_dR = V'V (constant across i) ----
+  # Weighting leverage: dinf_dR = -V'V (constant across i)
   # V_{g,k} = sum_{c in K_k, gc=g} (theta_c - gamma_k) / S_k
   nensb <- ncol(ref$coefficients)
   nG <- length(glist)
@@ -219,7 +215,7 @@ lincom_weights_did <- function(fit,
   }#COMPUTE_VTV
 
   if (length(j_seq) == 1L) {
-    # Single ensemble -> 3D output (backward compatible)
+    # Single ensemble -> 3D output
     VtV <- compute_VtV(j_seq)
     dinf_dR <- array(rep(-VtV, each = n), dim = c(n, q, q))
   } else {

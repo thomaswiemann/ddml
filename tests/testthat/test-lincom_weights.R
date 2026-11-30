@@ -1,4 +1,4 @@
-# Tests for lincom_weights_did ---------------------------------------------
+# Tests for lincom_weights_did =================================================
 
 # Shared DGP
 make_attgt_fit <- function(seed = 42, n = 800, T_ = 4) {
@@ -11,9 +11,9 @@ make_attgt_fit <- function(seed = 42, n = 800, T_ = 4) {
     if (is.finite(G[i])) {
       for (tt in seq_len(T_)) {
         if (tt >= G[i]) y[i, tt] <- y[i, tt] + 1
-      }
-    }
-  }
+      }#FOR
+    }#IF
+  }#FOR
   ddml_attgt(y, X, t = 1:T_, G = G,
             learners = list(what = ols),
             sample_folds = 2, cv_folds = 3,
@@ -43,7 +43,7 @@ test_that("did_weights dynamic structure", {
   col_sums <- colSums(w$R)
   for (s in col_sums) {
     expect_true(abs(s - 1) < 1e-10 || abs(s) < 1e-10)
-  }
+  }#FOR
 
   # Labels start with "e="
   expect_true(all(grepl("^e=", w$labels)))
@@ -178,7 +178,7 @@ test_that("dinf_dR has correct dimensions", {
   for (i in 2:min(5, n)) {
     expect_equal(w$dinf_dR[i, , ], w$dinf_dR[1, , ],
                  tolerance = 1e-12)
-  }
+  }#FOR
 })#TEST_THAT
 
 test_that("dinf_dR is zero for group aggregation", {
@@ -213,9 +213,9 @@ test_that("dinf_dR matches manual V'V computation", {
       cells <- keepers[ci$group[keepers] == g]
       if (length(cells) > 0) {
         V_manual[j, k] <- sum(theta[cells] - gamma[k]) / S_k
-      }
-    }
-  }
+      }#IF
+    }#FOR
+  }#FOR
   VtV_manual <- crossprod(V_manual)
 
   expect_equal(w$dinf_dR[1, , ], -VtV_manual, tolerance = 1e-10)

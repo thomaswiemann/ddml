@@ -44,11 +44,9 @@
 #'     subsamples are constructed to be balanced across treatment levels.
 #' @param trim Number in (0, 1) for trimming the estimated propensity scores at
 #'     \code{trim} and \code{1-trim}.
-#' @param splits An optional list of sample split objects. For
-#'     \code{ddml_apo}, this must be a list with elements \code{subsamples} and
-#'     \code{cv_subsamples} (and optionally \code{subsamples_byD} and
-#'     \code{cv_subsamples_byD} for stratified splitting). Typically
-#'     obtained from a previous fit via \code{fit$splits}.
+#' @param splits An optional list of sample split objects, keyed by
+#'     equation name (\code{y_X}, \code{D_X}), typically obtained from
+#'     \code{fit$splits}.
 #' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_apo} returns an object of S3 class
@@ -93,7 +91,7 @@ ddml_apo <- function(y, D, X,
                      ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   dots <- list(...)
   messages <- resolve_messages(dots, "ddml_apo", list(
@@ -132,7 +130,7 @@ ddml_apo <- function(y, D, X,
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
   # P(D = d | X)
   D_X_res <- get_CEF(D_ind, X,
@@ -167,7 +165,7 @@ ddml_apo <- function(y, D, X,
   nensb <- if (is.null(ensemble_type)) 1L
     else length(ensemble_type)
 
-  # Score construction ---------------------------------------------------------
+  # Score construction
 
   # Extrapolate E[Y|D=d,X] to full sample. aux_indx is indexed by
   # sorted D_ind levels {0, 1}: [[2]] holds positions of {D_ind=0}
@@ -191,7 +189,7 @@ ddml_apo <- function(y, D, X,
 
   psi_b_mat <- (D_ind_mat * (y_mat - g_X) / m_X_tr + g_X) * weights_mat
   
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
   apo <- colMeans(psi_b_mat)
 
@@ -213,7 +211,7 @@ ddml_apo <- function(y, D, X,
   rownames(coef) <- coef_names
   colnames(coef) <- ensemble_type
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   announce_finish(t0, messages, silent)
 

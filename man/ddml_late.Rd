@@ -139,10 +139,10 @@ recomputed. This allows fast re-estimation with a different
 \code{ensemble_type}. See \code{\link{ddml_plm}} for
 an example.}
 
-\item{splits}{An optional list of sample split objects. For
-\code{ddml_late}, recommended keys are \code{subsamples},
-\code{subsamples_byZ}, \code{cv_subsamples}, and
-\code{cv_subsamples_byZ}.}
+\item{splits}{An optional list of sample split objects, keyed by
+equation name (\code{y_X_Z0}, \code{y_X_Z1}, \code{D_X_Z0},
+\code{D_X_Z1}, \code{Z_X}), typically obtained from
+\code{fit$splits}.}
 
 \item{save_crossval}{Logical indicating whether to store the inner
 cross-validation residuals used for ensemble weight

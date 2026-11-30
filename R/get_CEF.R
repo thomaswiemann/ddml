@@ -35,7 +35,6 @@ get_CEF <- function(y, X,
       info_msg("  Estimating ", label, "...", silent = silent)
     }#IF
     if (!is.null(fitted$cf_fitted_bylearner)) {
-      # Rule 2: recompute ensemble from per-learner predictions
       if (!is.null(auxiliary_X) &&
           is.null(fitted$auxiliary_fitted_bylearner)) {
         stop(paste("When auxiliary predictions are required,",
@@ -56,7 +55,6 @@ get_CEF <- function(y, X,
       return(res)
     }#IF
     if (!is.null(fitted$cf_fitted)) {
-      # Rule 1: pre-ensembled predictions, use directly
       res <- list(cf_fitted = fitted$cf_fitted,
                   weights = NULL,
                   ensemble_type = colnames(
@@ -73,10 +71,6 @@ get_CEF <- function(y, X,
   }#IF
 
   # Constant or empty y: return trivial predictions.
-  # This is the first layer of constant-y defense. ensemble()
-  # handles per-fold constant y via constant_y = TRUE (layer 2),
-  # and predict.ensemble() returns correctly-shaped predictions
-  # for constant-y ensembles (layer 3).
   if (is.null(dim(y)) && length(unique(y)) <= 1) {
     constant_val <- if (length(y) > 0) y[1] else 0
     nlearners <- if (is_single_learner(learners)) 1L
@@ -141,13 +135,12 @@ get_CEF <- function(y, X,
                      loss = loss)
   }#IFELSE
 
-  # Attach ensemble_type derived from weights
   if (is.null(res$ensemble_type)) {
     res$ensemble_type <- if (!is.null(res$weights)) {
       dimnames(res$weights)[[2]]
     } else {
       colnames(as.matrix(res$cf_fitted))
-    }
+    }#IFELSE
   }#IF
 
   res

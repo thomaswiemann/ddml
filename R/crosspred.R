@@ -68,14 +68,21 @@
 #'             MSPEs, computed from cross-fitted residuals.}
 #'         \item{\code{r2}}{A numeric vector of per-learner out-of-sample
 #'             R-squared values.}
+#'         \item{\code{cv_fitted_byfold}}{A list (length \code{sample_folds})
+#'             of inner cross-validation prediction matrices or 3D arrays used
+#'             for ensemble weight estimation. \code{NULL} when a single learner
+#'             is used.}
 #'         \item{\code{cv_resid_byfold}}{A list (length \code{sample_folds})
 #'             of inner cross-validation residual matrices used for ensemble
 #'             weight estimation. \code{NULL} when a single learner is used.}
 #'         \item{\code{auxiliary_fitted}}{When \code{auxiliary_X} is not
 #'             \code{NULL}, a list of matrices with additional predictions.}
-#'         \item{\code{cf_fitted_bylearner}}{A matrix of out-of-sample
-#'             predictions, each column corresponding to a base learner
+#'         \item{\code{cf_fitted_bylearner}}{A matrix (or 3D array) of
+#'             out-of-sample predictions, one column/slice per base learner
 #'             (in chronological order).}
+#'         \item{\code{cf_loss_bylearner}}{A matrix of per-observation
+#'             out-of-sample losses, each column corresponding to a base
+#'             learner.}
 #'         \item{\code{cf_resid_bylearner}}{A matrix of out-of-sample
 #'             residuals (\code{y - cf_fitted_bylearner}), each column
 #'             corresponding to a base learner.}
@@ -118,7 +125,7 @@ crosspred <- function(y, X,
                       ensemble_type = "average",
                       cv_folds = 10,
                       custom_ensemble_weights = NULL,
-                      cluster_variable = seq_along(y),
+                      cluster_variable = seq_len(NROW(y)),
                       subsamples = NULL,
                       cv_subsamples = NULL,
                       cv_subsamples_list = NULL,
@@ -126,7 +133,6 @@ crosspred <- function(y, X,
                       auxiliary_X = NULL,
                       parallel = NULL,
                       loss = stack_loss_mse()) {
-  # Backward compatibility for renamed parameter
   if (!is.null(cv_subsamples_list)) {
     if (!is.null(cv_subsamples))
       stop("Specify cv_subsamples or cv_subsamples_list, not both.",
@@ -135,14 +141,12 @@ crosspred <- function(y, X,
     cv_subsamples <- cv_subsamples_list
   }#IF
 
-  # Data parameters
   nobs <- nrow(X)
   nlearners <- if (is_single_learner(learners)) 1L
     else length(learners)
   ncustom <- n_custom(custom_ensemble_weights)
   nensb <- length(ensemble_type) + ncustom
 
-  # Create crossfitting and cv tuples
   indxs <- get_sample_splits(cluster_variable = cluster_variable,
                              sample_folds = sample_folds,
                              cv_folds = cv_folds,
@@ -156,7 +160,6 @@ crosspred <- function(y, X,
   if (cv_folds == 0L)
     cv_subsamples <- rep(list(NULL), sample_folds)
 
-  # Dispatch fold computation
   fold_fun <- function(k) {
     crosspred_compute_fold(
       k = k, y = y, X = X,
@@ -174,8 +177,13 @@ crosspred <- function(y, X,
   fold_results <- with_parallel(sample_folds, fold_fun,
                                 parallel, silent)
 
-  # Assemble fold predictions and weights
-  cf_fitted_bylearner <- matrix(0, nobs, nlearners)
+  first_rows <- fold_results[[1]]$cf_fitted_bylearner_rows
+  is_3d <- length(dim(first_rows)) == 3L
+  cf_fitted_bylearner <- if (is_3d) {
+    array(0, dim = c(nobs, dim(first_rows)[2], nlearners))
+  } else {
+    matrix(0, nobs, nlearners)
+  }#IFELSE
   auxiliary_fitted_bylearner <- rep(list(NULL), sample_folds)
   weights <- array(0, dim = c(nlearners, nensb, sample_folds))
   cv_resid_byfold <- rep(list(NULL), sample_folds)
@@ -190,8 +198,13 @@ crosspred <- function(y, X,
     if (!is.null(res$cv_fitted_byfold_k)) {
       cv_fitted_byfold[[k]] <- res$cv_fitted_byfold_k
     }#IF
-    cf_fitted_bylearner[res$test_indices, ] <-
-      res$cf_fitted_bylearner_rows
+    if (is_3d) {
+      cf_fitted_bylearner[res$test_indices, , ] <-
+        res$cf_fitted_bylearner_rows
+    } else {
+      cf_fitted_bylearner[res$test_indices, ] <-
+        res$cf_fitted_bylearner_rows
+    }#IFELSE
     if (!is.null(res$auxiliary_fitted_bylearner_k)) {
       auxiliary_fitted_bylearner[[k]] <- res$auxiliary_fitted_bylearner_k
     }#IF
@@ -225,20 +238,14 @@ crosspred_compute_fold <- function(
   test_idx <- subsamples[[k]]
   train_idx <- -test_idx
 
-  # Always route through ensemble() (handles J=1 trivially)
-  mdl_fit <- ensemble(y[train_idx],
+  mdl_fit <- ensemble(subset_y(y, train_idx),
                       X[train_idx, , drop = FALSE],
                       ensemble_type, learners,
                       cv_folds, cv_subsamples_k,
                       custom_weights = custom_ensemble_weights,
                       silent = TRUE,
                       loss = loss)
-  cf_fitted_rows <-
-    as.numeric(stats::predict(mdl_fit,
-                              newdata = X[test_idx,
-                                          , drop = FALSE]))
 
-  # Ensemble metadata
   weights_k <- mdl_fit$weights
   cv_resid_byfold_k <- if (!is.null(mdl_fit$cv_results)) {
     mdl_fit$cv_results$cv_resid
@@ -248,14 +255,6 @@ crosspred_compute_fold <- function(
   }#IF
   weight_colnames <- colnames(mdl_fit$weights)
 
-  # Auxiliary predictions (optional)
-  auxiliary_fitted_k <- NULL
-  if (!is.null(auxiliary_X)) {
-    auxiliary_fitted_k <- stats::predict(mdl_fit,
-                                         auxiliary_X[[k]])
-  }#IF
-
-  # By-learner predictions
   cf_fitted_bylearner_rows <- stats::predict(
     mdl_fit, newdata = X[test_idx, , drop = FALSE],
     type = "bylearner")
@@ -268,12 +267,10 @@ crosspred_compute_fold <- function(
   list(
     k = k,
     test_indices = test_idx,
-    cf_fitted_rows = cf_fitted_rows,
     weights_k = weights_k,
     cv_resid_byfold_k = cv_resid_byfold_k,
     cv_fitted_byfold_k = cv_fitted_byfold_k,
     weight_colnames = weight_colnames,
-    auxiliary_fitted_k = auxiliary_fitted_k,
     cf_fitted_bylearner_rows = cf_fitted_bylearner_rows,
     auxiliary_fitted_bylearner_k = auxiliary_fitted_bylearner_k
   )

@@ -19,13 +19,9 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-Double/Debiased Machine Learning revolves around the use of **cross-fitting** (sample splitting) to estimate nuisance parameters and structural effects without inducing severe over-fitting bias. 
+Cross-fitting in Double/Debiased Machine Learning partitions the sample at random, introducing finite-sample *splitting variance*: two runs with different random seeds yield slightly different point estimates and standard errors. Repeating cross-fitting across independent random splits and aggregating the resulting estimates stabilizes finite-sample inference while accounting for between-split dispersion (Chernozhukov et al., 2018; Ahrens et al., 2024).
 
-Because cross-fitting relies on random sample splits, structural estimates inherently contain *splitting variance*. If you run a ``ddml`` estimator twice with two different random seeds, you will likely get two slightly different point estimates. 
-
-To stabilize these estimates and eliminate the influence of a "lucky" or "unlucky" sample split, researchers recommend repeating the cross-fitting split multiple times and aggregating the results (see Chernozhukov et al. 2018 and Ahrens et al. 2024). 
-
-``ddml`` introduces dedicated functionality for repeated resampling via ``ddml_replicate()`` and the ``ddml_rep`` class.
+``ddml`` implements repeated cross-fitting through ``ddml_replicate()`` and the ``ddml_rep`` class.
 
 ```{r setup}
 library(ddml)
@@ -34,26 +30,23 @@ set.seed(847291)
 
 # Single vs. Repeated Fits
 
-Let's use a subsample of the ``AE98`` dataset to show how a single fit compares to a repeated fit.
+We use a 1,000-observation subsample of ``AE98`` to compare a single cross-fit against repeated cross-fitting:
 
 ```{r}
-# Use a subset of data
-sub_idx = sample(1:nrow(AE98), 1000)
-y = AE98[sub_idx, "worked"]
-D = AE98[sub_idx, "morekids"]
-X = AE98[sub_idx, c("age", "agefst", "black", "hisp", "othrace", "educ")]
+sub_idx <- sample(seq_len(nrow(AE98)), 1000)
+y <- AE98[sub_idx, "worked"]
+D <- AE98[sub_idx, "morekids"]
+X <- AE98[sub_idx, c("age", "agefst", "black", "hisp", "othrace", "educ")]
 
-# Define a simple learner list
 learners <- list(
   list(what = ols),
   list(what = mdl_glmnet)
 )
 ```
 
-First, let's look at the result of a *single* ``ddml_plm`` fit:
+A single ``ddml_plm`` fit:
 
 ```{r}
-# Single fit
 fit_single <- ddml_plm(
   y = y, D = D, X = X,
   learners = learners,
@@ -65,12 +58,9 @@ fit_single <- ddml_plm(
 summary(fit_single)
 ```
 
-Next, let's use the ``ddml_replicate()`` wrapper. We pass it the target estimator (``ddml_plm``) and the desired number of independent resamples. 
-
-*Note: Repeated resampling takes proportionally longer to compute, as the estimator is run entirely to completion ``resamples`` times in sequence.*
+``ddml_replicate()`` evaluates the estimator across ``resamples`` independent sample splits:
 
 ```{r}
-# Replicated fit (e.g., 5 independent cross-fitting splits)
 fit_rep <- ddml_replicate(
   ddml_plm,
   y = y, D = D, X = X,
@@ -81,59 +71,49 @@ fit_rep <- ddml_replicate(
   silent = TRUE
 )
 
-# Observe the class of the returned object
 class(fit_rep)
 ```
 
-# Interacting with ``ddml_rep`` Objects
+# Inference on ``ddml_rep`` Objects
 
-``ddml_replicate()`` returns an object of class ``ddml_rep``. This object natively supports all the standard generics you would expect from a single ``ddml`` model.
-
-When summary statistics or coefficients are requested, ``ddml_rep`` automatically aggregates the results from all individual fits. By default, it applies the **median** aggregation approach (Chernozhukov et al., 2018), which computes the median of the parameter estimates across all splits and suitably inflates the standard errors to account for between-split variation.
+``ddml_rep`` objects support ``summary()``, ``coef()``, ``vcov()``, ``confint()``, ``tidy()``, and ``glance()``. By default, ``ddml_rep`` applies **median** aggregation (Chernozhukov et al., 2018), taking the coordinate-wise median of the split-specific point estimates and inflating the covariance matrix by the squared deviation from the aggregated estimate before taking the entry-wise median:
 
 ```{r}
-# Print the object details
 fit_rep
 
-# Aggregate inference (Median Aggregation)
 summary(fit_rep)
 
-# Extract only the coefficients
 coef(fit_rep)
 
-# Extract confidence intervals (with HC3 standard errors passed to the VCoV estimator)
 confint(fit_rep, type = "HC3")
 ```
 
-You can alternatively switch to **mean** aggregation (Ahrens et al., 2024), which computes the empirical mean across split estimates:
+Setting ``aggregation = "mean"`` uses arithmetic-mean aggregation across splits:
 
 ```{r}
 summary(fit_rep, aggregation = "mean")
 ```
 
-## Visualizing Splitting Variance
+## Inspecting Split-to-Split Variation
 
-We can inspect the exact variation across the five sample splits by extracting the point estimates from the underlying list of fits in the ``ddml_rep`` object:
+Individual fits are stored in ``fit_rep$fits`` and indexed via ``[[``:
 
 ```{r}
-# Individual point estimates for the primary ensemble across the 5 independent splits
 split_estimates <- vapply(fit_rep$fits, function(fit) coef(fit)[1], numeric(1))
 print(split_estimates)
 
-# Variance of the point estimates across splits
 var(split_estimates)
 ```
 
-## Multiple Treatment Variables and Joint Variance
+## Multi-Parameter Covariance Aggregation
 
-If your model includes multiple treatment variables, ``ddml_rep`` seamlessly aggregates the full, joint variance-covariance matrix across all the sample splits, preserving the covariance between different parameter estimates. 
+With multiple treatment variables, ``vcov()`` aggregates the full joint covariance matrix across splits:
 
 ```{r}
-# Fit a model with two treatments: 'morekids' and 'boy2nd'
 fit_rep_multi <- ddml_replicate(
   ddml_plm,
-  y = y, 
-  D = AE98[sub_idx, c("morekids", "boy2nd")], 
+  y = y,
+  D = AE98[sub_idx, c("morekids", "boy2nd")],
   X = X,
   learners = learners,
   shortstack = TRUE,
@@ -142,33 +122,25 @@ fit_rep_multi <- ddml_replicate(
   silent = TRUE
 )
 
-# Extract the full aggregated Variance-Covariance matrix
 vcov(fit_rep_multi)
 ```
 
-## Extracting Individual Fits
+## Accessing Individual Resamples
 
-Because a ``ddml_rep`` object is essentially a structured list of pure ``ddml`` outputs, you can always extract the specific estimates and diagnostics of any single resample using double brackets ``[[ ]]``:
+Each element ``fit_rep[[r]]`` is a standard ``ddml`` object with its own diagnostics and methods:
 
 ```{r}
-# Extract the 3rd replicate fit
 run_3 <- fit_rep[[3]]
 class(run_3)
 
-# View its specific diagnostics
 diagnostics(run_3)
 ```
 
-# Manual Construction and HPC Compatibility
+# Manual Construction from Parallel Runs
 
-``ddml_replicate()`` computes sequential cross-fits using a simple ``for`` loop.
-
-If you are running very large regressions (e.g., millions of observations or complex machine learners), you might want to parallelize these resamples across a high-performance computing (HPC) cluster. 
-
-Because ``ddml`` fits are completely independent of one another, you can easily compute them in parallel (using ``mclapply``, ``future``, or job arrays) and combine the raw list of returned objects using the structural ``ddml_rep()`` constructor.
+Because resamples are independent, fits computed externally (e.g., via ``parallel::mclapply`` or cluster job arrays) can be combined directly with ``ddml_rep()``:
 
 ```{r}
-# 1. Generate an independent list of 3 ddml fits (this could be from parallel::mclapply)
 fits_list <- lapply(1:3, function(r) {
   ddml_plm(
     y = y, D = D, X = X,
@@ -177,22 +149,18 @@ fits_list <- lapply(1:3, function(r) {
     sample_folds = 5,
     silent = TRUE
   )
-})
+})#LAPPLY
 
-# 2. Combine them into a ddml_rep object
 manual_rep <- ddml_rep(fits_list)
 class(manual_rep)
 
-# 3. Aggregate results
 summary(manual_rep)
 ```
 
-This flexibility allows ``ddml`` to scale efficiently from local laptops to massive distributed compute environments, ensuring robust inference no matter your hardware setup.
-
 # References
 
-Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T (2026). "An Introduction to Double/Debiased Machine Learning." *Journal of Economic Literature*, forthcoming.
+Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T (2026). "An Introduction to Double/Debiased Machine Learning." Journal of Economic Literature, 64(4), 1263-1313.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). “Model Averaging and Double Machine Learning.” *Journal of Applied Econometrics*, 40(3): 249-269.
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "Model Averaging and Double Machine Learning." Journal of Applied Econometrics, 40(3): 249-269.
 
-Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C, Newey W, Robins J (2018). "Double/debiased machine learning for treatment and structural parameters." *The Econometrics Journal*, 21(1), C1-C68.
+Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C, Newey W, Robins J (2018). "Double/debiased machine learning for treatment and structural parameters." The Econometrics Journal, 21(1), C1-C68.

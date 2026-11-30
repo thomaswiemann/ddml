@@ -506,7 +506,7 @@ tidy.ral_rep <- function(x, fit_idx = 1,
       confint(x, level = conf.level, fit_idx = j,
               aggregation = aggregation, type = type,
               uniform = uniform, bootstraps = bootstraps)
-    })
+    })#LAPPLY
     ci_mat <- do.call(rbind, ci_list)
     res$conf.low <- as.numeric(ci_mat[, 1])
     res$conf.high <- as.numeric(ci_mat[, 2])
@@ -529,16 +529,13 @@ glance.ral_rep <- function(x, ...) {
   data.frame(
     nobs = x$nobs,
     nresamples = x$nresamples,
-    estimator_name = if (is.null(x$estimator_name)) {
-      class(x)[1]
-    } else {
-      x$estimator_name
-    },
+    estimator_name = if (is.null(x$estimator_name)) class(x)[1]
+      else x$estimator_name,
     stringsAsFactors = FALSE
   )
 }#GLANCE.RAL_REP
 
-# Plot methods ================================================================
+# Plot methods =================================================================
 
 #' @rdname plot.ral
 #' @method plot ral_rep
@@ -583,7 +580,7 @@ plot.ral_rep <- function(x, parm = NULL, level = 0.95,
   invisible(list(coefficients = cf, ci = ci, labels = labels))
 }#PLOT.RAL_REP
 
-# List conversion =============================================================
+# List conversion ==============================================================
 
 #' Split a RAL Rep Object by Fit
 #'

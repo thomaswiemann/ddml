@@ -46,10 +46,10 @@
 #'     \code{custom_ensemble_weights} and
 #'     \code{custom_ensemble_weights_DXZ},\code{custom_ensemble_weights_ZX} must
 #'     have the same number of columns.
-#' @param splits An optional list of sample split objects. For
-#'     \code{ddml_late}, recommended keys are \code{subsamples},
-#'     \code{subsamples_byZ}, \code{cv_subsamples}, and
-#'     \code{cv_subsamples_byZ}.
+#' @param splits An optional list of sample split objects, keyed by
+#'     equation name (\code{y_X_Z0}, \code{y_X_Z1}, \code{D_X_Z0},
+#'     \code{D_X_Z1}, \code{Z_X}), typically obtained from
+#'     \code{fit$splits}.
 #' @param ... Additional arguments passed to internal methods.
 #'
 #' @return \code{ddml_late} returns an object of S3 class
@@ -119,7 +119,7 @@ ddml_late <- function(y, D, Z, X,
                       ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   dots <- list(...)
   messages <- resolve_messages(dots, "ddml_late", list(
@@ -149,9 +149,8 @@ ddml_late <- function(y, D, Z, X,
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
-  # Map LATE splits/fitted to ATE's expected format.
   ate_splits <- if (!is.null(splits)) list(
     y_X_D0 = splits$y_X_Z0,
     y_X_D1 = splits$y_X_Z1,
@@ -203,7 +202,7 @@ ddml_late <- function(y, D, Z, X,
   ensemble_type <- ate_rf$ensemble_type
   nensb <- ncol(ate_rf$coefficients)
 
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
   late <- as.vector(ate_rf$coefficients) / as.vector(ate_fs$coefficients)
 
@@ -223,7 +222,7 @@ ddml_late <- function(y, D, Z, X,
     J_inv <- csolve(matrix(J[, , j], 1, 1))
     inf_func[, 1, j] <- -matrix(scores[, 1, j], nobs, 1) %*% t(J_inv)
     
-    dinf_dtheta[, 1, 1, j] <- phi_fs * J_inv[1, 1]
+    dinf_dtheta[, 1, 1, j] <- (phi_fs + theta_fs) * J_inv[1, 1]
   }#FOR
 
   coef_names <- "LATE"
@@ -231,7 +230,7 @@ ddml_late <- function(y, D, Z, X,
   rownames(coef) <- coef_names
   colnames(coef) <- ensemble_type
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   announce_finish(t0, messages, silent)
 

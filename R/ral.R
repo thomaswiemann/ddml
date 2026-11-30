@@ -73,7 +73,7 @@ ral <- function(coefficients,
                 cluster_variable = NULL,
                 estimator_name = "RAL estimator",
                 subclass = NULL, ...) {
-  # Validate inputs ------------------------------------------------------------
+  # Validate inputs
   coefficients <- as.matrix(coefficients)
   p <- nrow(coefficients)
   nfit <- ncol(coefficients)
@@ -98,7 +98,7 @@ ral <- function(coefficients,
     }#IF
   }#IF
 
-  # Assemble the object --------------------------------------------------------
+  # Assemble the object
   obj <- c(list(
     coefficients = coefficients,
     inf_func = inf_func,
@@ -292,7 +292,7 @@ vcov.ral <- function(object, fit_idx = 1,
   if (clustered) {
     if_j <- rowsum(if_j, object$cluster_variable)
     if_j <- if_j * (nrow(if_j) / n)
-  }
+  }#IF
   n_eff <- nrow(if_j)
   
   if (type == "HC3") {
@@ -569,7 +569,7 @@ tidy.ral <- function(x, fit_idx = 1, conf.int = FALSE,
       stats::confint(x, fit_idx = j, level = conf.level,
                      type = type, uniform = uniform,
                      bootstraps = bootstraps)
-    })
+    })#LAPPLY
     ci_mat <- do.call(rbind, ci_list)
     res$conf.low <- as.numeric(ci_mat[, 1])
     res$conf.high <- as.numeric(ci_mat[, 2])
@@ -593,16 +593,13 @@ tidy.ral <- function(x, fit_idx = 1, conf.int = FALSE,
 glance.ral <- function(x, ...) {
   data.frame(
     nobs = x$nobs,
-    estimator_name = if (is.null(x$estimator_name)) {
-      class(x)[1]
-    } else {
-      x$estimator_name
-    },
+    estimator_name = if (is.null(x$estimator_name)) class(x)[1]
+      else x$estimator_name,
     stringsAsFactors = FALSE
   )
 }#GLANCE.RAL
 
-# Plot methods ================================================================
+# Plot methods =================================================================
 
 #' Plot Coefficients from a RAL Estimator
 #'
@@ -693,7 +690,7 @@ plot.ral <- function(x, parm = NULL, level = 0.95,
   invisible(list(coefficients = cf, ci = ci, labels = labels))
 }#PLOT.RAL
 
-# List conversion =============================================================
+# List conversion ==============================================================
 
 #' Split a RAL Object by Fit
 #'
@@ -727,6 +724,8 @@ as.list.ral <- function(x, ...) {
     dinf_j <- if (!is.null(x$dinf_dtheta)) {
       x$dinf_dtheta[, , , j, drop = FALSE]
     }#IF
+    sub <- setdiff(class(x), "ral")
+    sub_cls <- if (length(sub) > 0) sub[1] else NULL
     obj <- ral(
       coefficients = x$coefficients[, j, drop = FALSE],
       inf_func = x$inf_func[, , j, drop = FALSE],
@@ -735,10 +734,7 @@ as.list.ral <- function(x, ...) {
       coef_names = x$coef_names,
       cluster_variable = x$cluster_variable,
       estimator_name = x$estimator_name,
-      subclass = {
-        sub <- setdiff(class(x), "ral")
-        if (length(sub) > 0) sub[1] else NULL
-      })
+      subclass = sub_cls)
     # Carry through extra fields
     extras <- setdiff(names(x),
                       c(slice_fields, skip_fields,

@@ -33,16 +33,15 @@ A list with elements:
 \describe{
 \item{\code{R}}{A \eqn{(C \times q)}{C x q} contrast
 matrix where \eqn{C} is the number of GT cells.}
-\item{\code{inf_func_R}}{An \eqn{(n \times C \times q)}
-{n x C x q} array of influence functions for
+\item{\code{inf_func_R}}{An \eqn{(n \times C \times q)}{n x C x q}
+array of influence functions for
 the contrast matrix \eqn{R}. Slice \code{[,,k]}
 contains the IFs for column \eqn{k} of \eqn{R}.}
-\item{\code{dinf_dR}}{An \eqn{(n \times q \times q)}
-{n x q x q} array of weighting leverage. Each
-slice is the constant matrix \eqn{V'V} where
+\item{\code{dinf_dR}}{An \eqn{(n \times q \times q)}{n x q x q}
+array of weighting leverage. Each
+slice is the constant matrix \eqn{-V'V} where
 \eqn{V_{g,k} = \sum_{c \in \mathcal{K}_k,\,
-      g_c = g} (\theta_c - \gamma_k) / S_k}. See
-D89 §5.3.}
+      g_c = g} (\theta_c - \gamma_k) / S_k}.}
 \item{\code{labels}}{Character vector of length
 \eqn{q} naming the aggregated quantities.}
 }

@@ -33,7 +33,7 @@ The article covers:
 2. Deriving how first-step estimation error propagates---or
    doesn't---into inference about $\theta_0$
 3. Introducing Neyman orthogonality and its implications
-5. Discussing the bridge from OLS to nonparametric/ML first steps and ``ddml_plm``
+4. Discussing the bridge from OLS to nonparametric/ML first steps and ``ddml_plm``
 
 
 # Two-Step Procedures with Identical Coefficient Estimates
@@ -47,7 +47,7 @@ where $D_i = \alpha X_i + V_i$ so that $X$ is correlated with both
 $D$ and $Y$.
 
 
-```r
+``` r
 library(ddml)
 set.seed(48105)
 
@@ -68,7 +68,7 @@ Y <- theta_0 * D + beta_0 * X + U
 For our first procedure, we partial out $X$ from $D$, then regress $Y$ on the residual:
 
 
-```r
+``` r
 D_tilde <- residuals(lm(D ~ X))
 fit_A <- lm(Y ~ D_tilde)
 ```
@@ -79,7 +79,7 @@ For our second procedure, we partial out $X$ from *both* $D$ and $Y$, then regre
 each other:
 
 
-```r
+``` r
 Y_tilde <- residuals(lm(Y ~ X))
 fit_B <- lm(Y_tilde ~ D_tilde - 1)
 ```
@@ -88,7 +88,7 @@ fit_B <- lm(Y_tilde ~ D_tilde - 1)
 It is useful to compare both two-step procedures with conventional multiple regression.
 
 
-```r
+``` r
 library(sandwich)
 library(lmtest)
 
@@ -240,7 +240,7 @@ correct as-is.
 We can verify the pathwise derivatives numerically:
 
 
-```r
+``` r
 J_gamma_A <- mean(X * (Y - D_tilde * theta_0))
 J_gamma_B <- mean(X * (Y_tilde - D_tilde * theta_0))
 
@@ -329,7 +329,7 @@ framework.
 The ``ddml`` package implements this approach via ``ddml_plm``:
 
 
-```r
+``` r
 # Example: DML with gradient boosting (not run)
 fit_dml <- ddml_plm(Y, D, X,
                     learners = list(what = mdl_xgboost),
@@ -349,5 +349,5 @@ treatment and structural parameters." The Econometrics Journal,
 21(1), C1-C68.
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E,
-Wiemann T (2025). "An Introduction to Double/Debiased Machine
-Learning." Forthcoming.
+Wiemann T (2026). "An Introduction to Double/Debiased Machine
+Learning." Journal of Economic Literature, 64(4), 1263-1313.

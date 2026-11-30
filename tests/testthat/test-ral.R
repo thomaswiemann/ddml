@@ -292,7 +292,7 @@ test_that("confint.ral uniform wider than pointwise", {
   expect_true(attr(ci_uf, "crit_val") > qnorm(0.975))
 })#TEST_THAT
 
-# summary.ral =================================================================
+# summary.ral ==================================================================
 
 test_that("summary.ral produces valid output", {
   n <- 200
@@ -366,7 +366,7 @@ test_that("tidy.ral fit_idx=NULL returns all fits", {
   expect_equal(nrow(td_all), 4)  # 2 params x 2 fits
 })#TEST_THAT
 
-# glance.ral ==================================================================
+# glance.ral ===================================================================
 
 test_that("glance.ral returns one-row data.frame", {
   n <- 50
@@ -460,7 +460,7 @@ test_that("as.list.ral splits by fit", {
     expect_s3_class(L[[j]], "ral")
     expect_equal(ncol(L[[j]]$coefficients), 1L)
     expect_equal(L[[j]]$coefficients[, 1], coef[, j])
-  }
+  }#FOR
 })#TEST_THAT
 
 test_that("as.list.ral single-fit returns length-1 list", {

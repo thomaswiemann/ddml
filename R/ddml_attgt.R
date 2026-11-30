@@ -90,7 +90,7 @@
 #'
 #' Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E,
 #' Wiemann T (2026). "An Introduction to Double/Debiased Machine
-#' Learning." Journal of Economic Literature, forthcoming.
+#' Learning." Journal of Economic Literature, 64(4), 1263-1313.
 #'
 #' @export
 #'
@@ -139,7 +139,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
                      ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   control_group <- match.arg(control_group)
   y <- as.matrix(y)
@@ -168,13 +168,11 @@ ddml_attgt <- function(y, X = NULL, t, G,
   t0 <- proc.time()[3]
   announce_start(messages, parallel = parallel, silent = silent)
 
-  # Global fold assignment -----------------------------------------------------
+  # Global fold assignment
 
   never_treated <- (G == 0 | is.infinite(G) | G > max(t))
   ever_treated <- as.integer(!never_treated)
 
-  # On re-entry (pass-through): recover global subsamples from the
-  # dedicated "global" key stored by the previous fit.
   global_subsamples_init <- if (!is.null(splits)) splits[["global"]]$subsamples
 
   global_indxs <- get_sample_splits(
@@ -190,7 +188,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
   global_fold_vec <- integer(n)
   for (k in seq_len(sample_folds)) global_fold_vec[global_subsamples[[k]]] <- k
 
-  # Enumerate (g, t) pairs -----------------------------------------------------
+  # Enumerate (g, t) pairs
 
   groups <- sort(unique(G[!never_treated]))
   times <- sort(t)
@@ -225,7 +223,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
          "'t' define at least one post-treatment period.", call. = FALSE)
   }#IF
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
   # Cross-fit global pi^g = Pr(G_i = g) per group
   pi_g_fitted <- list()
@@ -275,7 +273,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
     cell_prefix <- paste0("ATT(", g_val, ",", tt, ")")
     g_key <- as.character(g_val)
 
-    # Cell membership ---------------------------------------------------------
+    # Cell membership
 
     treated <- (G == g_val)
     if (control_group == "nevertreated") {
@@ -311,7 +309,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
     active_folds <- sort(unique(cell_fold_vec))
     cell_subsamples <- lapply(active_folds, function(k) {
       which(cell_fold_vec == k)
-    })
+    })#LAPPLY
 
     # Reconstruct per-cell fitted/splits on re-entry
     cell_fitted <- if (!is.null(fitted)) {
@@ -330,7 +328,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
       list(D_X = list(subsamples = cell_subsamples))
     }#IFELSE
 
-    # Cell-level reduced forms via ddml_att ------------------------------------
+    # Cell-level reduced forms via ddml_att
 
     fit <- ddml_att(
       y = delta_y, D = D_cell, X = X_cell,
@@ -377,9 +375,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
       dinf_dtheta <- array(0, dim = c(n, C, C, nensb))
     }#IF
 
-    # Score construction -------------------------------------------------------
-    # Extract nuisance estimates from ddml_att fitted entry and construct
-    # population-level scores.
+    # Score construction
 
     # E[DeltaY | D=0, X] extrapolated to all cell units
     y_X_D0_entry <- fit$fitted$y_X_D0
@@ -413,17 +409,19 @@ ddml_attgt <- function(y, X = NULL, t, G,
     psi_a_arr[keep, idx] <- -D_cell / pi_g_cell
   }#FOR
 
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
-  mean_psi_a <- colMeans(psi_a_arr)     # C-vector (= J diagonal)
-  J_inv_vec <- 1 / mean_psi_a           # C-vector
+  mean_psi_a <- colMeans(psi_a_arr)
+  J_inv_vec <- 1 / mean_psi_a
 
   # J and dinf_dtheta are ensemble-independent, they only depend on constants...
   J_diag_idx <- cbind(seq_len(C), seq_len(C))
   dinf_dtheta_common <- -t(t(psi_a_arr) * J_inv_vec)
   for (j in seq_len(nensb)) {
     J[, , j][J_diag_idx] <- mean_psi_a
-    dinf_dtheta[, , , j] <- dinf_dtheta_common
+    for (cc in seq_len(C)) {
+      dinf_dtheta[, cc, cc, j] <- dinf_dtheta_common[, cc]
+    }#FOR
   }#FOR
 
   for (j in seq_len(nensb)) {
@@ -437,7 +435,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
   rownames(coef) <- coef_names
   colnames(coef) <- ens_type
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   announce_finish(t0, messages, silent)
 

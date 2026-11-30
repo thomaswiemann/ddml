@@ -294,9 +294,10 @@ test_that("ddml_late scores are mean-zero", {
   score_mean <- mean(fit$scores[, , 1])
   expect_true(abs(score_mean) < 0.05,
               label = paste("score mean =", round(score_mean, 6)))
-})
+  expect_equal(sum(hatvalues(fit)), 1, tolerance = 1e-10)
+})#TEST_THAT
 
-test_that("ddml_late has correct sign (matches Wald estimator)", {
+test_that("ddml_late matches sign and range of Wald estimator", {
   nobs <- 2000
   set.seed(123)
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -308,11 +309,8 @@ test_that("ddml_late has correct sign (matches Wald estimator)", {
   fit <- ddml_late(y, D, Z, X,
                    learners = list(what = ols),
                    sample_folds = 5, silent = TRUE)
-  # Wald estimator: cov(y,Z)/cov(D,Z)
   wald <- as.numeric(stats::cov(y, Z) / stats::cov(D, Z))
   late_hat <- as.numeric(coef(fit))
-  # LATE should have the same sign as Wald
   expect_true(sign(late_hat) == sign(wald))
-  # And be in a reasonable range
   expect_equal(late_hat, wald, tolerance = 0.5)
-})
+})#TEST_THAT

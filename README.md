@@ -9,26 +9,25 @@
 [![codecov](https://codecov.io/gh/thomaswiemann/ddml/branch/master/graph/badge.svg?token=PHB9W2TJ6S)](https://app.codecov.io/gh/thomaswiemann/ddml)
 [![CodeFactor](https://www.codefactor.io/repository/github/thomaswiemann/ddml/badge)](https://www.codefactor.io/repository/github/thomaswiemann/ddml)
 [![CRAN
-Version](https://www.r-pkg.org/badges/version/ddml)](https://cran.r-project.org/package=ddml)
-[![cranlogs](https://cranlogs.r-pkg.org/badges/ddml)](https://cran.r-project.org/package=ddml)
+Version](https://www.r-pkg.org/badges/version/ddml)](https://CRAN.R-project.org/package=ddml)
+[![cranlogs](https://cranlogs.r-pkg.org/badges/ddml)](https://CRAN.R-project.org/package=ddml)
 <!-- badges: end -->
 
 `ddml` is an implementation of double/debiased machine learning
-estimators as proposed by Chernozhukov et al. (2018). The key feature of
-`ddml` is the straightforward estimation of nuisance parameters using
-(short-)stacking (Wolpert, 1992), which allows for multiple machine
-learners to increase robustness to the underlying data generating
-process. See also [Ahrens et
-al. (2024b)](https://arxiv.org/abs/2401.01645) for a detailed
-illustration of the practical benefits of combining DDML with
-(short-)stacking.
+estimators (see, e.g., Chernozhukov et al. (2018), Ahrens et al.
+(2026)). The key feature of `ddml` is the straightforward estimation of
+nuisance parameters using (short-)stacking (Wolpert, 1992), which allows
+for multiple machine learners to increase robustness to the underlying
+data generating process. See also [Ahrens et al.
+(2024b)](https://doi.org/10.1002/jae.3103) for a detailed illustration
+of the practical benefits of combining DDML with (short-)stacking.
 
 `ddml` is the sister R package to our
 [Stata](https://github.com/aahrens1/ddml/) package, mirroring its key
 features while also leveraging R to simplify estimation with
 user-provided machine learners and/or sparse matrices. See also [Ahrens
-et al. (2024a)](https://arxiv.org/abs/2301.09397) with additional
-discussion of the supported causal models and benefits of
+et al. (2024a)](https://doi.org/10.1177/1536867X241233641) with
+additional discussion of the supported estimands and benefits of
 (short)-stacking.
 
 ## Installation
@@ -103,7 +102,8 @@ summary(late_fit_short)
 
 ## Learn More about `ddml`
 
-Check out our articles to learn more:
+Start with `vignette("ddml")`, or browse the online articles on the
+[package website](https://thomaswiemann.com/ddml/):
 
 - `vignette("neyman_orthogonality")` introduces Neyman orthogonality in
   simple linear regression
@@ -146,30 +146,30 @@ and
 
 ## AI Disclosure
 
-Portions of this package’s code, documentation, and tests were developed
+Portions of this package's code, documentation, and tests were developed
 with the assistance of AI tools. We reviewed, tested, and edited all
 AI-generated content. All errors are our own.
 
 ## References
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T
-(2026). “An Introduction to Double/Debiased Machine Learning.” Journal
-of Economic Literature, forthcoming.
+(2026). "An Introduction to Double/Debiased Machine Learning." Journal
+of Economic Literature, 64(4), 1263-1313.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024a). “ddml:
-Double/debiased machine learning in Stata.” Stata Journal, 24(1): 3-45.
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024a). "ddml:
+Double/debiased machine learning in Stata." Stata Journal, 24(1): 3-45.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024b). “Model averaging
-and double machine learning.” Journal of Applied Econometrics, 40(3):
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024b). "Model averaging
+and double machine learning." Journal of Applied Econometrics, 40(3):
 249-269.
 
-Angrist J, Evans W, (1998). “Children and Their Parents’ Labor Supply:
-Evidence from Exogenous Variation in Family Size.” American Economic
+Angrist J, Evans W, (1998). "Children and Their Parents' Labor Supply:
+Evidence from Exogenous Variation in Family Size." American Economic
 Review, 88(3), 450-477.
 
 Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C B, Newey W,
-Robins J (2018). “Double/debiased machine learning for treatment and
-structural parameters.” The Econometrics Journal, 21(1), C1-C68.
+Robins J (2018). "Double/debiased machine learning for treatment and
+structural parameters." The Econometrics Journal, 21(1), C1-C68.
 
-Wolpert D H (1992). “Stacked generalization.” Neural Networks, 5(2),
+Wolpert D H (1992). "Stacked generalization." Neural Networks, 5(2),
 241-259.

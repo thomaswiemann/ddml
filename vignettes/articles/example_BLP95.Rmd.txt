@@ -1,9 +1,9 @@
 ---
-title: "Example based on Berry, Levinson, & Pakes (1995)"
+title: "Example based on Berry, Levinsohn, & Pakes (1995)"
 resource_files: "data/BLP95.rds"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Example based on Berry, Levinson, & Pakes (1995)}
+  %\VignetteIndexEntry{Example based on Berry, Levinsohn, & Pakes (1995)}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -222,10 +222,10 @@ compute_inelastic_demand(tsls_L_fit$coef[2])
 Double/Debiased Machine Learning estimates using only a single lasso base learner suggest the smallest number of inelastic products. In stark contrast, the estimates based on multiple machine learners suggest a number closer to the initial OLS estimates.
 ```{r}
 # ddml-lasso implied number of products with inelastic demand
-compute_inelastic_demand(coef(lasso_fit))
+compute_inelastic_demand(coef(lasso_fit)["price"])
 
 # ddml-stacking implied number of products with inelastic demand
-compute_inelastic_demand(coef(stacking_fit))
+compute_inelastic_demand(coef(stacking_fit)["price"])
 ```
 
 # Bonus: Post-Lasso Estimates without Sample-Splitting
@@ -281,7 +281,7 @@ The example thus highlights the importance of considering multiple machine learn
 
 # References
 
-Berry S, Levinshon J, Pakes A (1995). "Automobile Prices in Market Equilibrium." Econometrica, 63(4), 841-890.
+Berry S, Levinsohn J, Pakes A (1995). "Automobile Prices in Market Equilibrium." Econometrica, 63(4), 841-890.
 
 Chernozhukov V, Hansen C, Spindler M (2015). "Post-selection and post-regularization inference in linear models with many controls and instruments." American Economic Review, 105(5), 486-490.
 

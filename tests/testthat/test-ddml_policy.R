@@ -183,14 +183,7 @@ test_that("ddml_policy with margins=c(1,-1) matches ddml_ate", {
                       sample_folds = 3,
                       silent = TRUE)
 
-  # Policy that assigns everyone to treatment (all get d=1)
-  # with margins c(-1, 1) = APO(d=1) - APO(d=0) = ATE
-  policy_all <- rep(1, nobs)
-  # But policy levels must cover unique(D) = {0, 1}, so use
-  # a non-trivial policy and compare the structural form instead.
-  # With constant policy, can't cover both levels.
-  # Instead, verify sign/magnitude: ATE ~ 1 and policy value
-  # with same splits should be in a reasonable range.
+  # Non-constant deterministic policy sharing splits with ddml_ate
   policy <- ifelse(X[, 1] > 0, 1, 0)
   pol_fit <- ddml_policy(y, D, X,
                          policy = policy,

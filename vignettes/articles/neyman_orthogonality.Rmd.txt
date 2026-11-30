@@ -41,7 +41,7 @@ The article covers:
 2. Deriving how first-step estimation error propagates---or
    doesn't---into inference about $\theta_0$
 3. Introducing Neyman orthogonality and its implications
-5. Discussing the bridge from OLS to nonparametric/ML first steps and ``ddml_plm``
+4. Discussing the bridge from OLS to nonparametric/ML first steps and ``ddml_plm``
 
 
 # Two-Step Procedures with Identical Coefficient Estimates
@@ -342,5 +342,5 @@ treatment and structural parameters." The Econometrics Journal,
 21(1), C1-C68.
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E,
-Wiemann T (2025). "An Introduction to Double/Debiased Machine
-Learning." Forthcoming.
+Wiemann T (2026). "An Introduction to Double/Debiased Machine
+Learning." Journal of Economic Literature, 64(4), 1263-1313.

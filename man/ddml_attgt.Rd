@@ -247,7 +247,7 @@ difference-in-differences models." Econometrics Journal,
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E,
 Wiemann T (2026). "An Introduction to Double/Debiased Machine
-Learning." Journal of Economic Literature, forthcoming.
+Learning." Journal of Economic Literature, 64(4), 1263-1313.
 }
 \seealso{
 Other ddml estimators:

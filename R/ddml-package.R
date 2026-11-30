@@ -16,7 +16,7 @@
 #' Ahrens A, Chernozhukov V, Hansen C B, Kozbur D,
 #'     Schaffer M E, Wiemann T (2026). "An Introduction to
 #'     Double/Debiased Machine Learning." Journal of
-#'     Economic Literature, forthcoming.
+#'     Economic Literature, 64(4), 1263-1313.
 #'
 #' Chernozhukov V, Chetverikov D, Demirer M, Duflo E,
 #'     Hansen C B, Newey W, Robins J (2018).

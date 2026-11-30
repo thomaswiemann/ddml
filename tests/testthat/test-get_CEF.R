@@ -40,7 +40,7 @@ test_that("get_CEF dispatches to shortstacking", {
   expect_true(!is.null(res$cf_resid_bylearner))
 })#TEST_THAT
 
-test_that("get_CEF handles constant y gracefully", {
+test_that("get_CEF handles constant y", {
   nobs <- 100
   X <- matrix(rnorm(nobs * 3), nobs, 3)
   y <- rep(5, nobs)
@@ -77,7 +77,7 @@ test_that("get_CEF pass-through with pre-computed fitted works", {
                   subsamples = splits$subsamples,
                   cv_subsamples = splits$cv_subsamples,
                   silent = TRUE)
-  # Pass-through: Rule 1 path with pre-ensembled cf_fitted
+  # Pass-through with pre-ensembled cf_fitted
   fitted_preens <- list(cf_fitted = res1$cf_fitted)
   res2 <- get_CEF(y, X,
                   learners = learners,
@@ -91,7 +91,7 @@ test_that("get_CEF pass-through with pre-computed fitted works", {
   expect_null(res2$weights)
 })#TEST_THAT
 
-test_that("get_CEF pass-through with pre-ensembled fitted uses Rule 1", {
+test_that("get_CEF pass-through with pre-ensembled single-learner fitted", {
   set.seed(42)
   nobs <- 100
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -100,7 +100,6 @@ test_that("get_CEF pass-through with pre-ensembled fitted uses Rule 1", {
   splits <- get_sample_splits(seq_len(nobs),
                                sample_folds = 2,
                                cv_folds = 2)
-  # Single-learner call: no cf_fitted_bylearner
   res <- get_CEF(y, X,
                  learners = learners,
                  ensemble_type = "ols",
@@ -108,7 +107,6 @@ test_that("get_CEF pass-through with pre-ensembled fitted uses Rule 1", {
                  subsamples = splits$subsamples,
                  cv_subsamples = splits$cv_subsamples,
                  silent = TRUE)
-  # Pass-through with pre-ensembled cf_fitted (Rule 1)
   fitted_preensembled <- list(cf_fitted = res$cf_fitted)
   res2 <- get_CEF(y, X,
                   learners = learners,
@@ -122,7 +120,7 @@ test_that("get_CEF pass-through with pre-ensembled fitted uses Rule 1", {
   expect_null(res2$weights)
 })#TEST_THAT
 
-test_that("get_CEF Rule 2 with cv_resid_byfold reproduces stacking exactly", {
+test_that("get_CEF pass-through with cv_resid_byfold reproduces stacking", {
   set.seed(42)
   nobs <- 200
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -159,10 +157,10 @@ test_that("get_CEF Rule 2 with cv_resid_byfold reproduces stacking exactly", {
                  info = paste(ens, "exact reproduction"))
     expect_true(!is.null(res_pt$weights),
                 info = paste(ens, "weights returned"))
-  }
+  }#FOR
 })#TEST_THAT
 
-test_that("get_CEF Rule 2 without cv_resid_byfold uses approximate path", {
+test_that("get_CEF pass-through without cv_resid_byfold pools OOF predictions", {
   set.seed(42)
   nobs <- 200
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -172,7 +170,6 @@ test_that("get_CEF Rule 2 without cv_resid_byfold uses approximate path", {
                                sample_folds = 2,
                                cv_folds = 2)
 
-  # average: exact even without cv_resid_byfold
   res_avg <- get_CEF(y, X,
                      learners = learners,
                      ensemble_type = "average",
@@ -192,10 +189,8 @@ test_that("get_CEF Rule 2 without cv_resid_byfold uses approximate path", {
                         fitted = fitted_no_cv)
   expect_equal(res_avg_pt$cf_fitted, res_avg$cf_fitted,
                tolerance = 1e-10)
-  # Branch B produces 2D weights (not per-fold 3D)
   expect_equal(length(dim(res_avg_pt$weights)), 2)
 
-  # nnls1: valid output but approximate (no inner-CV residuals)
   res_nnls <- get_CEF(y, X,
                       learners = learners,
                       ensemble_type = "nnls1",
@@ -218,7 +213,7 @@ test_that("get_CEF Rule 2 without cv_resid_byfold uses approximate path", {
   expect_equal(length(dim(res_nnls_pt$weights)), 2)
 })#TEST_THAT
 
-test_that("get_CEF Rule 2 reproduces shortstacking exactly", {
+test_that("get_CEF pass-through reproduces shortstacking", {
   set.seed(42)
   nobs <- 200
   X <- matrix(rnorm(nobs * 3), nobs, 3)
@@ -250,5 +245,5 @@ test_that("get_CEF Rule 2 reproduces shortstacking exactly", {
     expect_equal(res_pt$cf_fitted, res_fresh$cf_fitted,
                  tolerance = 1e-10,
                  info = paste(ens, "exact reproduction"))
-  }
+  }#FOR
 })#TEST_THAT

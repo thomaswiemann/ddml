@@ -1,4 +1,4 @@
-# ddml 0.9.0
+# ddml 1.0.0
 
 * Adds `ddml_attgt()` for staggered DiD and `ddml_apo()` for average potential outcomes.
 * Adds `ddml_policy()` for multi-action policy value estimation.
@@ -7,6 +7,8 @@
 * Influence-function-based inference via the `ral` class; all estimators now inherit from `ral`.
 * Adds `ddml_rep()` and `ddml_replicate()` for repeated cross-fitting with median, mean, or spectral-norm aggregation.
 * Adds `diagnostics()` for MSPE, R-squared, stacking weights, and CVC tests.
+* Adds `stack_loss()`, `stack_loss_mse()`, `stack_predictions()`, `get_sample_splits()`, `get_pair_splits()`, and `with_parallel()` for general smooth convex stacking and custom nuisance pipelines; adds `loss` argument to `crossval()`, `crosspred()`, `shortstacking()`, `ensemble()`, `ensemble_weights()`, and `ddml()`.
+* Defaults `mdl_xgboost()` and `mdl_ranger()` to single-threaded execution (`nthreads = 1L` and `num.threads = 1L`).
 * Adds `fitted`/`splits` pass-through to all `ddml_*()` estimators.
 * New S3 methods: `plot()`, `as.list()`, `hatvalues()`, `nobs()`, multi-ensemble `tidy()`/`glance()`.
 * Adds uniform confidence bands via multiplier bootstrap (`confint(uniform = TRUE)`).

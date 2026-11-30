@@ -116,9 +116,10 @@ ensemble <- function(y, X,
   }#FOR
 
   # Organize and return output
+  mean_y <- if (is.null(dim(y))) mean(y) else colMeans(y)
   output <- list(mdl_fits = mdl_fits, weights = weights,
                  learners = learners, cv_results = cv_results,
-                 mean_y = mean(y), constant_y = FALSE)
+                 mean_y = mean_y, constant_y = FALSE)
   class(output) <- "ensemble"
   return(output)
 }#ENSEMBLE
@@ -134,32 +135,38 @@ ensemble <- function(y, X,
 #'     weighted ensemble predictions, \code{"bylearner"} returns
 #'     the raw per-learner prediction matrix.
 #'
-#' @return A matrix of predictions. When \code{type = "ensemble"},
-#'     one column per ensemble type; when \code{type = "bylearner"},
-#'     one column per base learner.
+#' @return A matrix (or 3D array for multi-column outcomes) of predictions.
+#'     When \code{type = "ensemble"}, one column/slice per ensemble type; when
+#'     \code{type = "bylearner"}, one column/slice per base learner.
 #'
 #' @exportS3Method
 predict.ensemble <- function(object, newdata, ...,
                              type = "ensemble") {
   type <- match.arg(type, c("ensemble", "bylearner"))
   nlearners <- length(object$learners)
-  # Constant-y: return mean_y with the correct number of columns
   if (!is.null(object$constant_y) && object$constant_y) {
     ncols <- if (type == "bylearner") nlearners
       else ncol(object$weights)
     return(matrix(object$mean_y, nrow(newdata), ncols))
   }#IF
-  # Calculate fitted values for each learner
-  fitted_mat <- matrix(0, nrow(newdata), nlearners)
-  for (m in seq_len(nlearners)) {
+  preds <- lapply(seq_len(nlearners), function(m) {
     assign_X <- object$learners[[m]]$assign_X
     fitted <- stats::predict(object$mdl_fits[[m]],
-                             newdata = newdata[, assign_X,
-                                               drop = FALSE])
-    fitted_mat[, m] <- methods::as(fitted, "matrix")
+                             newdata = newdata[, assign_X, drop = FALSE])
+    methods::as(fitted, "matrix")
+  })#LAPPLY
+  d <- ncol(preds[[1]])
+  if (d == 1L) {
+    fitted_mat <- matrix(unlist(preds), nrow = nrow(newdata), ncol = nlearners)
+    if (type == "bylearner") return(fitted_mat)
+    return(fitted_mat %*% object$weights)
+  }#IF
+  fitted_arr <- array(0, dim = c(nrow(newdata), d, nlearners))
+  for (m in seq_len(nlearners)) {
+    fitted_arr[, , m] <- preds[[m]]
   }#FOR
-  if (type == "bylearner") return(fitted_mat)
-  fitted_mat %*% object$weights
+  if (type == "bylearner") return(fitted_arr)
+  blend_oof(fitted_arr, object$weights, was_2d = FALSE)
 }#PREDICT.ENSEMBLE
 
 # Complementary functions ======================================================
@@ -313,9 +320,7 @@ compute_w <- function(type, nlearners, cv_results, y) {
 
 #' @noRd
 compute_w_nnls1 <- function(nlearners, cv_results) {
-  # QP solver requires a positive-definite matrix. Empirical
-  # cross-products of CV residuals can be PSD (not PD) when
-  # learners are collinear. nearPD finds the nearest PD matrix.
+  # Empirical CV residual cross-products can be rank-deficient under collinearity.
   sq_resid <- Matrix::crossprod(cv_results$cv_resid)
   A <- cbind(matrix(1, nlearners, 1), diag(1, nlearners))
   r <- tryCatch(
@@ -330,7 +335,7 @@ compute_w_nnls1 <- function(nlearners, cv_results) {
               ". Falling back to equal weights.",
               call. = FALSE)
       NULL
-    })
+    })#TRYCATCH
   if (!is.null(r)) r$solution
   else rep(1 / nlearners, nlearners)
 }#COMPUTE_W_NNLS1

@@ -75,8 +75,8 @@
 #' @param labels Optional character vector of length \eqn{q}
 #'     naming the linear combinations. Defaults to column
 #'     names of \code{R}, or \code{"lc1"}, \code{"lc2"}, etc.
-#' @param inf_func_R An optional \eqn{(n \times p \times q)}
-#'     {n x p x q} array of influence functions
+#' @param inf_func_R An optional \eqn{(n \times p \times q)}{n x p x q}
+#'     array of influence functions
 #'     \eqn{\Phi_{R,i}} for the contrast matrix \eqn{R}.
 #'     Slice \code{[,,k]} contains the IFs for column
 #'     \eqn{k} of \eqn{R}. When supplied, a delta-method
@@ -257,12 +257,11 @@ lincom.ddml_rep <- function(fit, R, inf_func_R = NULL,
                             dinf_dR = NULL,
                             fit_idx = NULL,
                             labels = NULL, ...) {
-  # Apply lincom.ddml to each rep
   lc_fits <- lapply(fit$fits, function(f) {
     lincom(f, R = R, inf_func_R = inf_func_R,
            dinf_dR = dinf_dR, fit_idx = fit_idx,
            labels = labels, ...)
-  })
+  })#LAPPLY
 
   ral_rep(lc_fits, subclass = "lincom_rep",
           fixed_R = is.null(inf_func_R))

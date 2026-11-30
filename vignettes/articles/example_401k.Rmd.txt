@@ -37,7 +37,7 @@ set.seed(2410072)
 # Data Construction
 
 The 401K data considered here is from the Survey of Income and Program Participation (SIPP) from the year 1991. We use the data taken from the application in
-[Chernozhukov et al. (2018)](https://academic.oup.com/ectj/article/21/1/C1/5056401s}).
+[Chernozhukov et al. (2018)](https://doi.org/10.1111/ectj.12097).
 
 ```{r}
 SIPP91 <- readRDS("data/SIPP91.rds")
@@ -104,7 +104,7 @@ stacking_fit <- ddml_plm(y = y, D = D, X = X,
 summary(stacking_fit)
 ```
 
-To better understand which machine learners contribute to the final estimate, we can inspect the stacking diagnostics. The weights show that the two random forest estimators contribute the most in both reduced forms, followed by the lasso estimator. Neither gradient boosting nor linear regression are assigned substantial weight.
+To better understand which machine learners contribute to the final estimate, we can inspect the stacking diagnostics. The weights show that random forests contribute the most in both reduced forms, followed by linear regression, while lasso and gradient boosting receive little or zero weight.
 ```{r}
 diagnostics(stacking_fit)
 ```
@@ -116,7 +116,7 @@ The large weight assigned to random forests suggests that non-linearities and po
 - linear regression and lasso with an extended set of control variables
 - random forests and gradient boosting with the original set of control variables
 
-We extend the control variables using a simple third-order polynomial expansion of the non-binary control variables (with interactions). These are combine with the original control variables. In addition, we construct to sets of indices that reference the two sets of controls.
+We extend the control variables using a simple third-order polynomial expansion of the non-binary control variables (with interactions). These are combined with the original control variables. In addition, we construct two sets of indices that reference the two sets of controls.
 
 ```{r}
 X_series <- poly(X[, c("age", "inc", "educ", "fsize")], degree = 3)
@@ -168,7 +168,7 @@ diagnostics(stacking_fit)
 
 # Estimation with Continuous and Binary Outcome and Treatment Variables
 
-Thus far, we have considered the same set of base learners for the reduced form of the outcome on controls and the reduced form of the endogenous variable on the controls. In contrast to net financial assets which is (approximately) continuous, participating in a 401k is a binary indicator. It may thus sensible to consider reduced form estimators with support on the unit-interval for the latter reduced form. For example, we could consider logistic regression instead of linear regression.
+Thus far, we have considered the same set of base learners for the reduced form of the outcome on controls and the reduced form of the endogenous variable on the controls. In contrast to net financial assets which is (approximately) continuous, participating in a 401k is a binary indicator. It may thus be sensible to consider reduced form estimators with support on the unit-interval for the latter reduced form. For example, we could consider logistic regression instead of linear regression.
 
 Equipped with the included ``mdl_glm`` wrapper for generalized linear models (see also ``?mdl_glm``), we now specify a second set of base-learners for the reduced form of the binary endogenous variable of interest on the controls. As in the previous section, we consider different sets of control variables as well. When estimating the Double/Debiased Machine Learning estimator, we pass the second set of base learners via the ``learners_DX`` argument.
 
@@ -216,16 +216,11 @@ The diagnostics associated with the new base learners show slightly larger weigh
 diagnostics(stacking_fit)
 ```
 
-# Advanced: Rapid Refits with the Passthrough API
+# Refitting with Stored Cross-Fitted Predictions
 
-Estimating multiple machine learners via cross-fitting can be computationally expensive. Suppose that, after inspecting ``stacking_fit`` above, you decide you additionally want to see the results if you had used the ``singlebest`` ensemble type instead of ``nnls``. 
-
-Rather than waiting for all base learners to be refit from scratch, ``ddml`` allows you to extract the out-of-sample predictions from the initial fit and pass them directly into a new ``ddml_plm`` call via the ``fitted`` argument. 
-
-Because ``stacking_fit`` already contains the cross-fitted predictions and sample splits in its ``fitted`` component, we can bypass the estimation step entirely.
+Cross-fitting multiple machine learners can be computationally expensive. To evaluate an alternative ensemble scheme such as ``singlebest`` after fitting ``stacking_fit`` with ``nnls``, pass the stored cross-fitted predictions and sample splits via ``fitted`` and ``splits`` to skip refitting the base learners:
 
 ```{r}
-# Recompute the structural parameter instantly using 'singlebest'
 stacking_refit <- ddml_plm(
   y = y, D = D, X = X_c,
   learners = learners,

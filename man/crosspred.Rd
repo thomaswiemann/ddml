@@ -12,7 +12,7 @@ crosspred(
   ensemble_type = "average",
   cv_folds = 10,
   custom_ensemble_weights = NULL,
-  cluster_variable = seq_along(y),
+  cluster_variable = seq_len(NROW(y)),
   subsamples = NULL,
   cv_subsamples = NULL,
   cv_subsamples_list = NULL,
@@ -111,14 +111,21 @@ ensemble procedures.}
 MSPEs, computed from cross-fitted residuals.}
 \item{\code{r2}}{A numeric vector of per-learner out-of-sample
 R-squared values.}
+\item{\code{cv_fitted_byfold}}{A list (length \code{sample_folds})
+of inner cross-validation prediction matrices or 3D arrays used
+for ensemble weight estimation. \code{NULL} when a single learner
+is used.}
 \item{\code{cv_resid_byfold}}{A list (length \code{sample_folds})
 of inner cross-validation residual matrices used for ensemble
 weight estimation. \code{NULL} when a single learner is used.}
 \item{\code{auxiliary_fitted}}{When \code{auxiliary_X} is not
 \code{NULL}, a list of matrices with additional predictions.}
-\item{\code{cf_fitted_bylearner}}{A matrix of out-of-sample
-predictions, each column corresponding to a base learner
+\item{\code{cf_fitted_bylearner}}{A matrix (or 3D array) of
+out-of-sample predictions, one column/slice per base learner
 (in chronological order).}
+\item{\code{cf_loss_bylearner}}{A matrix of per-observation
+out-of-sample losses, each column corresponding to a base
+learner.}
 \item{\code{cf_resid_bylearner}}{A matrix of out-of-sample
 residuals (\code{y - cf_fitted_bylearner}), each column
 corresponding to a base learner.}

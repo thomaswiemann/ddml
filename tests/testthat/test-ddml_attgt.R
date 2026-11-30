@@ -1,5 +1,4 @@
-# Tests for ddml_attgt -------------------------------------------------------
-# Follows the exact pattern from test-ddml_att.R
+# Tests for ddml_attgt =========================================================
 
 test_that("ddml_attgt computes with a single learner", {
   set.seed(42)
@@ -12,9 +11,9 @@ test_that("ddml_attgt computes with a single learner", {
     if (is.finite(G[i])) {
       for (tt in seq_len(T_)) {
         if (tt >= G[i]) y[i, tt] <- y[i, tt] + 1
-      }
-    }
-  }
+      }#FOR
+    }#IF
+  }#FOR
 
   fit <- ddml_attgt(y, X, t = 1:T_, G = G,
                   learners = list(what = ols),
@@ -117,11 +116,10 @@ test_that("ddml_attgt control_group = 'nevertreated' works", {
                   silent = TRUE)
 
   expect_s3_class(fit, "ddml_attgt")
-  # All control counts must equal number of never-treated
   n_never <- sum(is.infinite(G))
   for (idx in seq_len(nrow(fit$cell_info))) {
     expect_equal(fit$cell_info$n_control[idx], n_never)
-  }
+  }#FOR
 })#TEST_THAT
 
 test_that("ddml_attgt cross-fitting consistency across cells", {
@@ -288,7 +286,41 @@ test_that("ddml_attgt skips cells with empty control pool", {
                    silent = TRUE)
 
   expect_s3_class(fit, "ddml_attgt")
-  # All retained cells must have positive control counts
   expect_true(all(fit$cell_info$n_control > 0))
   expect_true(length(coef(fit)) > 0)
+})#TEST_THAT
+
+test_that("ddml_attgt dinf_dtheta is diagonal across cells", {
+  set.seed(42)
+  n <- 800; T_ <- 4
+  X <- matrix(rnorm(n * 2), n, 2)
+  G <- sample(c(3, 4, Inf), n, replace = TRUE,
+              prob = c(0.3, 0.3, 0.4))
+  y <- matrix(rnorm(n * T_), n, T_)
+
+  fit <- ddml_attgt(y, X, t = 1:T_, G = G,
+                    learners = list(what = ols),
+                    sample_folds = 2, cv_folds = 2,
+                    silent = TRUE)
+  C_ <- nrow(fit$cell_info)
+  expect_gt(C_, 1)
+  expect_equal(sum(hatvalues(fit)), C_, tolerance = 1e-10)
+
+  for (c1 in seq_len(C_)) {
+    for (c2 in seq_len(C_)) {
+      if (c1 != c2) {
+        expect_true(all(fit$dinf_dtheta[, c1, c2, 1] == 0))
+      }#IF
+    }#FOR
+  }#FOR
+
+  R <- matrix(1 / C_, nrow = C_, ncol = 1,
+              dimnames = list(rownames(fit$coefficients), "avg"))
+  lc <- lincom(fit, R = R)
+  expected_dinf <- as.numeric(
+    rowSums(vapply(seq_len(C_),
+                   function(cc) fit$dinf_dtheta[, cc, cc, 1] * R[cc, 1]^2,
+                   numeric(n))))
+  expect_equal(as.numeric(lc$dinf_dtheta[, 1, 1, 1]),
+               expected_dinf, tolerance = 1e-12)
 })#TEST_THAT

@@ -277,7 +277,9 @@ print.ddml_diagnostics <- function(x, digits = 4, ...) {
 #' @param ... Currently unused.
 #'
 #' @return A \code{data.frame} with columns \code{equation}, \code{learner},
-#'     \code{mspe}, \code{r2}, \code{weight}, and optionally \code{cvc_pval}.
+#'     \code{mspe}, \code{r2}, \code{weight} (single base learner) or
+#'     \code{weight_<ensemble>} (one column per ensemble scheme), and optionally
+#'     \code{cvc_pval}.
 #'
 #' @examples
 #' \donttest{
@@ -296,13 +298,18 @@ print.ddml_diagnostics <- function(x, digits = 4, ...) {
 #' @method tidy ddml_diagnostics
 tidy.ddml_diagnostics <- function(x, ...) {
   rows <- list()
-  all_cols <- "equation"
+  raw_cols <- character(0)
   for (eq in names(x$tables)) {
     tbl <- x$tables[[eq]]
     tbl$equation <- eq
-    all_cols <- unique(c(all_cols, setdiff(names(tbl), "equation")))
-    rows[[length(rows) + 1]] <- tbl
+    raw_cols <- unique(c(raw_cols, names(tbl)))
+    rows[[length(rows) + 1L]] <- tbl
   }#FOR
+  weight_cols <- raw_cols[raw_cols == "weight" | grepl("^weight_", raw_cols)]
+  all_cols <- c("equation", "learner", "mspe", "r2", weight_cols,
+                if ("cvc_pval" %in% raw_cols) "cvc_pval")
+  all_cols <- unique(c(intersect(all_cols, raw_cols),
+                       setdiff(raw_cols, all_cols)))
   rows <- lapply(rows, function(tbl) {
     missing_cols <- setdiff(all_cols, names(tbl))
     for (col in missing_cols) {

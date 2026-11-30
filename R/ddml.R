@@ -6,7 +6,7 @@
 #' \code{\link{ddml_pliv}}, \code{\link{ddml_fpliv}},
 #' \code{\link{ddml_ate}}, \code{\link{ddml_att}},
 #' \code{\link{ddml_late}}, \code{\link{ddml_apo}},
-#' \code{\link{ddml_policy}}) return
+#' \code{\link{ddml_policy}}, \code{\link{ddml_attgt}}) return
 #' objects that inherit from S3 class \code{"ddml"}.
 #'
 #' Each object is a list containing the components described below.
@@ -93,7 +93,7 @@
 #' @references
 #' Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E,
 #' Wiemann T (2026). "An Introduction to Double/Debiased Machine
-#' Learning." Journal of Economic Literature, forthcoming.
+#' Learning." Journal of Economic Literature, 64(4), 1263-1313.
 #'
 #' Chernozhukov V, Chetverikov D, Demirer M, Duflo E, Hansen C B,
 #' Newey W, Robins J (2018). "Double/debiased machine learning
@@ -106,9 +106,9 @@
 #'     parameters: rows correspond to components of
 #'     \eqn{\theta}, columns to ensemble types.}
 #' \item{\code{ensemble_weights}}{A named list. Each element
-#'     is a weight matrix (or 3D array when
-#'     \code{shortstack = TRUE}) showing the weight assigned
-#'     to each base learner by the ensemble procedure for
+#'     is a 3D weight array when \code{shortstack = FALSE} (or a 2D
+#'     weight matrix when \code{shortstack = TRUE}) showing the weight
+#'     assigned to each base learner by the ensemble procedure for
 #'     the corresponding nuisance equation.}
 #' \item{\code{mspe}}{A named list of numeric vectors
 #'     containing per-learner out-of-sample MSPEs, computed
@@ -292,8 +292,11 @@ NULL
 #' @param subclass Optional character string for a subclass name. If
 #' provided, the object will have class
 #' \code{c(subclass, "ddml")}.
-#' @param dinf_dtheta An optional 4D array of dimensions \code{(nobs x p x p x nensb)}
-#'     containing the derivatives of the influence functions.
+#' @param dinf_dtheta An optional 4D array of dimensions
+#'     \code{(nobs x p x p x nensb)} containing the derivatives of the
+#'     influence functions.
+#' @param loss Optional named character vector or list of per-equation loss
+#'     names for \code{\link{diagnostics}}.
 #' @param ... Additional named components to include in the object.
 #'
 #' @return An object of S3 class \code{"ddml"} (or
@@ -311,10 +314,8 @@ NULL
 #'
 #' scores <- array(y - theta, dim = c(n, 1, 1))
 #' J <- array(-1, dim = c(1, 1, 1))
-#' psi_b <- list(matrix(y, ncol = 1))
-#' psi_a <- list(array(-1, dim = c(n, 1, 1)))
 #' inf_func <- array(y - theta, dim = c(n, 1, 1))
-#' dinf_dtheta <- array(1, dim = c(n, 1, 1, 1))
+#' dinf_dtheta <- array(-1, dim = c(n, 1, 1, 1))
 #' coef <- matrix(theta, 1, 1, dimnames = list("mean", "custom"))
 #'
 #' fit <- ddml(coefficients = coef, scores = scores, J = J,
@@ -335,6 +336,7 @@ ddml <- function(coefficients, scores, J, inf_func,
                  call = match.call(),
                  subclass = NULL,
                  dinf_dtheta = NULL,
+                 loss = NULL,
                  ...) {
   # Validate required fields
   if (!is.matrix(coefficients)) {
@@ -398,6 +400,7 @@ ddml <- function(coefficients, scores, J, inf_func,
     cluster_variable = cluster_variable,
     fitted = fitted,
     splits = splits,
+    loss = loss,
     call = call), list(...))
 
   cls <- if (!is.null(subclass)) c(subclass, "ddml", "ral") else
@@ -406,7 +409,7 @@ ddml <- function(coefficients, scores, J, inf_func,
   obj
 }#DDML
 
-# S3 methods ================================================================
+# S3 methods ===================================================================
 # Inference methods (coef, nobs, vcov, confint, hatvalues, tidy, glance)
 # are inherited from the "ral" superclass in ral.R.
 
@@ -456,15 +459,14 @@ ddml <- function(coefficients, scores, J, inf_func,
 summary.ddml <- function(object, type = "HC1", ...) {
   type <- match.arg(type, c("HC0", "HC1", "HC3"))
 
-  # DML-specific fit labels
-  single_learner <- if (!is.null(object$learners)) {
-    is_single_learner(object$learners) && ncol(object$coefficients) == 1L
-  } else if (!is.null(object$ensemble_weights) &&
-             length(object$ensemble_weights) > 0) {
+  single_learner <- if (!is.null(object$ensemble_weights) &&
+                        length(object$ensemble_weights) > 0) {
     ncol(object$coefficients) == 1L &&
       all(vapply(object$ensemble_weights, function(w) {
         is.null(w) || NROW(w) == 1L
       }, logical(1)))
+  } else if (!is.null(object$learners)) {
+    is_single_learner(object$learners) && ncol(object$coefficients) == 1L
   } else {
     FALSE
   }#IFELSE
@@ -606,16 +608,13 @@ glance.ddml <- function(x, ...) {
       x$shortstack,
     ensemble_type = paste(x$ensemble_type, collapse = ", "),
     model_type = class(x)[1],
-    estimator_name = if (is.null(x$estimator_name)) {
-      class(x)[1]
-    } else {
-      x$estimator_name
-    },
+    estimator_name = if (is.null(x$estimator_name)) class(x)[1]
+      else x$estimator_name,
     stringsAsFactors = FALSE
   )
 }#GLANCE.DDML
 
-# List conversion =============================================================
+# List conversion ==============================================================
 
 # Fields explicitly assembled by the ddml() constructor.
 # Everything else on the object is estimator-specific (passed via ...).
@@ -625,7 +624,7 @@ DDML_CORE_FIELDS <- c(
   "coef_names", "estimator_name", "ensemble_type",
   "nobs", "nfit", "fit_labels",
   "sample_folds", "cv_folds", "shortstack",
-  "cluster_variable", "fitted", "splits", "call"
+  "cluster_variable", "fitted", "splits", "loss", "call"
 )
 
 #' Split a DDML Object by Ensemble Type
@@ -689,6 +688,7 @@ as.list.ddml <- function(x, ...) {
       r2 = x$r2,
       fitted = x$fitted,
       splits = x$splits,
+      loss = x$loss,
       call = x$call,
       subclass = sub)
     # Carry through estimator-specific fields generically

@@ -106,23 +106,18 @@
 crossval <- function(y, X,
                      learners,
                      cv_folds = 10,
-                     cluster_variable = seq_along(y),
+                     cluster_variable = seq_len(NROW(y)),
                      cv_subsamples = NULL,
                      silent = FALSE,
                      parallel = NULL,
                      loss = stack_loss_mse()) {
-  # Normalize learner specs before parallel dispatch
   learners <- normalize_learners(learners)
 
-  # Validate inputs
   validate_inputs(y = y, X = X, learners = learners,
                   cv_folds = cv_folds)
 
-  # Data parameters
-  nobs <- length(y)
   nlearners <- length(learners)
 
-  # Get cv subsample tuple
   indx <- get_crossfit_indices(cluster_variable,
                                sample_folds = cv_folds,
                                subsamples = cv_subsamples)
@@ -131,7 +126,6 @@ crossval <- function(y, X,
   unlisted <- unlist(cv_subsamples)
   nobs <- length(unlisted)
 
-  # Define the computation function
   cv_fun <- function(x) {
     j <- (x - 1) %/% cv_folds + 1
     i <- (x - 1) %% cv_folds + 1
@@ -141,28 +135,40 @@ crossval <- function(y, X,
                      y, X)
   }#CV_FUN
 
-  # Compute out-of-sample predictions
   njobs <- cv_folds * nlearners
   cv_res <- with_parallel(njobs, cv_fun, parallel, silent)
 
-  # Compile residual and prediction matrices
   ord <- order(unlisted)
-  cv_resid <- matrix(unlist(cv_res), nobs, nlearners)
-  cv_resid <- cv_resid[ord, , drop = FALSE]
-  y_eval <- y[unlisted[ord]]
-  cv_fitted <- y_eval - cv_resid
+  y_eval <- subset_y(y, unlisted[ord])
+  d <- ncol(cv_res[[1]])
+  if (d == 1L) {
+    cv_fitted <- matrix(0, nobs, nlearners)
+    for (j in seq_len(nlearners)) {
+      idx_j <- ((j - 1L) * cv_folds + 1L):(j * cv_folds)
+      mat_j <- do.call(rbind, cv_res[idx_j])
+      cv_fitted[, j] <- mat_j[ord, 1L]
+    }#FOR
+    cv_resid <- if (is.null(dim(y_eval)) || ncol(y_eval) == 1L) {
+      as.numeric(y_eval) - cv_fitted
+    }#IF
+  } else {
+    cv_fitted <- array(0, dim = c(nobs, d, nlearners))
+    for (j in seq_len(nlearners)) {
+      idx_j <- ((j - 1L) * cv_folds + 1L):(j * cv_folds)
+      mat_j <- do.call(rbind, cv_res[idx_j])
+      cv_fitted[, , j] <- mat_j[ord, , drop = FALSE]
+    }#FOR
+    cv_resid <- NULL
+  }#IFELSE
 
-  # Compute loss and R-squared by learner
   cv_stats <- eval_loss_r2(y_eval, as_oof_array(cv_fitted)$arr, loss)
 
-  # Organize and return output
-  output <- list(mspe = cv_stats$mspe,
-                 r2 = cv_stats$r2,
-                 cv_fitted = cv_fitted,
-                 cv_resid = cv_resid,
-                 cv_loss = cv_stats$loss_mat,
-                 cv_subsamples = cv_subsamples)
-  return(output)
+  list(mspe = cv_stats$mspe,
+       r2 = cv_stats$r2,
+       cv_fitted = cv_fitted,
+       cv_resid = cv_resid,
+       cv_loss = cv_stats$loss_mat,
+       cv_subsamples = cv_subsamples)
 }#CROSSVAL
 
 # Complementary functions ======================================================
@@ -171,12 +177,11 @@ crossval_compute <- function(test_sample, learner,
   assign_X <- if (is.null(learner$assign_X)) seq_len(ncol(X))
     else learner$assign_X
   mdl_fit <- fit_learner(learner,
-                         y[-test_sample],
+                         subset_y(y, -test_sample),
                          X[-test_sample, , drop = FALSE])
   cv_fitted <- stats::predict(mdl_fit,
                               X[test_sample, assign_X,
                                 drop = FALSE])
   if (!is.matrix(cv_fitted)) cv_fitted <- as.matrix(cv_fitted)
-  cv_resid <- y[test_sample] - cv_fitted
-  return(cv_resid)
+  cv_fitted
 }#CROSSVAL_COMPUTE

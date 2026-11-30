@@ -21,7 +21,7 @@ ddml_att <- function(y, D, X,
                      ...) {
   cl <- match.call()
 
-  # Preliminaries --------------------------------------------------------------
+  # Preliminaries
 
   dots <- list(...)
   messages <- resolve_messages(dots, "ddml_att", list(
@@ -62,7 +62,7 @@ ddml_att <- function(y, D, X,
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
-  # Reduced-form estimation ----------------------------------------------------
+  # Reduced-form estimation
 
   # E[D|X]
   D_X_res <- get_CEF(D, X,
@@ -110,7 +110,7 @@ ddml_att <- function(y, D, X,
   nensb <- if (is.null(ensemble_type)) 1L
     else length(ensemble_type)
 
-  # Score construction ---------------------------------------------------------
+  # Score construction
 
   # Extrapolate E[Y|D=0,X] to full sample. aux_indx is indexed by
   # sorted D levels {0, 1}: [[1]] holds positions of {D=1}
@@ -132,7 +132,7 @@ ddml_att <- function(y, D, X,
     m_X_tr * (1 - D_mat) * (y_mat - g_X_D0) / (p_mat * (1 - m_X_tr))
   psi_a_vec <- -D / p
 
-  # Target parameter & influence function --------------------------------------
+  # Target parameter & influence function
 
   att <- -colMeans(psi_b_mat) / mean(psi_a_vec)
 
@@ -154,7 +154,7 @@ ddml_att <- function(y, D, X,
   rownames(coef) <- coef_names
   colnames(coef) <- ensemble_type
 
-  # Output ---------------------------------------------------------------------
+  # Output
 
   announce_finish(t0, messages, silent)
 
