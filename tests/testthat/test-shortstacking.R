@@ -1,6 +1,6 @@
 test_that("shortstacking computes with ensemble procedures & custom weights", {
   # generate test data
-  nobs <- 100
+  nobs <- 200
   X <- cbind(1, matrix(rnorm(nobs*39), nobs, 39))
   y <- X %*% runif(40) + rnorm(nobs)
   # Define arguments

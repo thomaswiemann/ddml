@@ -44,7 +44,7 @@ stack_predictions <- function(y,
                               auxiliary_bylearner = NULL,
                               custom_ensemble_weights = NULL,
                               weights = NULL) {
-  cf_info <- as_oof_array(cf_fitted_bylearner)
+  cf_info <- as_pred_array(cf_fitted_bylearner)
   cf_arr <- cf_info$arr
   was_2d <- cf_info$was_2d
   dims <- dim(cf_arr)
@@ -134,7 +134,7 @@ stack_predictions <- function(y,
       idx_k <- subsamples[[k]]
       w_k <- matrix(weights[, , k], nrow = nlearners, ncol = nensb,
                     dimnames = list(NULL, ens_names))
-      cf_ens_arr[idx_k, , ] <- blend_oof(
+      cf_ens_arr[idx_k, , ] <- weight_predictions(
         cf_arr[idx_k, , , drop = FALSE], w_k, was_2d = FALSE)
     }#FOR
     cf_fitted <- if (was_2d) {
@@ -145,11 +145,11 @@ stack_predictions <- function(y,
       cf_ens_arr
     }#IFELSE
   } else {
-    cf_fitted <- blend_oof(cf_arr, weights, was_2d = was_2d)
-    cf_ens_arr <- if (was_2d) as_oof_array(cf_fitted)$arr else cf_fitted
+    cf_fitted <- weight_predictions(cf_arr, weights, was_2d = was_2d)
+    cf_ens_arr <- if (was_2d) as_pred_array(cf_fitted)$arr else cf_fitted
   }#IFELSE
 
-  auxiliary_fitted <- blend_auxiliary(auxiliary_bylearner, weights)
+  auxiliary_fitted <- weight_auxiliary(auxiliary_bylearner, weights)
 
   cf_loss_bylearner <- eval_loss(y, cf_arr, loss)
   mspe <- colMeans(cf_loss_bylearner)
@@ -183,7 +183,7 @@ stack_predictions <- function(y,
 
 # Internal helpers =============================================================
 
-blend_auxiliary <- function(auxiliary_bylearner, weights) {
+weight_auxiliary <- function(auxiliary_bylearner, weights) {
   if (is.null(auxiliary_bylearner)) return(NULL)
   K <- length(auxiliary_bylearner)
   per_fold <- length(dim(weights)) == 3L
@@ -193,14 +193,14 @@ blend_auxiliary <- function(auxiliary_bylearner, weights) {
   out <- vector("list", K)
   for (k in seq_len(K)) {
     if (is.null(auxiliary_bylearner[[k]])) next
-    aux_info <- as_oof_array(auxiliary_bylearner[[k]])
+    aux_info <- as_pred_array(auxiliary_bylearner[[k]])
     w_k <- if (per_fold) {
       matrix(weights[, , k], nrow = nlearners, ncol = nensb,
              dimnames = list(NULL, ens_names))
     } else {
       weights
     }#IFELSE
-    out[[k]] <- blend_oof(aux_info$arr, w_k, was_2d = aux_info$was_2d)
+    out[[k]] <- weight_predictions(aux_info$arr, w_k, was_2d = aux_info$was_2d)
   }#FOR
   out
-}#BLEND_AUXILIARY
+}#WEIGHT_AUXILIARY

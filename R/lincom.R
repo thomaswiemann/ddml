@@ -170,7 +170,8 @@ lincom.ddml <- function(fit, R,
   # Allocate output arrays
   coef_mat <- matrix(NA_real_, q, nfit)
   lincom_if <- array(0, dim = c(n, q, nfit))
-  has_dfbeta <- !is.null(fit$dfbeta) &&
+  has_dfbeta <- is.null(R_inv_t) &&
+    (!is.null(fit$dfbeta) || !is.null(fit$dinf_dtheta)) &&
     (is.null(inf_func_R) || !is.null(dfbeta_R))
   lincom_dfbeta <- if (has_dfbeta) {
     array(0, dim = c(n, q, nfit))
@@ -201,7 +202,7 @@ lincom.ddml <- function(fit, R,
 
     # Unit-level DFBETA: R' Delta_i theta_j + (Delta_i R)' theta_j
     if (has_dfbeta) {
-      theta_dfb <- matrix(fit$dfbeta[, , j], nrow = n, ncol = p)
+      theta_dfb <- suppressWarnings(stats::dfbeta(fit, fit_idx = j))
       lincom_dfbeta[, , jj] <- theta_dfb %*% R
       if (!is.null(dfbeta_R)) {
         for (k in seq_len(q)) {

@@ -41,7 +41,7 @@ test_that("get_CEF dispatches to shortstacking", {
 })#TEST_THAT
 
 test_that("get_CEF handles constant y", {
-  nobs <- 100
+  nobs <- 200
   X <- matrix(rnorm(nobs * 3), nobs, 3)
   y <- rep(5, nobs)
   learners <- list(list(what = ols), list(what = ols))
@@ -93,7 +93,7 @@ test_that("get_CEF pass-through with pre-computed fitted works", {
 
 test_that("get_CEF pass-through with pre-ensembled single-learner fitted", {
   set.seed(42)
-  nobs <- 100
+  nobs <- 200
   X <- matrix(rnorm(nobs * 3), nobs, 3)
   y <- X %*% c(1, 0.5, 0) + rnorm(nobs)
   learners <- list(what = ols)

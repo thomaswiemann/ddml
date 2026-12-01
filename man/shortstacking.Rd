@@ -20,9 +20,10 @@ shortstacking(
 )
 }
 \arguments{
-\item{y}{The outcome variable.}
+\item{y}{Outcome vector of length \eqn{n} (or an \eqn{n}-row numeric
+matrix for vector-valued losses).}
 
-\item{X}{A (sparse) matrix of predictive variables.}
+\item{X}{A (sparse) matrix of predictive variables with \eqn{n} rows.}
 
 \item{learners}{A single learner list with elements \code{what}
 and optional \code{args}, or a list of learner lists, each
@@ -100,9 +101,9 @@ chronological order).}
 \item{\code{weights}}{A matrix providing the weight assigned to each
 base learner (in chronological order) by the ensemble
 procedures.}
-\item{\code{mspe}}{A numeric vector of out-of-sample mean squared
-prediction errors (MSPEs, or evaluation losses) for each base
-learner and ensemble.}
+\item{\code{mspe}}{A numeric vector of out-of-sample mean
+losses (mean squared prediction errors under default
+\code{loss}) for each base learner and ensemble.}
 \item{\code{r2}}{A numeric vector of out-of-sample \eqn{R^2}
 values for each base learner and ensemble (see
 \code{\link{crossval}} for the definition; \code{NA} when
@@ -149,10 +150,9 @@ y <- AE98[, "worked"]
 X <- AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
 
 # Compute predictions using shortstacking with base learners ols and lasso.
-#     Two stacking approaches are simultaneously computed: Equally
-#     weighted (ensemble_type = "average") and MSPE-minimizing with weights
-#     in the unit simplex (ensemble_type = "nnls1"). Predictions for each
-#     learner are also calculated.
+#     Three stacking approaches are simultaneously computed: equal weights
+#     ("average"), simplex-constrained ("nnls1"), and single-best
+#     ("singlebest"). Predictions for each learner are also calculated.
 shortstack_res <- shortstacking(y, X,
                                 learners = list(list(what = ols),
                                                 list(what = mdl_glmnet)),

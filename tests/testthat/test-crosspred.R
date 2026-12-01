@@ -1,6 +1,6 @@
 test_that("crosspred computes with ensemble procedures & custom weights", {
   # generate test data
-  nobs <- 100
+  nobs <- 200
   X <- cbind(1, matrix(rnorm(nobs*39), nobs, 39))
   y <- X %*% runif(40) + rnorm(nobs)
   # Define arguments
@@ -26,7 +26,7 @@ test_that("crosspred computes with ensemble procedures & custom weights", {
 
 test_that("crosspred computes with ensemble procedures and sparse matrices", {
   # generate test data
-  nobs <- 100
+  nobs <- 200
   X <- cbind(1, matrix(rnorm(nobs*39), nobs, 39))
   y <- X %*% runif(40) + rnorm(nobs)
   # Define arguments
@@ -47,7 +47,7 @@ test_that("crosspred computes with ensemble procedures and sparse matrices", {
 
 test_that("crosspred computes auxilliary predictions", {
   # generate test data
-  nobs <- 100
+  nobs <- 200
   X <- cbind(1, matrix(rnorm(nobs*39), nobs, 39))
   y <- X %*% runif(40) + rnorm(nobs)
   # Define arguments
@@ -72,7 +72,7 @@ test_that("crosspred returns identical results with parallel", {
   skip_on_cran()
   skip_if_not_installed("parallel")
   set.seed(42)
-  nobs <- 100
+  nobs <- 200
   X <- cbind(1, matrix(rnorm(nobs * 39), nobs, 39))
   y <- X %*% runif(40) + rnorm(nobs)
   learners <- list(list(what = ols),

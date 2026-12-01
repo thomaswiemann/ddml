@@ -60,10 +60,11 @@ using cross-validated out-of-sample predictions.
 }
 \details{
 Given \eqn{M} base learners and cross-validated out-of-fold
-predictions \eqn{\tilde{f}_{j,i}} (\eqn{j = 1, \ldots, M};
-\eqn{i = 1, \ldots, n}), solves
-\eqn{\min_{w} n^{-1} \sum_{i=1}^{n} L(y_i, \sum_{j=1}^{M} w_j
-    \tilde{f}_{j,i})} under \code{loss} \eqn{L} subject to the constraint
+predictions \eqn{\hat{f}_{j,-v}(X_i)} (\eqn{j = 1, \ldots, M};
+\eqn{i \in I_v}, \eqn{v = 1, \ldots, K_{\mathrm{cv}}}), solves
+\eqn{\min_{w} n^{-1} \sum_{v=1}^{K_{\mathrm{cv}}} \sum_{i \in I_v}
+    L(y_i, \sum_{j=1}^{M} w_j \hat{f}_{j,-v}(X_i))} under \code{loss}
+\eqn{L} subject to the constraint
 selected by \code{type}: \code{"average"} (\eqn{w_j = 1/M}),
 \code{"singlebest"} (unit weight on the minimum-loss learner),
 \code{"ols"} (unconstrained \eqn{w \in \mathbb{R}^M}),

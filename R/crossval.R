@@ -1,55 +1,54 @@
-#' Estimator of the Mean Squared Prediction Error Using Cross-Validation
+#' Cross-Validation for Base Learners
 #'
 #' @family utilities
 #'
-#' @description Estimator of the mean squared prediction error of
-#'     different learners using cross-validation.
+#' @description Computes out-of-sample predictions and evaluation
+#'     losses for base learners via cross-validation.
 #'
-#' @details \code{crossval} estimates the out-of-sample mean squared
-#'     prediction error (MSPE)---or, more generally, the mean
-#'     evaluation loss under \code{loss}---of \eqn{M} base learners
-#'     (\code{length(learners)}) via \eqn{K_{\mathrm{cv}}}-fold
-#'     cross-validation (\code{cv_folds}). It is the inner workhorse
-#'     of the stacking machinery used by
-#'     \code{\link{ensemble_weights}} to determine ensemble weights.
+#' @details \code{crossval} evaluates the out-of-sample loss of \eqn{M}
+#'     base learners (\code{length(learners)}) via
+#'     \eqn{K_{\mathrm{cv}}}-fold cross-validation (\code{cv_folds}).
+#'     It is the inner workhorse used by
+#'     \code{\link{ensemble_weights}} to determine stacking weights.
 #'
-#' Given data \eqn{\{(y_i, X_i)\}_{i=1}^{n}} and target function
-#'     \eqn{f_0(X) = E[y \mid X]} (or \eqn{\arg\min_f E[L(y, f(X))]}
-#'     under a general loss \eqn{L} supplied via \code{loss}), let
-#'     \eqn{\{I_v\}_{v=1}^{K_{\mathrm{cv}}}} partition
+#' Given data \eqn{\{(y_i, X_i)\}_{i=1}^{n}}, loss function
+#'     \eqn{L(y, f)} (\code{loss}), and target
+#'     \eqn{f_0(X) = \arg\min_f E[L(y, f(X))]} (so
+#'     \eqn{f_0(X) = E[y \mid X]} under default squared-error loss),
+#'     let \eqn{\{I_v\}_{v=1}^{K_{\mathrm{cv}}}} partition
 #'     \eqn{\{1, \ldots, n\}} with training complements
 #'     \eqn{I_v^c = \{1, \ldots, n\} \setminus I_v}, and let
-#'     \eqn{\hat{f}_{j,-v}} denote base learner
-#'     \eqn{j \in \{1, \ldots, M\}} fit on \eqn{I_v^c}. For
-#'     observation \eqn{i \in I_v}, the out-of-sample residual (when
-#'     predictions are scalar) is
+#'     \eqn{\hat{f}_{j,-v}(X_i) \in \mathbb{R}^d} (\eqn{d \ge 1})
+#'     denote base learner \eqn{j \in \{1, \ldots, M\}} fit on
+#'     \eqn{I_v^c}. The cross-validated mean loss for learner \eqn{j}
+#'     (returned in \code{mspe}) is
 #'
-#' \deqn{\hat{e}_{i,j} = y_i - \hat{f}_{j,-v}(X_i).}
+#' \deqn{\bar{L}_j = \frac{1}{n} \sum_{v=1}^{K_{\mathrm{cv}}}
+#'   \sum_{i \in I_v} L\!\left(y_i, \hat{f}_{j,-v}(X_i)\right).}
 #'
-#' Under default squared-error loss
-#'     \eqn{L(y, f) = \|y - f\|_2^2}, the cross-validated MSPE for
-#'     learner \eqn{j} is
+#' For scalar predictions (\eqn{d = 1}) under default squared-error
+#'     loss \eqn{L(y, f) = (y - f)^2},
+#'     \eqn{\hat{e}_{i,j} = y_i - \hat{f}_{j,-v}(X_i)} (\eqn{i \in I_v})
+#'     is the out-of-sample residual (\code{cv_resid}) and
+#'     \eqn{\bar{L}_j = \frac{1}{n} \sum_{i=1}^{n} \hat{e}_{i,j}^2} is
+#'     the mean squared prediction error (MSPE).
 #'
-#' \deqn{\widehat{\mathrm{MSPE}}_j = \frac{1}{n} \sum_{v=1}^{K_{\mathrm{cv}}}
-#'   \sum_{i \in I_v} L\!\left(y_i, \hat{f}_{j,-v}(X_i)\right)
-#'   = \frac{1}{n} \sum_{i=1}^{n} \hat{e}_{i,j}^2,}
+#' The cross-validated out-of-sample \eqn{R^2} (\code{r2}) compares
+#'     \eqn{\bar{L}_j} against the cross-fitted constant predictor
+#'     \eqn{\hat{c}_{-v} \in \arg\min_{c} \vert I_v^c\vert^{-1}
+#'     \sum_{i' \in I_v^c} L(y_{i'}, c)} (which equals the
+#'     training-fold mean \eqn{\bar{y}_{-v}} under squared error):
 #'
-#' and the cross-validated out-of-sample \eqn{R^2} compares against
-#'     the cross-fitted constant predictor
-#'     \eqn{\hat{c}_{-v} \in \arg\min_c \vert I_v^c\vert^{-1}
-#'     \sum_{m \in I_v^c} L(y_m, c)} (which equals the training-fold
-#'     mean \eqn{\bar{y}_{-v}} under squared error):
-#'
-#' \deqn{\hat{R}^2_j = 1 - \frac{\widehat{\mathrm{MSPE}}_j}
-#'   {\widehat{\mathrm{MSPE}}_0}, \qquad
-#'   \widehat{\mathrm{MSPE}}_0 = \frac{1}{n} \sum_{v=1}^{K_{\mathrm{cv}}}
+#' \deqn{\hat{R}^2_j = 1 - \frac{\bar{L}_j}{\bar{L}_0}, \qquad
+#'   \bar{L}_0 = \frac{1}{n} \sum_{v=1}^{K_{\mathrm{cv}}}
 #'   \sum_{i \in I_v} L(y_i, \hat{c}_{-v}),}
 #'
 #' returning \code{NA} when \eqn{L} takes negative values.
 #'
 #' @inheritParams ddml_plm
-#' @param y The outcome variable.
-#' @param X A (sparse) matrix of predictive variables.
+#' @param y Outcome vector of length \eqn{n} (or an \eqn{n}-row numeric
+#'     matrix for vector-valued losses).
+#' @param X A (sparse) matrix of predictive variables with \eqn{n} rows.
 #' @param learners A single learner list with elements \code{what}
 #'     and optional \code{args}, or a list of learner lists, each
 #'     containing:
@@ -86,19 +85,22 @@
 #'
 #' @return \code{crossval} returns a list containing the following components:
 #'     \describe{
-#'         \item{\code{mspe}}{A vector of out-of-sample loss estimates,
-#'             one per base learner (in chronological order).}
-#'         \item{\code{r2}}{A vector of cross-validated out-of-sample
-#'             \eqn{R^2} values, one per base learner (\code{NA} when
-#'             \code{loss} takes negative values).}
-#'         \item{\code{cv_fitted}}{A matrix (or 3D array when predictions
-#'             are vector-valued, \eqn{d > 1}) of out-of-sample
-#'             predictions, one column/slice per base learner.}
-#'         \item{\code{cv_resid}}{A matrix of out-of-sample residuals
-#'             (\code{y - cv_fitted}), one column per base learner, or
+#'         \item{\code{mspe}}{A numeric vector of cross-validated mean
+#'             losses \eqn{\bar{L}_j} (mean squared prediction errors
+#'             under default \code{loss}), one per base learner.}
+#'         \item{\code{r2}}{A numeric vector of cross-validated
+#'             out-of-sample \eqn{R^2} values \eqn{\hat{R}^2_j}, one per
+#'             base learner (\code{NA} when \code{loss} takes negative
+#'             values).}
+#'         \item{\code{cv_fitted}}{An \eqn{n \times M} matrix (or
+#'             \eqn{n \times d \times M} 3D array when predictions have
+#'             dimension \eqn{d > 1}) of out-of-sample predictions across
+#'             the \eqn{M} base learners.}
+#'         \item{\code{cv_resid}}{An \eqn{n \times M} matrix of
+#'             out-of-sample residuals (\code{y - cv_fitted}), or
 #'             \code{NULL} when \eqn{d > 1}.}
-#'         \item{\code{cv_loss}}{A matrix of per-observation out-of-sample
-#'             losses, one column per base learner.}
+#'         \item{\code{cv_loss}}{An \eqn{n \times M} matrix of
+#'             per-observation out-of-sample losses.}
 #'         \item{\code{cv_subsamples}}{List of fold index vectors used
 #'             for cross-validation.}
 #'     }
@@ -175,7 +177,7 @@ crossval <- function(y, X,
     cv_resid <- NULL
   }#IFELSE
 
-  cv_arr <- as_oof_array(cv_fitted)$arr
+  cv_arr <- as_pred_array(cv_fitted)$arr
   cv_loss <- eval_loss(y_eval, cv_arr, loss)
   mspe <- colMeans(cv_loss)
 

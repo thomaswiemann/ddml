@@ -166,7 +166,7 @@ predict.ensemble <- function(object, newdata, ...,
     fitted_arr[, , m] <- preds[[m]]
   }#FOR
   if (type == "bylearner") return(fitted_arr)
-  blend_oof(fitted_arr, object$weights, was_2d = FALSE)
+  weight_predictions(fitted_arr, object$weights, was_2d = FALSE)
 }#PREDICT.ENSEMBLE
 
 # Complementary functions ======================================================
@@ -179,10 +179,11 @@ predict.ensemble <- function(object, newdata, ...,
 #'     using cross-validated out-of-sample predictions.
 #'
 #' @details Given \eqn{M} base learners and cross-validated out-of-fold
-#'     predictions \eqn{\tilde{f}_{j,i}} (\eqn{j = 1, \ldots, M};
-#'     \eqn{i = 1, \ldots, n}), solves
-#'     \eqn{\min_{w} n^{-1} \sum_{i=1}^{n} L(y_i, \sum_{j=1}^{M} w_j
-#'     \tilde{f}_{j,i})} under \code{loss} \eqn{L} subject to the constraint
+#'     predictions \eqn{\hat{f}_{j,-v}(X_i)} (\eqn{j = 1, \ldots, M};
+#'     \eqn{i \in I_v}, \eqn{v = 1, \ldots, K_{\mathrm{cv}}}), solves
+#'     \eqn{\min_{w} n^{-1} \sum_{v=1}^{K_{\mathrm{cv}}} \sum_{i \in I_v}
+#'     L(y_i, \sum_{j=1}^{M} w_j \hat{f}_{j,-v}(X_i))} under \code{loss}
+#'     \eqn{L} subject to the constraint
 #'     selected by \code{type}: \code{"average"} (\eqn{w_j = 1/M}),
 #'     \code{"singlebest"} (unit weight on the minimum-loss learner),
 #'     \code{"ols"} (unconstrained \eqn{w \in \mathbb{R}^M}),
@@ -243,7 +244,7 @@ ensemble_weights <- function(y, X = NULL,
   oof_info <- NULL
   if (!is.null(cv_results)) {
     if (!is.null(cv_results$cv_fitted)) {
-      oof_info <- as_oof_array(cv_results$cv_fitted)
+      oof_info <- as_pred_array(cv_results$cv_fitted)
       nlearners <- dim(oof_info$arr)[3]
     } else {
       nlearners <- ncol(cv_results$cv_resid)
@@ -274,7 +275,7 @@ ensemble_weights <- function(y, X = NULL,
                            cv_subsamples = cv_subsamples,
                            silent = silent,
                            loss = loss)
-    oof_info <- as_oof_array(cv_results$cv_fitted)
+    oof_info <- as_pred_array(cv_results$cv_fitted)
   }#IF
 
   use_mse_closed <- identical(loss$name, "mse") &&
@@ -294,7 +295,7 @@ ensemble_weights <- function(y, X = NULL,
   } else {
     if (any(cv_stacking %in% type)) {
       if (is.null(oof_info)) {
-        oof_info <- as_oof_array(as.numeric(y) - cv_results$cv_resid)
+        oof_info <- as_pred_array(as.numeric(y) - cv_results$cv_resid)
       }#IF
       oof_loss_means <- colMeans(eval_loss(y, oof_info$arr, loss))
     } else {

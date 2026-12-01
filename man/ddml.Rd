@@ -79,16 +79,15 @@ vector, giving \code{c(subclass, "ddml", "ral")}.}
 \eqn{n \times p \times p \times}{n x p x p x} \code{nfit}.
 The derivative \eqn{\hat{A}_i = \partial \hat\phi_i /
 \partial \theta^\top} (see \code{\link{ddml-intro}} and
-\code{\link{hatvalues.ral}}), used to compute \code{hatvalues}
-and default \code{dfbeta}.}
+\code{\link{hatvalues.ral}}), used by \code{hatvalues} and
+\code{dfbeta}.}
 
-\item{dfbeta}{Optional 3D array of dimension
-\eqn{n \times p \times}{n x p x} \code{nfit}. One-step
-leave-one-out coefficient changes \eqn{\Delta_i\hat\theta} used
-for HC3 inference; see \code{\link{dfbeta.ral}}. Computed from
-\code{inf_func}, \code{dinf_dtheta}, and
-\code{cluster_variable} by default when \code{dinf_dtheta} is
-supplied.}
+\item{dfbeta}{Optional pre-computed 3D array of dimension
+\eqn{n \times p \times}{n x p x} \code{nfit} of one-step
+leave-one-out coefficient changes \eqn{\Delta_i\hat\theta};
+see \code{\link{dfbeta.ral}}. When \code{NULL} (default),
+\code{dfbeta()} computes these on demand from
+\code{dinf_dtheta}.}
 
 \item{...}{Additional named components passed through onto the
 returned object.}
@@ -97,8 +96,7 @@ returned object.}
 An object of S3 class \code{c("ddml", "ral")} (or
 \code{c(subclass, "ddml", "ral")}) storing \code{nfit}
 (\code{ncol(coefficients)}), \code{fit_labels}
-(\code{colnames(coefficients)}), \code{dfbeta} (computed from
-\code{dinf_dtheta} when omitted), and all supplied arguments
+(\code{colnames(coefficients)}), and all supplied arguments
 and \code{...} elements under the same names.
 }
 \description{

@@ -85,7 +85,7 @@ test_that("crossval returns identical results with parallel", {
 
 test_that("crossval, crosspred, and shortstacking support matrix y", {
   set.seed(99)
-  n <- 90
+  n <- 180
   X <- matrix(rnorm(n * 4), n, 4)
   Y <- cbind(X[, 1] + rnorm(n, sd = 0.3),
              -0.5 * X[, 2] + rnorm(n, sd = 0.3))

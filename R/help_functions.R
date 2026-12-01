@@ -276,7 +276,7 @@ subset_y <- function(y, idx) {
 }#SUBSET_Y
 
 # Promote 2D (n x J) matrices to 3D (n x 1 x J) arrays; record input rank.
-as_oof_array <- function(x) {
+as_pred_array <- function(x) {
   if (length(dim(x)) == 3L) {
     return(list(arr = x, was_2d = FALSE))
   }#IF
@@ -285,10 +285,10 @@ as_oof_array <- function(x) {
                dim = c(nrow(mat), 1L, ncol(mat)),
                dimnames = list(rownames(mat), NULL, colnames(mat)))
   list(arr = arr, was_2d = TRUE)
-}#AS_OOF_ARRAY
+}#AS_PRED_ARRAY
 
-# Linear combination along the learner axis of a 3D (n x d x J) array.
-blend_oof <- function(arr, weights, was_2d = FALSE) {
+# Linear combination along the learner axis of a 3D (n x d x M) array.
+weight_predictions <- function(arr, weights, was_2d = FALSE) {
   w_mat <- as.matrix(weights)
   dims <- dim(arr)
   n <- dims[1]
@@ -306,7 +306,7 @@ blend_oof <- function(arr, weights, was_2d = FALSE) {
         dimnames = list(dimnames(arr)[[1]],
                         dimnames(arr)[[2]],
                         colnames(w_mat)))
-}#BLEND_OOF
+}#WEIGHT_PREDICTIONS
 
 # Out-of-sample generalized R-squared relative to cross-fitted constant model.
 compute_r2 <- function(mspe, min_loss, y, subsamples, arr, loss) {

@@ -33,14 +33,6 @@
 #' in the \code{inf_func} slot across \code{nfit = ncol(coefficients)}
 #' fits.
 #'
-#' When an observation-level derivative
-#' \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
-#' is available (stored in \code{dinf_dtheta}), \code{ral()}
-#' computes the one-step leave-one-out coefficient changes
-#' \eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) used for HC3
-#' inference; see \code{\link{hatvalues.ral}} and
-#' \code{\link{vcov.ral}}.
-#'
 #' The RAL framework is estimator-agnostic: it consumes
 #' pre-computed influence functions and does not prescribe how
 #' they are obtained. For the specific construction under
@@ -57,16 +49,15 @@
 #' @param dinf_dtheta Optional 4D array of dimension
 #'     \eqn{n \times p \times p \times}{n x p x p x}
 #'     \code{nfit}. The derivative \eqn{\hat{A}_i = \partial
-#'     \hat\phi_i / \partial \theta^\top}, used to compute
-#'     \code{hatvalues} and default \code{dfbeta}.
-#' @param dfbeta Optional 3D array of dimension
-#'     \eqn{n \times p \times}{n x p x} \code{nfit}.
-#'     One-step leave-one-out coefficient changes
-#'     \eqn{\Delta_i\hat\theta} used for HC3 inference; see
-#'     \code{\link{dfbeta.ral}}. By default, computed from
-#'     \code{inf_func}, \code{dinf_dtheta}, and
-#'     \code{cluster_variable} when \code{dinf_dtheta} is
-#'     supplied.
+#'     \hat\phi_i / \partial \theta^\top}, used by
+#'     \code{\link{hatvalues.ral}} and \code{\link{dfbeta.ral}}.
+#' @param dfbeta Optional pre-computed 3D array of dimension
+#'     \eqn{n \times p \times}{n x p x} \code{nfit} containing
+#'     one-step leave-one-out coefficient changes
+#'     \eqn{\Delta_i\hat\theta} (used when \code{dinf_dtheta} is not
+#'     available, e.g., after non-invertible \code{\link{lincom}}
+#'     projections). When \code{NULL} (default), \code{dfbeta()}
+#'     computes these on demand from \code{dinf_dtheta}.
 #' @param nobs Integer number of observations.
 #' @param coef_names Character vector of parameter names (length \eqn{p}).
 #' @param cluster_variable Optional vector of cluster identifiers (length \eqn{n}).
@@ -115,9 +106,6 @@ ral <- function(coefficients,
     }#IF
   }#IF
 
-  if (missing(dfbeta)) {
-    dfbeta <- compute_dfbeta(inf_func, dinf_dtheta, cluster_variable)
-  }#IF
   if (!is.null(dfbeta)) {
     if (!is.numeric(dfbeta) || length(dim(dfbeta)) != 3) {
       stop("'dfbeta' must be a 3D numeric array or NULL.", call. = FALSE)
@@ -299,14 +287,19 @@ dfbeta.ral <- function(model, fit_idx = 1, ...) {
   validate_fit_idx(model, fit_idx = fit_idx)
   n <- model$nobs
   p <- nrow(model$coefficients)
-  if (is.null(model$dfbeta)) {
+  dfb <- if (!is.null(model$dfbeta)) {
+    matrix(model$dfbeta[, , fit_idx], n, p)
+  } else if (!is.null(model$dinf_dtheta)) {
+    compute_dfbeta(matrix(model$inf_func[, , fit_idx], n, p),
+                   array(model$dinf_dtheta[, , , fit_idx], c(n, p, p)),
+                   model$cluster_variable)
+  } else {
     warning("dfbeta: dfbeta not available; returning NA",
             call. = FALSE)
     return(matrix(NA_real_, n, p,
                   dimnames = list(NULL, model$coef_names)))
-  }#IF
-  dfb <- matrix(model$dfbeta[, , fit_idx], n, p,
-                dimnames = list(NULL, model$coef_names))
+  }#IFELSE
+  colnames(dfb) <- model$coef_names
   if (anyNA(dfb)) {
     warning("dfbeta: singular (I - H) encountered; returning NA",
             call. = FALSE)
@@ -314,99 +307,41 @@ dfbeta.ral <- function(model, fit_idx = 1, ...) {
   dfb
 }#DFBETA.RAL
 
-# Delta_i theta = (I_p - H_{g(i)})^{-1} phi_i / n across fits
-compute_dfbeta <- function(inf_func, dinf_dtheta, cluster_variable = NULL) {
-  if (is.null(dinf_dtheta)) return(NULL)
-
-  dims <- dim(inf_func)
-  n <- dims[1]
-  p <- dims[2]
-  nfit <- dims[3]
-
-  clustered <- !is.null(cluster_variable) &&
-    length(unique(cluster_variable)) < n
-  if (clustered) {
-    u_cl <- unique(cluster_variable)
-    cl_idx <- match(cluster_variable, u_cl)
-    n_eff <- length(u_cl)
+# Delta_i theta = (I_p - H_{g(i)})^{-1} phi_i / n for a single fit.
+compute_dfbeta <- function(inf_mat, dinf_arr, cluster_variable = NULL) {
+  n <- nrow(inf_mat)
+  p <- ncol(inf_mat)
+  b <- inf_mat / n
+  A_mat <- matrix(dinf_arr, nrow = n, ncol = p * p)
+  M_mat <- if (!is.null(cluster_variable) &&
+               length(unique(cluster_variable)) < n) {
+    cl_idx <- match(cluster_variable, unique(cluster_variable))
+    (rowsum(A_mat, cl_idx, reorder = TRUE) / n)[cl_idx, , drop = FALSE]
   } else {
-    n_eff <- n
+    A_mat / n
   }#IFELSE
-
-  out <- array(NA_real_, dim = c(n, p, nfit))
-  off_diag <- if (p > 1L) !as.vector(diag(TRUE, p)) else NULL
   diag_cols <- seq(1L, p * p, by = p + 1L)
-  I_p <- diag(p)
+  M_mat[, diag_cols] <- 1 + M_mat[, diag_cols]
 
-  for (j in seq_len(nfit)) {
-    b_j <- matrix(inf_func[, , j], nrow = n, ncol = p) / n
-    A_mat <- matrix(dinf_dtheta[, , , j], nrow = n, ncol = p * p)
-    H_mat <- if (clustered) {
-      -rowsum(A_mat, cl_idx, reorder = TRUE) / n
-    } else {
-      -A_mat / n
-    }#IFELSE
+  base <- (seq_len(n) - 1L) * p
+  ii <- rep(base, times = p * p) + rep(rep(seq_len(p), times = p), each = n)
+  jj <- rep(base, times = p * p) + rep(seq_len(p), each = n * p)
+  sol <- tryCatch(
+    suppressWarnings({
+      M_sp <- Matrix::sparseMatrix(i = ii, j = jj, x = as.numeric(M_mat),
+                                   dims = c(n * p, n * p))
+      as.numeric(Matrix::solve(M_sp, as.numeric(t(b))))
+    }),
+    error = function(e) NULL)#TRYCATCH
+  if (!is.null(sol) && !anyNA(sol)) {
+    return(matrix(sol, nrow = n, ncol = p, byrow = TRUE))
+  }#IF
 
-    if (p == 1L) {
-      denom <- 1 - H_mat[, 1]
-      denom[abs(denom) <= .Machine$double.eps] <- NA_real_
-      if (clustered) denom <- denom[cl_idx]
-      out[, 1, j] <- b_j[, 1] / denom
-      next
-    }#IF
-
-    if (!anyNA(H_mat) && all(H_mat[, off_diag, drop = FALSE] == 0)) {
-      denom <- 1 - H_mat[, diag_cols, drop = FALSE]
-      denom[abs(denom) <= .Machine$double.eps] <- NA_real_
-      if (clustered) denom <- denom[cl_idx, , drop = FALSE]
-      out[, , j] <- b_j / denom
-      next
-    }#IF
-
-    if (p == 2L) {
-      m11 <- 1 - H_mat[, 1]
-      m21 <- -H_mat[, 2]
-      m12 <- -H_mat[, 3]
-      m22 <- 1 - H_mat[, 4]
-      det_m <- m11 * m22 - m12 * m21
-      scale_m <- pmax(1, abs(m11 * m22), abs(m12 * m21))
-      det_m[!is.na(det_m) & abs(det_m) <= .Machine$double.eps * scale_m] <-
-        NA_real_
-      if (clustered) {
-        m11 <- m11[cl_idx]
-        m21 <- m21[cl_idx]
-        m12 <- m12[cl_idx]
-        m22 <- m22[cl_idx]
-        det_m <- det_m[cl_idx]
-      }#IF
-      out[, 1, j] <- (m22 * b_j[, 1] - m12 * b_j[, 2]) / det_m
-      out[, 2, j] <- (-m21 * b_j[, 1] + m11 * b_j[, 2]) / det_m
-      next
-    }#IF
-
-    if (clustered) {
-      W_inv <- array(NA_real_, dim = c(n_eff, p, p))
-      for (g in seq_len(n_eff)) {
-        M_g <- I_p - matrix(H_mat[g, ], p, p)
-        sol <- tryCatch(solve(M_g), error = function(e) NULL)
-        if (!is.null(sol)) W_inv[g, , ] <- sol
-      }#FOR
-      res_j <- matrix(0, nrow = n, ncol = p)
-      for (s in seq_len(p)) {
-        w_s <- matrix(W_inv[cl_idx, , s, drop = FALSE], nrow = n, ncol = p)
-        res_j <- res_j + w_s * b_j[, s]
-      }#FOR
-      out[, , j] <- res_j
-    } else {
-      for (i in seq_len(n)) {
-        M_i <- I_p - matrix(H_mat[i, ], p, p)
-        sol <- tryCatch(solve(M_i, b_j[i, ]), error = function(e) NULL)
-        if (!is.null(sol)) out[i, , j] <- sol
-      }#FOR
-    }#IFELSE
-  }#FOR
-
-  out
+  vals <- vapply(seq_len(n), function(i) {
+    tryCatch(solve(matrix(M_mat[i, ], p, p), b[i, ]),
+             error = function(e) rep(NA_real_, p))
+  }, numeric(p))#VAPPLY
+  matrix(vals, nrow = n, ncol = p, byrow = TRUE)
 }#COMPUTE_DFBETA
 
 #' Variance-Covariance Matrix for RAL Estimators
@@ -598,11 +533,7 @@ confint.ral <- function(object, parm = NULL, level = 0.95,
     n <- object$nobs
     p_all <- nrow(object$coefficients)
     inf_func <- if (type == "HC3") {
-      if (is.null(object$dfbeta)) {
-        matrix(NA_real_, nrow = n, ncol = p_all)
-      } else {
-        n * matrix(object$dfbeta[, , fit_idx], nrow = n, ncol = p_all)
-      }#IFELSE
+      n * suppressWarnings(stats::dfbeta(object, fit_idx = fit_idx))
     } else {
       matrix(object$inf_func[, , fit_idx], nrow = n, ncol = p_all)
     }#IFELSE

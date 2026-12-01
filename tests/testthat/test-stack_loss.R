@@ -159,7 +159,7 @@ test_that("3D multi-parameter M-estimation loss works with matrix y", {
 
   # KKT check for unconstrained "ols" (gradient ~ 0 up to 1e-10 ridge)
   w_ols <- ew$weights[, "ols"]
-  theta_ols <- blend_oof(oof_3d, w_ols)
+  theta_ols <- weight_predictions(oof_3d, w_ols)
   G_ols <- mnl_loss$grad(y_data, theta_ols[, , 1])
   grad_w <- as.numeric(crossprod(matrix(oof_3d, n * 2, 3), as.vector(G_ols))) / n
   expect_lt(max(abs(grad_w)), 1e-5)

@@ -218,7 +218,7 @@ test_that("ddml_policy rejects mismatched policy/D", {
 
 test_that("ddml_policy computes with partial coverage (K < unique D)", {
   set.seed(42)
-  nobs <- 500
+  nobs <- 900
   X <- matrix(rnorm(nobs * 3), nobs, 3)
   D <- sample(c(0, 1, 2), nobs, replace = TRUE,
               prob = c(0.4, 0.4, 0.2))

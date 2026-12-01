@@ -92,7 +92,7 @@ test_that("stack_predictions handles 3D fold-wise and short-stacking arrays", {
 
 test_that("crosspred and shortstacking accept custom stack_loss", {
   set.seed(606)
-  n <- 120
+  n <- 180
   X <- matrix(rnorm(n * 4), n, 4)
   p_true <- plogis(X[, 1] - 0.8 * X[, 2])
   y <- rbinom(n, 1, p_true)
@@ -131,7 +131,7 @@ test_that("crosspred and shortstacking accept custom stack_loss", {
 
 test_that("get_pair_splits partitions training folds and enables half-fit reuse", {
   set.seed(707)
-  n <- 120
+  n <- 160
   K <- 4
   X <- cbind(1, matrix(rnorm(n * 5), n, 5))
   y <- as.numeric(X[, 1:3] %*% c(1, 0.7, -0.5) + rnorm(n))

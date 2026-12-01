@@ -25,7 +25,7 @@ test_that("get_sample_splits returns correct structure without D", {
 })#TEST_THAT
 
 test_that("get_sample_splits returns correct structure with D", {
-  nobs <- 200
+  nobs <- 300
   cl <- seq_len(nobs)
   D <- rep(c(0, 1), each = nobs / 2)
 
@@ -49,7 +49,7 @@ test_that("get_sample_splits returns correct structure with D", {
 })#TEST_THAT
 
 test_that("get_sample_splits works with multi-valued D", {
-  nobs <- 500
+  nobs <- 700
   X <- matrix(rnorm(nobs * 5), nobs, 5)
   D_tld <- X %*% runif(5) + rnorm(nobs)
   fun <- stepfun(quantile(D_tld, probs = c(0.25, 0.5, 0.75)),
@@ -71,7 +71,7 @@ test_that("get_sample_splits works with multi-valued D", {
 
 test_that("get_sample_splits respects clusters and rejects mixed-D stratify", {
   set.seed(12)
-  nobs <- 500
+  nobs <- 1000
   n_cluster <- 100
   cluster_variable <- sample(seq_len(n_cluster), nobs, replace = TRUE)
   D_mixed <- ifelse(rnorm(nobs) > 0, 1, 0)
@@ -146,8 +146,8 @@ test_that("subsamples_byD without subsamples auto-merges", {
 # Stratified folds and checks ==================================================
 
 test_that("stratified folds have balanced treatment counts", {
-  nobs <- 500
-  D <- c(rep(0, 400), rep(1, 100))
+  nobs <- 700
+  D <- c(rep(0, 550), rep(1, 150))
   cl <- seq_len(nobs)
 
   res <- get_sample_splits(cl, sample_folds = 5, cv_folds = 4, D = D,
@@ -194,7 +194,7 @@ test_that("check_subsamples does not warn for large training sets", {
 # Auxiliary indices and derivation =============================================
 
 test_that("auxiliary_X construction works with multi-valued D", {
-  nobs <- 500
+  nobs <- 700
   X <- matrix(rnorm(nobs * 5), nobs, 5)
   D_tld <- X %*% runif(5) + rnorm(nobs)
   fun <- stepfun(quantile(D_tld, probs = c(0.25, 0.5, 0.75)),
@@ -217,7 +217,7 @@ test_that("auxiliary_X construction works with multi-valued D", {
 
 test_that("derive_subsamples_byD matches get_sample_splits", {
   set.seed(42)
-  nobs <- 200
+  nobs <- 300
   D <- rep(c(0, 1), each = nobs / 2)
   cl <- seq_len(nobs)
 
@@ -231,7 +231,7 @@ test_that("derive_subsamples_byD matches get_sample_splits", {
 
 test_that("get_sample_splits derives subsamples_byD when missing", {
   set.seed(42)
-  nobs <- 200
+  nobs <- 300
   D <- rep(c(0, 1), each = nobs / 2)
   cl <- seq_len(nobs)
 

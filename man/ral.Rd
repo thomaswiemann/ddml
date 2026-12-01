@@ -29,17 +29,16 @@ influence function evaluated at each observation.}
 \item{dinf_dtheta}{Optional 4D array of dimension
 \eqn{n \times p \times p \times}{n x p x p x}
 \code{nfit}. The derivative \eqn{\hat{A}_i = \partial
-\hat\phi_i / \partial \theta^\top}, used to compute
-\code{hatvalues} and default \code{dfbeta}.}
+\hat\phi_i / \partial \theta^\top}, used by
+\code{\link{hatvalues.ral}} and \code{\link{dfbeta.ral}}.}
 
-\item{dfbeta}{Optional 3D array of dimension
-\eqn{n \times p \times}{n x p x} \code{nfit}.
-One-step leave-one-out coefficient changes
-\eqn{\Delta_i\hat\theta} used for HC3 inference; see
-\code{\link{dfbeta.ral}}. By default, computed from
-\code{inf_func}, \code{dinf_dtheta}, and
-\code{cluster_variable} when \code{dinf_dtheta} is
-supplied.}
+\item{dfbeta}{Optional pre-computed 3D array of dimension
+\eqn{n \times p \times}{n x p x} \code{nfit} containing
+one-step leave-one-out coefficient changes
+\eqn{\Delta_i\hat\theta} (used when \code{dinf_dtheta} is not
+available, e.g., after non-invertible \code{\link{lincom}}
+projections). When \code{NULL} (default), \code{dfbeta()}
+computes these on demand from \code{dinf_dtheta}.}
 
 \item{nobs}{Integer number of observations.}
 
@@ -77,14 +76,6 @@ where \eqn{\phi(W_i; \theta_0) \in \mathbb{R}^p} is the
 influence function \eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta)}
 in the \code{inf_func} slot across \code{nfit = ncol(coefficients)}
 fits.
-
-When an observation-level derivative
-\eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
-is available (stored in \code{dinf_dtheta}), \code{ral()}
-computes the one-step leave-one-out coefficient changes
-\eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) used for HC3
-inference; see \code{\link{hatvalues.ral}} and
-\code{\link{vcov.ral}}.
 
 The RAL framework is estimator-agnostic: it consumes
 pre-computed influence functions and does not prescribe how
