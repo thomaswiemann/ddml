@@ -4,6 +4,22 @@
 #'
 #' @description Predictions using short-stacking.
 #'
+#' @details Given data \eqn{\{(y_i, X_i)\}_{i=1}^{n}}, a \eqn{K}-fold
+#'     partition \eqn{\{I_k\}_{k=1}^{K}} (\code{sample_folds}) with
+#'     training complements \eqn{I_k^c = \{1, \ldots, n\} \setminus I_k},
+#'     and \eqn{M} base learners (\code{length(learners)}), each learner
+#'     \eqn{j \in \{1, \ldots, M\}} is fitted once per training set
+#'     \eqn{I_k^c} to form pooled out-of-fold predictions
+#'     \eqn{\hat{f}_{j,-k(i)}(X_i)}, where \eqn{k(i)} denotes the fold
+#'     containing \eqn{i}. Unlike \code{\link{crosspred}}, which runs
+#'     inner cross-validation inside every \eqn{I_k^c},
+#'     \code{shortstacking} solves a single pooled weight problem
+#'     minimizing \eqn{n^{-1}\sum_{i=1}^{n} L(y_i, \sum_{j=1}^{M} w_j
+#'     \hat{f}_{j,-k(i)}(X_i))} under \code{loss} \eqn{L} and
+#'     \code{ensemble_type} (see \code{\link{ensemble_weights}}), and
+#'     forms \eqn{\hat\eta_{-k(i)}(X_i) = \sum_{j=1}^{M} \hat{w}_j
+#'     \hat{f}_{j,-k(i)}(X_i)}.
+#'
 #' @inheritParams crosspred
 #' @inheritParams ddml_plm
 #'
@@ -16,10 +32,13 @@
 #'         \item{\code{weights}}{A matrix providing the weight assigned to each
 #'             base learner (in chronological order) by the ensemble
 #'             procedures.}
-#'         \item{\code{mspe}}{A numeric vector of out-of-sample MSPEs
-#'             (or evaluation losses) for each base learner and ensemble.}
-#'         \item{\code{r2}}{A numeric vector of out-of-sample R-squared
-#'             values for each base learner and ensemble.}
+#'         \item{\code{mspe}}{A numeric vector of out-of-sample mean squared
+#'             prediction errors (MSPEs, or evaluation losses) for each base
+#'             learner and ensemble.}
+#'         \item{\code{r2}}{A numeric vector of out-of-sample \eqn{R^2}
+#'             values for each base learner and ensemble (see
+#'             \code{\link{crossval}} for the definition; \code{NA} when
+#'             \code{loss} takes negative values).}
 #'         \item{\code{auxiliary_fitted}}{When \code{auxiliary_X} is not
 #'             \code{NULL}, a list of matrices with additional predictions.}
 #'         \item{\code{cf_fitted_bylearner}}{A matrix (or 3D array) of
@@ -29,14 +48,12 @@
 #'             out-of-sample losses, each column corresponding to a base
 #'             learner.}
 #'         \item{\code{cf_resid_bylearner}}{A matrix of per-learner
-#'             out-of-sample residuals used for weight estimation.}
+#'             out-of-sample residuals (\code{y - cf_fitted_bylearner}), or
+#'             \code{NULL} when predictions are vector-valued (\eqn{d > 1}).}
 #'         \item{\code{auxiliary_fitted_bylearner}}{When \code{auxiliary_X} is
 #'             not \code{NULL}, a list of matrices with additional predictions
 #'             for each learner.}
 #'     }
-#'     Unlike \code{\link{crosspred}}, \code{shortstacking} estimates ensemble
-#'     weights directly from pooled cross-fitted base learner predictions
-#'     without inner cross-validation.
 #' @export
 #'
 #' @references

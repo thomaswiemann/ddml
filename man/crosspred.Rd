@@ -54,7 +54,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -103,25 +103,27 @@ Default is \code{\link{stack_loss_mse}()}.}
 \value{
 \code{crosspred} returns a list containing the following components:
 \describe{
-\item{\code{cf_fitted}}{A matrix of out-of-sample predictions,
-each column corresponding to an ensemble type (in chronological
-order).}
+\item{\code{cf_fitted}}{A matrix (or 3D array when \eqn{d > 1})
+of out-of-sample predictions, one column/slice per ensemble
+type (in chronological order).}
 \item{\code{weights}}{An array, providing the weight
 assigned to each base learner (in chronological order) by the
 ensemble procedures.}
 \item{\code{mspe}}{A numeric vector of out-of-sample MSPEs
 (or evaluation losses) for each base learner, plus each
 ensemble when multiple learners are supplied.}
-\item{\code{r2}}{A numeric vector of out-of-sample R-squared
-values for each base learner (and each ensemble when
-multiple learners are supplied).}
+\item{\code{r2}}{A numeric vector of out-of-sample \eqn{R^2}
+values for each base learner and ensemble (see
+\code{\link{crossval}} for the definition; \code{NA} when
+\code{loss} takes negative values).}
 \item{\code{cv_fitted_byfold}}{A list (length \code{sample_folds})
 of inner cross-validation prediction matrices or 3D arrays used
 for ensemble weight estimation. \code{NULL} when a single learner
 is used.}
 \item{\code{cv_resid_byfold}}{A list (length \code{sample_folds})
 of inner cross-validation residual matrices used for ensemble
-weight estimation. \code{NULL} when a single learner is used.}
+weight estimation (\code{NULL} entries when a single learner is
+used, \eqn{d > 1}, or under a general non-MSE \code{loss}).}
 \item{\code{auxiliary_fitted}}{When \code{auxiliary_X} is not
 \code{NULL}, a list of matrices with additional predictions.}
 \item{\code{cf_fitted_bylearner}}{A matrix (or 3D array) of
@@ -132,7 +134,8 @@ out-of-sample losses, each column corresponding to a base
 learner.}
 \item{\code{cf_resid_bylearner}}{A matrix of out-of-sample
 residuals (\code{y - cf_fitted_bylearner}), each column
-corresponding to a base learner.}
+corresponding to a base learner, or \code{NULL} when
+\eqn{d > 1}.}
 \item{\code{auxiliary_fitted_bylearner}}{When \code{auxiliary_X}
 is not \code{NULL}, a list of matrices with additional
 predictions for each learner.}
@@ -142,45 +145,55 @@ predictions for each learner.}
 Cross-fitted predictions using stacking.
 }
 \details{
-\code{crosspred} implements the cross-fitting step of the
-Double/Debiased Machine Learning procedure combined with
-stacking. It produces the cross-fitted nuisance estimates
-\eqn{\hat{\eta}(X_i)} used in the Neyman orthogonal scores of
-all \code{ddml_*} estimators.
+\code{crosspred} implements cross-fitting combined with
+stacking to estimate a conditional expectation function
+\eqn{f_0(X) = E[y \mid X]} (a component of the nuisance vector
+\eqn{\eta_0} in \code{\link{ddml-intro}}, or
+\eqn{\arg\min_f E[L(y, f(X))]} under a general loss \eqn{L}
+supplied via \code{loss}) from data
+\eqn{\{(y_i, X_i)\}_{i=1}^{n}}.
 
-Let \eqn{\{I_1, \ldots, I_S\}} be an \eqn{S}-fold partition of
-\eqn{\{1, \ldots, n\}}, and denote the training set for fold
-\eqn{s} by
-\eqn{\mathcal{T}_s = \{1, \ldots, n\} \setminus I_s}.
-Given \eqn{J} base learners, the procedure operates on each
-cross-fitting fold \eqn{s} in three steps:
+Let \eqn{\{I_k\}_{k=1}^{K}} be a \eqn{K}-fold partition of
+\eqn{\{1, \ldots, n\}} (\code{sample_folds}), with training
+complement \eqn{I_k^c = \{1, \ldots, n\} \setminus I_k}. Given
+\eqn{M} base learners (\code{length(learners)}), the procedure
+operates on each cross-fitting fold \eqn{k} in three steps:
 
 \strong{Step 1 (Stacking weights).}
-Run \eqn{K}-fold cross-validation on \eqn{\mathcal{T}_s}
-(via \code{\link{crossval}}) to estimate the MSPE of each
-base learner, and solve for fold-specific stacking weights
-\eqn{\hat{w}_s = (\hat{w}_{1,s}, \ldots, \hat{w}_{J,s})^\top}.
+Run \eqn{K_{\mathrm{cv}}}-fold inner cross-validation
+(\code{cv_folds}, via \code{\link{crossval}}) on \eqn{I_k^c}
+to obtain inner out-of-fold predictions
+\eqn{\tilde{f}_{j,i}} (\eqn{i \in I_k^c}), and solve for
+fold-specific stacking weights
+\eqn{\hat{w}_k = (\hat{w}_{1,k}, \ldots, \hat{w}_{M,k})^\top}
+minimizing \eqn{\vert I_k^c\vert^{-1} \sum_{i \in I_k^c}
+    L(y_i, \sum_{j=1}^{M} w_j \tilde{f}_{j,i})} under the weight
+constraints selected by \code{ensemble_type} (see
+\code{\link{ensemble_weights}}; under default squared-error
+loss, this minimizes inner cross-validated mean squared
+prediction error, MSPE).
 
 \strong{Step 2 (Fit).}
-Fit each base learner \eqn{j} on the full training set
-\eqn{\mathcal{T}_s}, yielding \eqn{\hat{f}_{j,s}(\cdot)}.
+Fit each base learner \eqn{j \in \{1, \ldots, M\}} on the full
+training set \eqn{I_k^c}, yielding \eqn{\hat{f}_{j,-k}(\cdot)}.
 
 \strong{Step 3 (Predict).}
-For each \eqn{i \in I_s}, compute the ensemble cross-fitted
+For each \eqn{i \in I_k}, form the cross-fitted ensemble
 prediction
 
-\eqn{\hat{\eta}(X_i) = \sum_{j=1}^{J} \hat{w}_{j,s} \hat{f}_{j,s}(X_i).}
+\deqn{\hat{\eta}_{-k}(X_i) = \sum_{j=1}^{M}
+  \hat{w}_{j,k}\,\hat{f}_{j,-k}(X_i).}
 
-Since every observation belongs to exactly one fold, the result is
-a complete \eqn{n}-vector of out-of-sample predictions.
-Crucially, both the stacking weights \eqn{\hat{w}_s} and the
-base learner fits \eqn{\hat{f}_{j,s}} depend only on
-\eqn{\mathcal{T}_s}, which does not contain observation
-\eqn{i}.
+Assembling \eqn{\hat{\eta}_{-k}(X_i)} across all \eqn{k = 1, \ldots, K}
+yields an \eqn{n}-row matrix (or 3D array when predictions are
+vector-valued, \eqn{d > 1}) with one column/slice per requested
+\code{ensemble_type}. Both \eqn{\hat{w}_k} and
+\eqn{\hat{f}_{j,-k}} depend only on \eqn{I_k^c}, excluding
+observation \eqn{i}.
 
-When a single learner is used (\eqn{J = 1}), no stacking or inner
-cross-validation is performed: the learner is simply fitted on
-\eqn{\mathcal{T}_s} and predictions are made for \eqn{I_s}.
+When a single learner is used (\eqn{M = 1}), no stacking or inner
+cross-validation is performed: the learner is fitted on
+\eqn{I_k^c} and evaluated on \eqn{I_k}.
 }
 \examples{
 # Construct variables from the included Angrist & Evans (1998) data

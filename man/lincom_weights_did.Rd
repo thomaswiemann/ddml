@@ -23,46 +23,51 @@ Cells with event time outside \code{[min_e, max_e]}
 are excluded.}
 }
 \value{
-A list with elements:
+A list (passable directly to \code{\link{lincom}})
+with elements:
 \describe{
-\item{\code{R}}{A \eqn{(C \times q)}{C x q} contrast
-matrix where \eqn{C} is the number of GT cells.}
+\item{\code{R}}{A \eqn{(C \times q)}{C x q} estimated
+contrast matrix \eqn{\hat{R}}, where \eqn{C} is the
+number of GT cells.}
 \item{\code{inf_func_R}}{An \eqn{(n \times C \times q)}{n x C x q}
-array of influence functions \eqn{\hat\Phi_{R,i}} for
-the contrast matrix \eqn{R}. Slice \code{[,,k]}
-contains the IFs for column \eqn{k} of \eqn{R}.}
+array of influence functions \eqn{\hat\Psi_{R,i}} for
+\eqn{\hat{R}}. Slice \code{[,,k]} contains the
+influence functions for column \eqn{k}.}
 \item{\code{dfbeta_R}}{An \eqn{(n \times C \times q)}{n x C x q}
-array of leave-one-out perturbations
-\eqn{\Delta_i\hat{R}} for the contrast matrix \eqn{R}.
-Slice \code{[,,k]} contains the perturbations for
-column \eqn{k} of \eqn{R}.}
+array of leave-one-out weight changes propagated by
+\code{\link{lincom}} when \code{type = "HC3"} is requested
+(see \code{\link{hatvalues.ral}}).}
 \item{\code{labels}}{Character vector of length
 \eqn{q} naming the aggregated quantities.}
 }
 }
 \description{
-Constructs the contrast matrix \eqn{R}, its
-influence function array \code{inf_func_R}, and its
-leave-one-out perturbation array \code{dfbeta_R} for
-standard DiD aggregation types. The output is
-designed to be passed directly to
+Constructs aggregation weights and weight
+influence functions for group-time average treatment
+effects from \code{\link{ddml_attgt}}, for direct use in
 \code{\link{lincom}}.
 }
 \details{
-Let \eqn{\theta^{(g,t)}_0} denote the GT-ATT
-from \code{\link{ddml_attgt}} over observed time
-periods \eqn{\mathcal{T}}. \code{"group"},
-\code{"calendar"}, and \code{"simple"} aggregate over
-post-treatment cells (\eqn{t \geq g}), while
-\code{"dynamic"} aggregates by event time
-\eqn{e = t - g} (both pre- and post-treatment).
+Let \eqn{n} denote the sample size, \eqn{G_i} unit
+\eqn{i}'s first treatment period (\code{0} or \code{Inf}
+if never treated), \eqn{\mathcal{T}} the set of observed
+time periods, and \eqn{\theta^{(g,t)}_0} the GT-ATTs from
+\code{\link{ddml_attgt}} across \eqn{C} estimated cells
+indexed by \eqn{c \in \{1, \ldots, C\}} with cohort
+\eqn{g_c} and period \eqn{t_c}. Write
+\eqn{\pi^g = \Pr(G_i = g)} for the population share of
+cohort \eqn{g}. \code{"group"}, \code{"calendar"}, and
+\code{"simple"} aggregate over post-treatment cells
+(\eqn{t \ge g}), while \code{"dynamic"} aggregates by
+event time \eqn{e = t - g} across both pre- and
+post-treatment cells.
 
 \strong{Dynamic} (\code{type = "dynamic"}): aggregates
 by event time \eqn{e = t - g}. For each \eqn{e}:
 
 \deqn{\theta_0(e) = \sum_{g:\, g + e \in \mathcal{T}}
-  \frac{\Pr(G = g)}{\sum_{g':\, g' + e \in \mathcal{T}}
-  \Pr(G = g')}\, \theta^{(g,\, g+e)}_0.}
+  \frac{\Pr(G_i = g)}{\sum_{g':\, g' + e \in \mathcal{T}}
+  \Pr(G_i = g')}\, \theta^{(g,\, g+e)}_0.}
 
 \strong{Group} (\code{type = "group"}): aggregates by
 cohort \eqn{g}. For each \eqn{g}:
@@ -71,54 +76,44 @@ cohort \eqn{g}. For each \eqn{g}:
   \sum_{t \in \mathcal{T}_g}
   \theta^{(g,t)}_0,}
 
-where \eqn{\mathcal{T}_g = \{t \in \mathcal{T} : t \geq g\}}
+where \eqn{\mathcal{T}_g = \{t \in \mathcal{T} : t \ge g\}}
 and the weights reduce to uniform within each cohort.
 
 \strong{Calendar} (\code{type = "calendar"}): aggregates
 by time period \eqn{t}. For each \eqn{t}:
 
-\deqn{\theta_0(t) = \sum_{g:\, g \leq t}
-  \frac{\Pr(G = g)}{\sum_{g':\, g' \leq t} \Pr(G = g')}\,
+\deqn{\theta_0(t) = \sum_{g:\, g \le t}
+  \frac{\Pr(G_i = g)}{\sum_{g':\, g' \le t} \Pr(G_i = g')}\,
   \theta^{(g,t)}_0.}
 
 \strong{Simple} (\code{type = "simple"}): a single
 weighted average across all post-treatment cells:
 
-\deqn{\theta_0^{\textrm{ATT}} = \sum_{(g,t):\, t \geq g}
-  \frac{\Pr(G = g)}{\sum_{(g',t'):\, t' \geq g'}
-  \Pr(G = g')}\, \theta^{(g,t)}_0.}
+\deqn{\theta_0^{\textrm{ATT}} = \sum_{(g,t):\, t \ge g}
+  \frac{\Pr(G_i = g)}{\sum_{(g',t'):\, t' \ge g'}
+  \Pr(G_i = g')}\, \theta^{(g,t)}_0.}
 
-\strong{Weight influence functions and leave-one-out
-perturbations.} For aggregation column \eqn{k} with active
-cell index set \eqn{\mathcal{K}_k}, write
+\strong{Weight influence functions.} Let \eqn{q} denote the
+number of aggregated target parameters. For column
+\eqn{k \in \{1, \ldots, q\}} with active cell index set
+\eqn{\mathcal{K}_k \subseteq \{1, \ldots, C\}} (the cells
+receiving nonzero weight in column \eqn{k}), define
+\eqn{\hat\pi^g = \frac{1}{n}\sum_{i=1}^{n} \mathbf{1}\{G_i = g\}},
 \eqn{b_{i,c} = \mathbf{1}\{G_i = g_c\}} for
 \eqn{c \in \mathcal{K}_k},
 \eqn{a_{i,k} = \sum_{c' \in \mathcal{K}_k} b_{i,c'}}, and
-\eqn{\hat{S}_k = \frac{1}{n}\sum_{i=1}^{n} a_{i,k}}. The
-estimated weight \eqn{\hat{R}_{c,k} = \hat{p}_{g_c} /
-\hat{S}_k} solves
-\eqn{\frac{1}{n}\sum_{i=1}^{n}(b_{i,c} - a_{i,k} R_{c,k})
-= 0}, yielding the influence function (\code{inf_func_R})
+\eqn{\hat{S}_k = \sum_{c' \in \mathcal{K}_k} \hat\pi^{g_{c'}}
+= \frac{1}{n}\sum_{i=1}^{n} a_{i,k}}. The estimated weight
+\eqn{\hat{R}_{c,k} = \hat\pi^{g_c} / \hat{S}_k} solves
+\eqn{\frac{1}{n}\sum_{i=1}^{n}(b_{i,c} - a_{i,k} R_{c,k}) = 0},
+yielding the influence function (\code{inf_func_R})
 
-\deqn{\hat\Phi_{R,i,c,k}
-  = \frac{b_{i,c} - a_{i,k}\,\hat{R}_{c,k}}{\hat{S}_k}}
+\deqn{\hat\Psi_{R,i,c,k}
+  = \frac{b_{i,c} - a_{i,k}\,\hat{R}_{c,k}}{\hat{S}_k}.}
 
-and the exact leave-one-out perturbation (\code{dfbeta_R})
-
-\deqn{\Delta_i\hat{R}_{c,k}
-  = \frac{\hat\Phi_{R,i,c,k} / n}
-  {1 - \hat{H}^R_{g(i),k}},
-  \qquad
-  \hat{H}^R_{g,k}
-  = \frac{\sum_{j \in C_g} a_{j,k}}{n\,\hat{S}_k},}
-
-where \eqn{C_{g(i)}} is observation \eqn{i}'s cluster
-(\eqn{\{i\}} when unclustered), satisfying
-\eqn{\sum_{i \in C_g} \Delta_i\hat{R}_{c,k}
-= \hat{R}_{c,k} - \hat{R}^{(-g)}_{c,k}}. Single-cohort
-aggregations (such as \code{type = "group"}) have
-deterministic weights with zero \code{inf_func_R} and
-\code{dfbeta_R}.
+Single-cohort aggregations (such as \code{type = "group"})
+have deterministic uniform weights with zero
+\code{inf_func_R}.
 }
 \examples{
 \donttest{
@@ -134,10 +129,7 @@ fit <- ddml_attgt(y, X, t = 1:T_, G = G,
                 stratify = TRUE,
                 silent = TRUE)
 w <- lincom_weights_did(fit, type = "dynamic")
-dyn <- lincom(fit, R = w$R,
-              inf_func_R = w$inf_func_R,
-              dfbeta_R = w$dfbeta_R,
-              labels = w$labels)
+dyn <- lincom(fit, w)
 summary(dyn)
 }
 

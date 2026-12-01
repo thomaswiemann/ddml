@@ -41,11 +41,10 @@ variable.}
 policy-assigned treatment level for each unit. Values must
 be a subset of those observed in \code{D}.}
 
-\item{margins}{An optional numeric vector of length \eqn{K}
-(the number of unique values in \code{policy}) giving
-per-level multipliers \eqn{c_k}. If \code{NULL} (the
-default), all margins are set to one, yielding the policy
-value \eqn{E[Y(\pi(X))]}.}
+\item{margins}{An optional numeric vector (one entry per sorted
+unique treatment level in \code{policy}) giving per-level
+multipliers. If \code{NULL} (the default), all multipliers
+equal one.}
 
 \item{learners}{May take one of two forms, depending on whether a
 single learner or stacking with multiple learners is used for
@@ -89,7 +88,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -170,43 +169,42 @@ Estimator for the expected value of a multi-action
 policy, with optional per-level margins.
 }
 \details{
-\strong{Parameter of Interest:} \code{ddml_policy} provides a
-Double/Debiased Machine Learning estimator for the expected
-value of a multi-action policy
+\strong{Parameter of Interest:} Given outcome \eqn{Y}, discrete
+treatment \eqn{D}, controls \eqn{X}, and potential outcomes
+\eqn{Y(d)}, \code{ddml_policy} provides a Double/Debiased
+Machine Learning estimator for the weighted expected value of a
+multi-action policy
 \eqn{\pi:\operatorname{supp}(X) \to \{d_1, \ldots, d_K\}}
-that assigns each unit to one of \eqn{K} treatment levels.
-The target parameter is
+assigning each unit to one of \eqn{K} treatment levels. Under
+conditional unconfoundedness and overlap, the target parameter is
 
 \deqn{\theta_0 = \sum_{k=1}^{K}
     E\!\left[\omega_k(X)\, E[Y \mid D = d_k, X]\right],}
 
-where the known weight functions are
-\eqn{\omega_k(X) = c_k \,\mathbf{1}\{\pi(X) = d_k\}},
-and \eqn{c_1, \ldots, c_K} are user-supplied margins.
-When all margins equal one (\code{margins = NULL}), the
-parameter reduces to the policy value
-\eqn{E[Y(\pi(X))]}.
+where \eqn{W \equiv (Y, D, X)} is the observed random vector,
+\eqn{\omega_k(X) = c_k \,\mathbf{1}\{\pi(X) = d_k\}}, and
+\eqn{c_1, \ldots, c_K} are user-supplied margins. When all
+margins equal one (\code{margins = NULL}), \eqn{\theta_0}
+reduces to the policy value \eqn{E[Y(\pi(X))]}.
 
 Each term in the sum is a weighted average potential outcome
 (wAPO), estimated internally via \code{\link{ddml_apo}}.
 
-\strong{Nuisance Parameters:} For each treatment level
-\eqn{d_k}, the nuisance parameters are
-\eqn{\eta_k = (\ell_k, r_k)} taking true values
-\eqn{\ell_{k,0}(X) = E[Y \mid D = d_k, X]} and
-\eqn{r_{k,0}(X) = \Pr(D = d_k \mid X)}.
-When the policy levels exhaust the observed values of
-\eqn{D}, only \eqn{K-1} propensity models are estimated
-and the last is derived as
-\eqn{r_K(X) = 1 - \sum_{k=1}^{K-1} r_k(X)}.
+\strong{Nuisance Parameters:} The nuisance parameters are
+\eqn{\eta = (\ell, r)} evaluated at each policy level
+\eqn{d_k}, taking true values
+\eqn{\ell_0(d_k, X) = E[Y \mid D = d_k, X]} and
+\eqn{r_0(d_k, X) = \Pr(D = d_k \mid X)}. When the policy
+levels exhaust the observed values of \eqn{D}, only
+\eqn{K - 1} propensity models are estimated and the last is
+derived as \eqn{r(d_K, X) = 1 - \sum_{k=1}^{K-1} r(d_k, X)}.
 
-\strong{Neyman Orthogonal Score / Moment Equation:} The Neyman
-orthogonal score is:
+\strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
 
 \deqn{m(W; \theta, \eta) = \sum_{k=1}^{K}
     \omega_k(X) \left[
-    \frac{\mathbf{1}\{D = d_k\}\,(Y - \ell_k(X))}{r_k(X)}
-    + \ell_k(X) \right] - \theta}
+    \frac{\mathbf{1}\{D = d_k\}\,(Y - \ell(d_k, X))}{r(d_k, X)}
+    + \ell(d_k, X) \right] - \theta}
 
 \strong{Jacobian:}
 

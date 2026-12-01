@@ -9,20 +9,22 @@
 #'
 #' @inheritParams crosspred
 #' @inheritParams ddml_plm
-#' @param y Outcome vector of length \eqn{n} or numeric matrix with \eqn{n}
-#'     rows.
-#' @param cf_fitted_bylearner Out-of-sample base learner predictions: either an
-#'     \eqn{n \times J} matrix (\eqn{d = 1}) or an \eqn{n \times d \times J}
-#'     numeric array (\eqn{d \ge 1}).
-#' @param cv_fitted_byfold Optional list (length \eqn{K}) of inner
-#'     out-of-fold prediction matrices or 3D arrays for each training fold.
+#' @param y Outcome vector of length \eqn{n} (number of observations) or
+#'     numeric matrix with \eqn{n} rows.
+#' @param cf_fitted_bylearner Out-of-sample base learner predictions across
+#'     \eqn{M} base learners: either an \eqn{n \times M} matrix (scalar
+#'     predictions, \eqn{d = 1}) or an \eqn{n \times d \times M} numeric array
+#'     (\eqn{d \ge 1}).
+#' @param cv_fitted_byfold Optional list (length \eqn{K}, the number of outer
+#'     cross-fitting folds in \code{subsamples}) of inner out-of-fold
+#'     prediction matrices or 3D arrays for each training fold.
 #' @param cv_resid_byfold Optional list (length \eqn{K}) of inner
 #'     cross-validation residual matrices (\eqn{d = 1}).
 #' @param auxiliary_bylearner Optional list (length \eqn{K}) of per-learner
 #'     auxiliary prediction matrices or 3D arrays.
-#' @param weights Optional pre-computed ensemble weights (\eqn{J \times E}
-#'     matrix or \eqn{J \times E \times K} array). When supplied, weight
-#'     optimization is skipped.
+#' @param weights Optional pre-computed ensemble weights (\eqn{M \times E}
+#'     matrix or \eqn{M \times E \times K} array across \eqn{E} ensemble
+#'     specifications). When supplied, weight optimization is skipped.
 #'
 #' @return A list containing \code{cf_fitted}, \code{weights},
 #'     \code{ensemble_type}, \code{mspe}, \code{r2}, \code{cf_loss_bylearner},

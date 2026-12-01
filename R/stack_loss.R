@@ -8,16 +8,19 @@
 #'     short-stacking over scalar or vector-valued base learner predictions.
 #'
 #' @param fun Function \code{fun(y, pred)} returning a numeric vector of length
-#'     \eqn{n} with per-observation losses \eqn{\ell(y_i, \hat{f}_i)}, where
-#'     \code{pred} is an \eqn{n \times d} numeric matrix.
+#'     \eqn{n} (the number of observations) with per-observation losses
+#'     \eqn{L(y_i, \hat{f}_i)}, where \code{pred} is an \eqn{n \times d}
+#'     numeric matrix of \eqn{d}-dimensional predictions \eqn{\hat{f}_i}.
 #' @param grad Optional function \code{grad(y, pred)} returning an
 #'     \eqn{n \times d} numeric matrix with entries
-#'     \eqn{\partial \ell(y_i, f) / \partial f_{r} \vert_{f = \hat{f}_i}}.
-#'     When \code{NULL}, stacking solvers compute gradients numerically.
+#'     \eqn{\partial L(y_i, f) / \partial f_{r} \vert_{f = \hat{f}_i}} for
+#'     coordinate \eqn{r \in \{1, \ldots, d\}}. When \code{NULL}, stacking
+#'     solvers compute gradients numerically.
 #' @param domain Numeric vector \code{c(lower, upper)} giving the valid domain
-#'     of linear combinations \eqn{\sum_{j=1}^J w_j \hat{f}_j}. Finite bounds
-#'     restrict data-driven weights to convex combinations (\code{"nnls1"},
-#'     \code{"singlebest"}, \code{"average"}). Default \code{c(-Inf, Inf)}.
+#'     of linear combinations \eqn{\sum_{j=1}^M w_j \hat{f}_{j}(X_i)} across
+#'     \eqn{M} base learners. Finite bounds restrict data-driven weights to
+#'     convex combinations (\code{"nnls1"}, \code{"singlebest"},
+#'     \code{"average"}). Default \code{c(-Inf, Inf)}.
 #' @param name Character label for diagnostics output. Default \code{"custom"}.
 #'
 #' @return An object of S3 class \code{"stack_loss"}.

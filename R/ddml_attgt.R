@@ -10,11 +10,15 @@
 #' \strong{Parameter of Interest:} \code{ddml_attgt} provides a
 #'     Double/Debiased Machine Learning estimator for the group-time
 #'     average treatment effects on the treated (GT-ATT) in the
-#'     staggered adoption model. For each group \eqn{g} and time
-#'     period \eqn{t \ne g^*}, define the differenced outcome
-#'     \eqn{\Delta_g Y_{i,t} = Y_{i,t} - Y_{i,g^*}}, where \eqn{g^*}
-#'     is the universal base period (the latest observed period strictly
-#'     prior to \eqn{g - a} for anticipation horizon \eqn{a \ge 0}). Let
+#'     staggered adoption model over \eqn{T} observed periods, given
+#'     outcomes \eqn{(Y_{i,1}, \ldots, Y_{i,T})}, first-treatment
+#'     period \eqn{G_i} (\code{0} or \code{Inf} if never treated), and
+#'     time-invariant controls \eqn{X_i}. For each treatment cohort
+#'     \eqn{g} and anticipation horizon \eqn{a \ge 0}, let \eqn{g^*}
+#'     denote the universal base period (the latest observed period
+#'     strictly prior to \eqn{g - a}). For each period
+#'     \eqn{t \ne g^*}, define the differenced outcome
+#'     \eqn{\Delta_g Y_{i,t} = Y_{i,t} - Y_{i,g^*}} and let
 #'     \eqn{C_{i,gt}} indicate eligible comparison units: never-treated
 #'     units (\eqn{G_i \in \{0, \infty\}}) under
 #'     \code{control_group = "nevertreated"}, and additionally units not
@@ -22,13 +26,22 @@
 #'     (\eqn{G_i \ne g} and \eqn{G_i > \max(t, g^*) + a}) under
 #'     \code{control_group = "notyettreated"}. The GT-ATT is:
 #'
-#' \deqn{\theta_0^{(g,t)} = E[\Delta_g Y_{i,t} | G_i = g]
-#'     - E[E[\Delta_g Y_{i,t} | X_i, C_{i,gt} = 1] | G_i = g]}
+#' \deqn{\theta_0^{(g,t)} = E[\Delta_g Y_{i,t} \mid G_i = g]
+#'     - E[E[\Delta_g Y_{i,t} \mid X_i, C_{i,gt} = 1] \mid G_i = g],}
 #'
-#' where \eqn{W_i \equiv (Y_{i,1}, \dots, Y_{i,T}, G_i, X_i)} is the
+#' where \eqn{W_i \equiv (Y_{i,1}, \ldots, Y_{i,T}, G_i, X_i)} is the
 #'     observed random vector. For post-treatment cells at \eqn{a = 0}
 #'     with \code{control_group = "notyettreated"}, \eqn{\max(t, g^*) = t},
 #'     recovering equation (22) of Ahrens et al. (2026).
+#'
+#' \strong{Nuisance Parameters:} For cell \eqn{(g, t)}, the nuisance
+#'     parameters are \eqn{\eta = (\ell^{(g,t)}, q^{(g,t)}, \pi^g)}
+#'     taking true values
+#'     \eqn{\ell_0^{(g,t)}(X_i) = E[\Delta_g Y_{i,t} \mid
+#'     C_{i,gt} = 1, X_i]},
+#'     \eqn{q_0^{(g,t)}(X_i) = \Pr(G_i = g \mid X_i,
+#'     \{G_i = g\} \cup \{C_{i,gt} = 1\})},
+#'     and \eqn{\pi_0^g = \Pr(G_i = g)}.
 #'
 #' \strong{Neyman Orthogonal Score:} The Neyman orthogonal score
 #'     is:
@@ -39,14 +52,6 @@
 #'     - \frac{q^{(g,t)}(X_i)\, C_{i,gt}\, (\Delta_g Y_{i,t}
 #'     - \ell^{(g,t)}(X_i))}{\pi^g (1 - q^{(g,t)}(X_i))}
 #'     - \frac{\mathbf{1}\{G_i = g\}}{\pi^g} \theta}
-#'
-#' where the nuisance parameters are
-#'     \eqn{\eta = (\ell, q, \pi)} taking true values
-#'     \eqn{\ell_0^{(g,t)}(X) = E[\Delta_g Y_{i,t} \mid
-#'     C_{i,gt} = 1, X_i]},
-#'     \eqn{q_0^{(g,t)}(X) = \Pr(G_i = g \mid X_i,
-#'     \{G_i = g\} \cup \{C_{i,gt} = 1\})},
-#'     and \eqn{\pi_0^g = \Pr(G_i = g)}.
 #'
 #' \strong{Jacobian:}
 #'
@@ -59,7 +64,7 @@
 #' @param y An \eqn{n \times T} numeric matrix of outcomes.
 #'     Row \eqn{i} corresponds to unit \eqn{i}, column \eqn{j}
 #'     to time period \code{t[j]}.
-#' @param X An \eqn{n \times p} matrix of time-invariant covariates,
+#' @param X An \eqn{n \times d_X} matrix of time-invariant covariates,
 #'     or \code{NULL}.
 #' @param t A numeric vector of length \eqn{T} giving the time
 #'     period labels (must match columns of \code{y}).

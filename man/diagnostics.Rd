@@ -24,9 +24,11 @@ learner diagnostics. Use \code{print()} for formatted output or
 \code{tidy()} for a flat data.frame.
 }
 \description{
-Computes per-learner diagnostics including MSPE, R-squared,
-ensemble weights, and optionally cross-validation comparison
-(CVC) p-values for each nuisance equation.
+Computes per-learner diagnostics including out-of-sample mean
+squared prediction error (MSPE, or evaluation loss), out-of-sample
+\eqn{R^2} (see \code{\link{crossval}}), ensemble weights, and
+optionally cross-validation with confidence (CVC; Lei, 2020)
+p-values for each nuisance equation.
 }
 \examples{
 \donttest{

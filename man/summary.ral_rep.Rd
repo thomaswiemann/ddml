@@ -36,26 +36,11 @@ Aggregates coefficient estimates and covariance matrices
 across independent replications.
 }
 \details{
-Let \eqn{\hat\theta_s} and \eqn{\hat\Sigma_s} denote
-the coefficient vector and sandwich covariance matrix
-from replication \eqn{s}.
-
-\strong{Coefficient aggregation.}
-For \code{"mean"}:
-\eqn{\tilde\theta = S^{-1} \sum_{s=1}^{S} \hat\theta_s}.
-For \code{"median"} and \code{"spectral"}:
-\eqn{\tilde\theta_j = \mathrm{median}_{s}(\hat\theta_{s,j})}.
-
-\strong{Covariance aggregation.}
-Define the inflated per-replication covariance as
-\deqn{V_s = \hat\Sigma_s + (\hat\theta_s - \tilde\theta)
-    (\hat\theta_s - \tilde\theta)^\top.}
-For \code{"mean"}:
-\eqn{\tilde\Sigma = S^{-1} \sum_{s=1}^{S} V_s}.
-For \code{"median"}:
-\eqn{\tilde\Sigma_{s,ij} = \mathrm{median}_{s}(V_{s,ij})}.
-For \code{"spectral"}:
-solved via \pkg{CVXR}, guaranteeing PSD.
+Aggregates point estimates and covariance matrices across the
+\eqn{S} replications using \code{\link{coef.ral_rep}} and
+\code{\link{vcov.ral_rep}}; see \code{\link{vcov.ral_rep}} for
+the aggregation formulas under \code{"median"}, \code{"mean"},
+and \code{"spectral"}.
 }
 \references{
 Chernozhukov V, Chetverikov D, Demirer M, Duflo E,

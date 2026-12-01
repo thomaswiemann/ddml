@@ -1,8 +1,10 @@
 #' Stacking Diagnostics for DDML Estimators
 #'
-#' Computes per-learner diagnostics including MSPE, R-squared,
-#' ensemble weights, and optionally cross-validation comparison
-#' (CVC) p-values for each nuisance equation.
+#' Computes per-learner diagnostics including out-of-sample mean
+#' squared prediction error (MSPE, or evaluation loss), out-of-sample
+#' \eqn{R^2} (see \code{\link{crossval}}), ensemble weights, and
+#' optionally cross-validation with confidence (CVC; Lei, 2020)
+#' p-values for each nuisance equation.
 #'
 #' @param object An object of class \code{ddml}.
 #' @param cvc Logical. Compute CVC p-values via multiplier
@@ -118,7 +120,7 @@ diagnostics <- function(object, cvc = FALSE,
   result
 }#DIAGNOSTICS
 
-# Cross-validation comparison p-values (Lei, 2020).
+# Cross-validation with confidence p-values (Lei, 2020).
 #
 # For each learner, tests whether it is significantly outperformed
 # by any other learner using a sup-type multiplier bootstrap on
@@ -160,7 +162,7 @@ cvc_pvalues <- function(fitted, splits, eq, bootnum = 500) {
   pvalues
 }#CVC_PVALUES
 
-# One-vs-many cross-validation comparison test.
+# One-vs-many cross-validation with confidence test.
 #
 # Tests whether learner i is dominated by any learner in the
 # comparison set. Uses a sup-type statistic with multiplier

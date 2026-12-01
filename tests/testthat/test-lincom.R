@@ -360,10 +360,17 @@ test_that("lincom_rep HC3 vcov works", {
   expect_equal(dim(V_hc3), c(p, p))
   expect_true(all(diag(V_hc3) > 0))
 
-  # Estimated weights with dfbeta_R on ddml_rep
+  # Estimated weights with dfbeta_R on ddml_rep (both unpacked and direct list)
   w <- lincom_weights_did(reps, type = "dynamic")
   lc_dyn <- lincom(reps, R = w$R, inf_func_R = w$inf_func_R,
                    dfbeta_R = w$dfbeta_R, labels = w$labels)
+  lc_dyn_list <- lincom(reps, w)
+  expect_equal(coef(lc_dyn_list), coef(lc_dyn))
+  expect_equal(vcov(lc_dyn_list, type = "HC3"), vcov(lc_dyn, type = "HC3"))
+  expect_equal(vcov(lincom(reps[[1]], w), type = "HC3"),
+               vcov(lincom(reps[[1]], R = w$R, inf_func_R = w$inf_func_R,
+                           dfbeta_R = w$dfbeta_R, labels = w$labels),
+                    type = "HC3"))
   V_dyn_hc3 <- vcov(lc_dyn, type = "HC3")
   expect_equal(dim(V_dyn_hc3), c(ncol(w$R), ncol(w$R)))
   expect_true(all(is.finite(V_dyn_hc3)))

@@ -80,7 +80,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -158,22 +158,24 @@ Estimator for the partially linear IV coefficient.
 \details{
 \strong{Parameter of Interest:} \code{ddml_pliv} provides a Double/Debiased
 Machine Learning estimator for the partially linear instrumental variable
-(IV) coefficient \eqn{\theta_0}, defined by the partially linear IV model:
+(IV) coefficient \eqn{\theta_0} given outcome \eqn{Y}, endogenous
+variables \eqn{D}, controls \eqn{X}, and instruments \eqn{Z}:
 
-\deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[Z\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
+\deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[Z\varepsilon] = 0, \quad E[\varepsilon \mid X] = 0,}
 
 where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector
-such that \eqn{E[\mathrm{Cov}(Z, D|X)]} has full column rank,
+such that \eqn{E[\mathrm{Cov}(Z, D \mid X)]} has full column rank,
 and \eqn{g_0(X)} is an unknown nuisance function.
+
+\strong{Nuisance Parameters:} The nuisance parameters are
+\eqn{\eta = (\ell, r_D, r_Z)} taking true values
+\eqn{\ell_0(X) = E[Y \mid X]}, \eqn{r_{D,0}(X) = E[D \mid X]},
+and \eqn{r_{Z,0}(X) = E[Z \mid X]}.
 
 \strong{Neyman Orthogonal Score:} In the just-identified case, the Neyman
 orthogonal score is:
 
 \deqn{m(W; \theta, \eta) = (Z - r_Z(X))[(Y - \ell(X)) - (D - r_D(X))^\top \theta]}
-
-where the nuisance parameters are \eqn{\eta = (\ell, r_D, r_Z)} taking
-true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_{D,0}(X) = E[D|X]}, and
-\eqn{r_{Z,0}(X) = E[Z|X]}.
 
 \strong{Jacobian:}
 

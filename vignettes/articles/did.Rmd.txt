@@ -104,18 +104,15 @@ summary(fit_ols)
 
 # Dynamic Aggregation via ``lincom``
 
-The ``lincom_weights_did`` function constructs the contrast matrix $R$, the influence function, and the leave-one-out perturbations for the estimated weights. The output is passed directly to ``lincom`` for inference. For the dynamic type, both pre-treatment (placebo) and post-treatment event times are included:
+The ``lincom_weights_did`` function constructs aggregation weights and weight influence functions for standard difference-in-differences target parameters, and its output passes directly to ``lincom``. Setting ``type = "dynamic"`` aggregates group-time effects by event time $e = t - g$ across both pre-treatment (placebo) and post-treatment horizons:
 
 ```{r}
 w_dyn <- lincom_weights_did(fit_ols, type = "dynamic")
-lc_dyn <- lincom(fit_ols, R = w_dyn$R,
-                 inf_func_R = w_dyn$inf_func_R,
-                 dfbeta_R = w_dyn$dfbeta_R,
-                 labels = w_dyn$labels)
+lc_dyn <- lincom(fit_ols, w_dyn)
 summary(lc_dyn)
 ```
 
-Pre-treatment event times (e < 0) serve as placebo tests: under the parallel trends assumption, these should be close to zero.
+Pre-treatment event times ($e < 0$) serve as placebo tests: under the parallel trends assumption, these should be close to zero.
 
 The ``plot`` method produces an event-study style coefficient plot:
 
@@ -167,10 +164,7 @@ fit_stack <- ddml_attgt(y, X, t = times, G = G,
 
 ```{r}
 w_dyn_s <- lincom_weights_did(fit_stack, type = "dynamic")
-lc_dyn_s <- lincom(fit_stack, R = w_dyn_s$R,
-                   inf_func_R = w_dyn_s$inf_func_R,
-                   dfbeta_R = w_dyn_s$dfbeta_R,
-                   labels = w_dyn_s$labels)
+lc_dyn_s <- lincom(fit_stack, w_dyn_s)
 summary(lc_dyn_s)
 ```
 
@@ -258,10 +252,7 @@ fit_rep <- ddml_replicate(
 ```{r}
 # lincom on replicated fits
 w_dyn_r <- lincom_weights_did(fit_rep, type = "dynamic")
-lc_dyn_r <- lincom(fit_rep, R = w_dyn_r$R,
-                   inf_func_R = w_dyn_r$inf_func_R,
-                   dfbeta_R = w_dyn_r$dfbeta_R,
-                   labels = w_dyn_r$labels)
+lc_dyn_r <- lincom(fit_rep, w_dyn_r)
 summary(lc_dyn_r)
 ```
 

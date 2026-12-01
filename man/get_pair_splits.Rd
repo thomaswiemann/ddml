@@ -23,8 +23,10 @@ pairs \eqn{1 \le k_1 < k_2 \le K}, each containing \code{k1},
 }
 }
 \description{
-Given \eqn{K \ge 3} outer cross-fitting folds, constructs inner
-validation folds for each outer training set \eqn{I \setminus I_k} by
-reusing the remaining \eqn{K - 1} outer folds, together with the
-\eqn{\binom{K}{2}} unordered fold pairs for symmetric training reuse.
+Given \eqn{K \ge 3} outer cross-fitting folds
+\eqn{\{I_k\}_{k=1}^{K}} partitioning \eqn{I = \{1, \ldots, n\}},
+constructs inner validation folds for each outer training set
+\eqn{I_k^c = I \setminus I_k} by reusing the remaining \eqn{K - 1}
+outer folds, together with the \eqn{\binom{K}{2}} unordered fold pairs
+for symmetric training reuse.
 }

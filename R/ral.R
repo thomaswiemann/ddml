@@ -19,24 +19,27 @@
 #'     This is the base class for all influence-function-based
 #'     inference in \pkg{ddml}.
 #'
-#' @details A regular asymptotically linear (RAL) estimator
+#' @details Given an observed sample \eqn{\{W_i\}_{i=1}^{n}} and a
+#'     \eqn{p}-dimensional target parameter \eqn{\theta_0 \in \mathbb{R}^p},
+#'     a regular asymptotically linear (RAL) estimator
 #'     \eqn{\hat\theta} satisfies
 #'
 #' \deqn{\hat\theta - \theta_0 = \frac{1}{n} \sum_{i=1}^{n}
 #'   \phi(W_i; \theta_0) + o_p(n^{-1/2}),}
 #'
-#' where \eqn{\phi(W_i; \theta_0)} is the \emph{influence
-#' function}. This package stores the estimated influence
-#' function \eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta)}
-#' in the \code{inf_func} slot.
+#' where \eqn{\phi(W_i; \theta_0) \in \mathbb{R}^p} is the
+#' \emph{influence function}. This package stores the estimated
+#' influence function \eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta)}
+#' in the \code{inf_func} slot across \code{nfit = ncol(coefficients)}
+#' fits.
 #'
 #' When an observation-level derivative
 #' \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
 #' is available (stored in \code{dinf_dtheta}), \code{ral()}
-#' constructs the leave-one-out parameter perturbations
-#' \eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) for HC3
-#' inference; see \code{\link{dfbeta.ral}},
-#' \code{\link{hatvalues.ral}}, and \code{\link{vcov.ral}}.
+#' computes the one-step leave-one-out coefficient changes
+#' \eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) used for HC3
+#' inference; see \code{\link{hatvalues.ral}} and
+#' \code{\link{vcov.ral}}.
 #'
 #' The RAL framework is estimator-agnostic: it consumes
 #' pre-computed influence functions and does not prescribe how
@@ -58,7 +61,7 @@
 #'     \code{hatvalues} and default \code{dfbeta}.
 #' @param dfbeta Optional 3D array of dimension
 #'     \eqn{n \times p \times}{n x p x} \code{nfit}.
-#'     Leave-one-out parameter perturbations
+#'     One-step leave-one-out coefficient changes
 #'     \eqn{\Delta_i\hat\theta} used for HC3 inference; see
 #'     \code{\link{dfbeta.ral}}. By default, computed from
 #'     \code{inf_func}, \code{dinf_dtheta}, and
@@ -197,49 +200,74 @@ nobs.ral <- function(object, ...) {
   object$nobs
 }#NOBS.RAL
 
-#' Extract Leverage (Hat Values)
+#' Deletion Diagnostics for RAL Estimators
 #'
-#' @description Computes the scalar observation leverage (hat values)
-#'     for a RAL estimator.
+#' @description Computes leave-one-out deletion diagnostics (hat
+#'     values and coefficient changes; see
+#'     \code{\link[stats]{influence.measures}}) for a \code{ral}
+#'     object.
 #'
-#' @details The scalar leverage for observation \eqn{i} is
-#'
-#' \deqn{h_i(\theta)
-#'   = -\mathrm{tr}\!\left(
-#'   \frac{1}{n}
-#'   \frac{\partial \phi_i(\theta)}
-#'   {\partial \theta^\top}
-#' \right).}
-#'
-#' The sample analog replaces \eqn{\phi_i(\theta)} with its
-#' estimate \eqn{\hat\phi_i}:
-#' \eqn{\hat{h}_i = -\frac{1}{n}\,\mathrm{tr}(\hat{A}_i)}, where
-#' \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
-#' is stored in \code{dinf_dtheta}. For DML estimators with
-#' \eqn{\phi_\theta(W_i; \theta, \eta, J) = -J^{-1}\,m(W_i;
-#' \theta, \eta)} (see \code{\link{ddml-intro}}), holding
-#' \eqn{J} fixed gives
+#' @details Let \eqn{n} denote the sample size, \eqn{p = \dim\hat\theta}
+#'     the parameter dimension, \eqn{I_p} the \eqn{p \times p} identity
+#'     matrix, and \eqn{\hat\phi_i} the estimated influence function
+#'     (\code{inf_func}). From the observation-level derivative
+#'     \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
+#'     stored in \code{dinf_dtheta}, define the \eqn{p \times p}
+#'     observation hat matrix \eqn{\hat{H}_i = -\hat{A}_i / n}. For DML
+#'     estimators with \eqn{\phi(W_i; \theta, \eta, J) = -J^{-1}\,m(W_i;
+#'     \theta, \eta)} (see \code{\link{ddml-intro}}, where \eqn{k(i)}
+#'     denotes the cross-fitting fold containing observation \eqn{i}),
+#'     holding \eqn{J} fixed gives
 #'
 #' \deqn{A_i(\theta, \eta, J)
-#'   = \frac{\partial \phi_\theta(W_i; \theta, \eta, J)}
+#'   = \frac{\partial \phi(W_i; \theta, \eta, J)}
 #'   {\partial \theta^\top}
 #'   = -J^{-1}\frac{\partial m(W_i; \theta, \eta)}
 #'   {\partial \theta^\top},}
 #'
-#' so \eqn{\hat{h}_i = \frac{1}{n}\,\mathrm{tr}\!\left(
-#' \hat{J}^{-1}\,\partial m(W_i; \hat\theta, \hat\eta_{-k(i)})
-#' / \partial \theta^\top\right)}. For leave-one-out parameter
-#' perturbations and HC3 variance estimation, see
-#' \code{\link{dfbeta.ral}} and \code{\link{vcov.ral}}.
+#' so \eqn{\hat{H}_i = \frac{1}{n}\,\hat{J}^{-1}\,\partial m(W_i;
+#' \hat\theta, \hat\eta_{-k(i)}) / \partial \theta^\top}.
+#'
+#' \strong{Hat values (\code{hatvalues}).} The scalar leverage for
+#' observation \eqn{i} is the trace of \eqn{\hat{H}_i}:
+#'
+#' \deqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)
+#'   = -\frac{1}{n}\,\mathrm{tr}(\hat{A}_i).}
+#'
+#' \strong{Coefficient changes (\code{dfbeta}).} Writing
+#' \eqn{\hat\theta^{(-i)}} for the one-step estimate obtained when
+#' observation \eqn{i} is dropped, the change in the estimated
+#' coefficients is
+#'
+#' \deqn{\Delta_i\hat\theta
+#'   = \hat\theta - \hat\theta^{(-i)}
+#'   = \frac{1}{n}\,(I_p - \hat{H}_i)^{-1}\hat\phi_i.}
+#'
+#' When \code{cluster_variable} identifies \eqn{G < n} clusters
+#' \eqn{C_1, \ldots, C_G}, observation \eqn{i} uses the cluster hat
+#' matrix \eqn{\hat{H}_g = -\frac{1}{n}\sum_{j \in C_g} \hat{A}_j} for
+#' its cluster \eqn{g = g(i)}:
+#'
+#' \deqn{\Delta_i\hat\theta
+#'   = \frac{1}{n}\,(I_p - \hat{H}_{g(i)})^{-1}\hat\phi_i,}
+#'
+#' so summing within cluster \eqn{g} recovers the one-step change
+#' \eqn{\Delta_g\hat\theta = \sum_{i \in C_g} \Delta_i\hat\theta
+#' = \hat\theta - \hat\theta^{(-g)}} when cluster \eqn{C_g} is dropped.
 #'
 #' @param model An object inheriting from class \code{ral}.
-#' @param fit_idx Integer index of the fit to extract leverage
-#'     values for. Defaults to 1.
+#' @param fit_idx Integer index of the fit to extract diagnostics
+#'     for. Defaults to 1.
 #' @param ... Currently unused.
 #'
-#' @return A numeric vector of leverage values.
+#' @return \code{hatvalues} returns a numeric vector of length \eqn{n}
+#'     containing the hat values. \code{dfbeta} returns a numeric
+#'     \eqn{n \times p}{n x p} matrix whose \eqn{i}-th row gives the
+#'     one-step change in the estimated coefficients when observation
+#'     \eqn{i} is dropped.
 #'
-#' @seealso \code{\link{dfbeta.ral}}, \code{\link{vcov.ral}}
+#' @seealso \code{\link[stats]{influence.measures}},
+#'     \code{\link{vcov.ral}}, \code{\link{lincom}}
 #'
 #' @importFrom stats hatvalues
 #' @method hatvalues ral
@@ -263,51 +291,7 @@ hatvalues.ral <- function(model, fit_idx = 1, ...) {
   as.vector(h)
 }#HATVALUES.RAL
 
-#' Extract Leave-One-Out Parameter Perturbations (DFBETA)
-#'
-#' @description Extracts the one-step leave-one-out parameter
-#'     perturbations for a RAL estimator, used directly for HC3
-#'     variance estimation.
-#'
-#' @details Let \eqn{\hat\phi_i} denote the estimated influence
-#'     function (\code{inf_func}) and
-#'     \eqn{\hat{H}_i = -\hat{A}_i / n} the observation hat
-#'     matrix constructed from \code{dinf_dtheta}
-#'     (\eqn{\hat{A}_i = \partial \hat\phi_i / \partial
-#'     \theta^\top}, computed holding cross-fitted nuisances
-#'     and \eqn{\hat{J}} fixed for DML estimators; see
-#'     \code{\link{hatvalues.ral}}). Without clustering, the
-#'     one-step leave-one-out parameter perturbation for
-#'     observation \eqn{i} is
-#'
-#' \deqn{\Delta_i\hat\theta
-#'   = \hat\theta - \hat\theta^{(-i)}
-#'   = \frac{1}{n}\,(I_p - \hat{H}_i)^{-1}\hat\phi_i.}
-#'
-#' When \code{cluster_variable} identifies \eqn{G < n} clusters
-#' \eqn{C_1, \ldots, C_G}, observation \eqn{i} uses the cluster
-#' hat matrix \eqn{\hat{H}_g = -\frac{1}{n}\sum_{j \in C_g}
-#' \hat{A}_j} for its cluster \eqn{g = g(i)}:
-#'
-#' \deqn{\Delta_i\hat\theta
-#'   = \frac{1}{n}\,(I_p - \hat{H}_{g(i)})^{-1}\hat\phi_i,}
-#'
-#' so summing within cluster \eqn{g} recovers the
-#' leave-one-cluster-out perturbation
-#' \eqn{\Delta_g\hat\theta = \sum_{i \in C_g} \Delta_i\hat\theta
-#' = \hat\theta - \hat\theta^{(-g)}}.
-#'
-#' @param model An object inheriting from class \code{ral}.
-#' @param fit_idx Integer index of the fit to extract
-#'     perturbations for. Defaults to 1.
-#' @param ... Currently unused.
-#'
-#' @return A numeric \eqn{n \times p}{n x p} matrix of
-#'     leave-one-out parameter perturbations.
-#'
-#' @seealso \code{\link{hatvalues.ral}}, \code{\link{vcov.ral}},
-#'     \code{\link{lincom}}
-#'
+#' @rdname hatvalues.ral
 #' @importFrom stats dfbeta
 #' @method dfbeta ral
 #' @export
@@ -430,34 +414,37 @@ compute_dfbeta <- function(inf_func, dinf_dtheta, cluster_variable = NULL) {
 #' @description Computes a heteroskedasticity-robust
 #'     variance-covariance matrix.
 #'
-#' @details Let \eqn{\hat\phi_i} denote the estimated
-#'     influence function at observation \eqn{i} and
-#'     \eqn{\Delta_i\hat\theta} the leave-one-out parameter
-#'     perturbation (see \code{\link{dfbeta.ral}}). Three
-#'     variance estimators are available:
+#' @details Let \eqn{n} denote the sample size, \eqn{p = \dim\hat\theta}
+#'     the parameter dimension, \eqn{I_p} the \eqn{p \times p} identity
+#'     matrix, \eqn{\hat\phi_i} the estimated influence function at
+#'     observation \eqn{i}, and \eqn{\Delta_i\hat\theta} the one-step
+#'     leave-one-out change in \eqn{\hat\theta} (see
+#'     \code{\link{dfbeta.ral}}). Three finite-sample covariance
+#'     estimators are available:
 #'
 #' \strong{HC0}:
-#' \deqn{V_{\mathrm{HC0}} = \frac{1}{n^2}\sum_{i=1}^{n}
+#' \deqn{\hat{V}_{\mathrm{HC0}} = \frac{1}{n^2}\sum_{i=1}^{n}
 #'   \hat\phi_i\,\hat\phi_i^\top}
 #'
 #' \strong{HC1} (default):
-#' \deqn{V_{\mathrm{HC1}} = \frac{n}{n - p}\,V_{\mathrm{HC0}}}
+#' \deqn{\hat{V}_{\mathrm{HC1}} = \frac{n}{n - p}\,\hat{V}_{\mathrm{HC0}}}
 #'
 #' \strong{HC3}:
-#' \deqn{V_{\mathrm{HC3}}
+#' \deqn{\hat{V}_{\mathrm{HC3}}
 #'   = \sum_{i=1}^{n} (\Delta_i\hat\theta)\,(\Delta_i\hat\theta)^\top
 #'   = \frac{1}{n^2}\sum_{i=1}^{n} \tilde\phi_i\,\tilde\phi_i^\top,}
 #'
 #' where \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta
 #' = (I_p - \hat{H}_i)^{-1}\hat\phi_i} is the jackknife
-#' influence function constructed holding cross-fitted
-#' nuisances and \eqn{\hat{J}} fixed (see
-#' \code{\link{dfbeta.ral}}). For unclustered joint linear/IV
-#' estimators where \eqn{\hat{H}_i} has rank one along
+#' influence function with observation hat matrix \eqn{\hat{H}_i}
+#' (see \code{\link{dfbeta.ral}}; constructed holding cross-fitted
+#' nuisances and sample Jacobian \eqn{\hat{J}} fixed for DML
+#' estimators, see \code{\link{ddml-intro}}). For unclustered joint
+#' linear/IV estimators where \eqn{\hat{H}_i} has rank one along
 #' \eqn{\hat\phi_i},
-#' \eqn{\tilde\phi_i = \hat\phi_i / (1 - \hat{h}_i)} with
-#' scalar leverage \eqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)};
-#' see \code{\link{hatvalues.ral}}.
+#' \eqn{\tilde\phi_i = \hat\phi_i / (1 - \hat{h}_i)} with scalar
+#' leverage \eqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)}; see
+#' \code{\link{hatvalues.ral}}.
 #'
 #' \strong{Cluster-robust inference.} When
 #' \code{cluster_variable} is non-\code{NULL} and identifies
@@ -471,13 +458,14 @@ compute_dfbeta <- function(inf_func, dinf_dtheta, cluster_variable = NULL) {
 #'
 #' where \eqn{\Delta_g\hat\theta = \sum_{i \in C_g}
 #' \Delta_i\hat\theta = \frac{1}{G}(I_p - \hat{H}_g)^{-1}
-#' \hat\Phi_g}, giving
+#' \hat\Phi_g} with cluster hat matrix \eqn{\hat{H}_g} (see
+#' \code{\link{dfbeta.ral}}), giving
 #'
-#' \deqn{V_{\mathrm{HC0}} = \frac{1}{G^2} \sum_{g=1}^{G}
+#' \deqn{\hat{V}_{\mathrm{HC0}} = \frac{1}{G^2} \sum_{g=1}^{G}
 #'   \hat\Phi_g\,\hat\Phi_g^\top, \qquad
-#'   V_{\mathrm{HC1}} = \frac{G}{G - p}\,V_{\mathrm{HC0}},
+#'   \hat{V}_{\mathrm{HC1}} = \frac{G}{G - p}\,\hat{V}_{\mathrm{HC0}},
 #'   \qquad
-#'   V_{\mathrm{HC3}} = \frac{1}{G^2} \sum_{g=1}^{G}
+#'   \hat{V}_{\mathrm{HC3}} = \frac{1}{G^2} \sum_{g=1}^{G}
 #'   \tilde\Phi_g\,\tilde\Phi_g^\top
 #'   = \sum_{g=1}^{G} (\Delta_g\hat\theta)\,(\Delta_g\hat\theta)^\top.}
 #'
@@ -532,14 +520,18 @@ vcov.ral <- function(object, fit_idx = 1,
 #' @description Computes confidence intervals for one or more
 #'     parameters.
 #'
-#' @details Pointwise intervals take the form
-#'     \eqn{\hat\theta_k \pm z_{1 - \alpha/2}\,\mathrm{SE}(\hat\theta_k)}
-#'     with standard errors from \code{\link{vcov.ral}}. When
-#'     \code{uniform = TRUE}, simultaneous critical values over
-#'     \code{parm} are computed via the Gaussian multiplier
-#'     bootstrap of Chernozhukov et al. (2013), applied to
-#'     \eqn{\hat\phi_i} for \code{type = "HC0"} or \code{"HC1"}
-#'     and to \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta} (see
+#' @details For component \eqn{k \in \{1, \ldots, p\}} and
+#'     significance level \eqn{\alpha = 1 -} \code{level},
+#'     pointwise intervals take the form
+#'     \eqn{\hat\theta_k \pm z_{1 - \alpha/2}\,\mathrm{SE}(\hat\theta_k)},
+#'     where \eqn{z_{1 - \alpha/2}} is the \eqn{(1 - \alpha/2)}
+#'     standard normal quantile and standard errors come from
+#'     \code{\link{vcov.ral}}. When \code{uniform = TRUE},
+#'     simultaneous critical values over \code{parm} are computed
+#'     via the Gaussian multiplier bootstrap of Chernozhukov et al.
+#'     (2013), applied to \eqn{\hat\phi_i} for
+#'     \code{type = "HC0"} or \code{"HC1"} and to
+#'     \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta} (see
 #'     \code{\link{dfbeta.ral}}) for \code{type = "HC3"}
 #'     (aggregated to cluster level when
 #'     \code{cluster_variable} identifies \eqn{G < n} clusters).
@@ -660,7 +652,7 @@ confint.ral <- function(object, parm = NULL, level = 0.95,
 #' @return An object of class \code{summary.ral} with:
 #' \describe{
 #'     \item{\code{coefficients}}{A 3-dimensional array
-#'         (\eqn{p \times 4 \times}{p x 4 x} nfit).}
+#'         (\eqn{p \times 4 \times}{p x 4 x} \code{nfit}).}
 #'     \item{\code{type}}{The HC type used.}
 #'     \item{\code{nobs}}{Number of observations.}
 #' }

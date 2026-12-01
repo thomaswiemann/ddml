@@ -67,21 +67,20 @@ loss. Default is \code{\link{stack_loss_mse}()}.}
 \code{crossval} returns a list containing the following components:
 \describe{
 \item{\code{mspe}}{A vector of out-of-sample loss estimates,
-each corresponding to a base learner (in chronological
-order).}
-\item{\code{r2}}{A vector of cross-validated \eqn{R^2}
-values, each corresponding to a base learner (in
-chronological order).}
-\item{\code{cv_fitted}}{A matrix of out-of-sample predictions,
-each column corresponding to a base learner (in
-chronological order).}
-\item{\code{cv_resid}}{A matrix of out-of-sample residuals,
-each column corresponding to a base learner (in
-chronological order).}
+one per base learner (in chronological order).}
+\item{\code{r2}}{A vector of cross-validated out-of-sample
+\eqn{R^2} values, one per base learner (\code{NA} when
+\code{loss} takes negative values).}
+\item{\code{cv_fitted}}{A matrix (or 3D array when predictions
+are vector-valued, \eqn{d > 1}) of out-of-sample
+predictions, one column/slice per base learner.}
+\item{\code{cv_resid}}{A matrix of out-of-sample residuals
+(\code{y - cv_fitted}), one column per base learner, or
+\code{NULL} when \eqn{d > 1}.}
 \item{\code{cv_loss}}{A matrix of per-observation out-of-sample
-losses, each column corresponding to a base learner.}
-\item{\code{cv_subsamples}}{Pass-through of
-\code{cv_subsamples}. See above.}
+losses, one column per base learner.}
+\item{\code{cv_subsamples}}{List of fold index vectors used
+for cross-validation.}
 }
 }
 \description{
@@ -89,39 +88,47 @@ Estimator of the mean squared prediction error of
 different learners using cross-validation.
 }
 \details{
-\code{crossval} estimates the mean squared prediction error
-(MSPE) of \eqn{J} base learners via \eqn{K}-fold
-cross-validation. It is the inner workhorse of the stacking
-machinery used by \code{\link{ensemble_weights}} to determine
-ensemble weights.
+\code{crossval} estimates the out-of-sample mean squared
+prediction error (MSPE)---or, more generally, the mean
+evaluation loss under \code{loss}---of \eqn{M} base learners
+(\code{length(learners)}) via \eqn{K_{\mathrm{cv}}}-fold
+cross-validation (\code{cv_folds}). It is the inner workhorse
+of the stacking machinery used by
+\code{\link{ensemble_weights}} to determine ensemble weights.
 
-Given a generic conditional expectation function \eqn{f_0(\cdot)}
-(e.g., \eqn{E[Y\vert X]}, \eqn{E[D\vert X]}), let
-\eqn{\{I_1, \ldots, I_K\}} be a \eqn{K}-fold partition of
-\eqn{\{1, \ldots, n\}} and let \eqn{\hat{f}_j^{(-k)}} denote
-learner \eqn{j} trained on all observations outside fold
-\eqn{I_k}. The out-of-sample residual for observation
-\eqn{i \in I_k} is
+Given data \eqn{\{(y_i, X_i)\}_{i=1}^{n}} and target function
+\eqn{f_0(X) = E[y \mid X]} (or \eqn{\arg\min_f E[L(y, f(X))]}
+under a general loss \eqn{L} supplied via \code{loss}), let
+\eqn{\{I_v\}_{v=1}^{K_{\mathrm{cv}}}} partition
+\eqn{\{1, \ldots, n\}} with training complements
+\eqn{I_v^c = \{1, \ldots, n\} \setminus I_v}, and let
+\eqn{\hat{f}_{j,-v}} denote base learner
+\eqn{j \in \{1, \ldots, M\}} fit on \eqn{I_v^c}. For
+observation \eqn{i \in I_v}, the out-of-sample residual (when
+predictions are scalar) is
 
-\eqn{\hat{e}_{i,j} = y_i - \hat{f}_j^{(-k)}(X_i).}
+\deqn{\hat{e}_{i,j} = y_i - \hat{f}_{j,-v}(X_i).}
 
-Since every observation belongs to exactly one fold, this yields a
-complete \eqn{n \times J} residual matrix. The cross-validated
-MSPE for learner \eqn{j} is
+Under default squared-error loss
+\eqn{L(y, f) = \|y - f\|_2^2}, the cross-validated MSPE for
+learner \eqn{j} is
 
-\eqn{\widehat{\textrm{MSPE}}_j = n^{-1} \sum_{i=1}^{n} \hat{e}_{i,j}^2,}
+\deqn{\widehat{\mathrm{MSPE}}_j = \frac{1}{n} \sum_{v=1}^{K_{\mathrm{cv}}}
+  \sum_{i \in I_v} L\!\left(y_i, \hat{f}_{j,-v}(X_i)\right)
+  = \frac{1}{n} \sum_{i=1}^{n} \hat{e}_{i,j}^2,}
 
-and the cross-validated \eqn{R^2} compares against the out-of-fold
-constant predictor \eqn{\bar{y}_{(-k)} = \vert I_{-k}\vert^{-1}
-    \sum_{m \notin I_k} y_m}:
+and the cross-validated out-of-sample \eqn{R^2} compares against
+the cross-fitted constant predictor
+\eqn{\hat{c}_{-v} \in \arg\min_c \vert I_v^c\vert^{-1}
+    \sum_{m \in I_v^c} L(y_m, c)} (which equals the training-fold
+mean \eqn{\bar{y}_{-v}} under squared error):
 
-\eqn{\hat{R}^2_j = 1 - \widehat{\textrm{MSPE}}_j \,/\,
-    \widehat{\textrm{MSPE}}_0,}
+\deqn{\hat{R}^2_j = 1 - \frac{\widehat{\mathrm{MSPE}}_j}
+  {\widehat{\mathrm{MSPE}}_0}, \qquad
+  \widehat{\mathrm{MSPE}}_0 = \frac{1}{n} \sum_{v=1}^{K_{\mathrm{cv}}}
+  \sum_{i \in I_v} L(y_i, \hat{c}_{-v}),}
 
-where \eqn{\widehat{\textrm{MSPE}}_0 = n^{-1} \sum_{k=1}^{K}
-    \sum_{i \in I_k} (y_i - \bar{y}_{(-k)})^2} (and analogously using
-the cross-fitted constant minimizer under general non-negative
-\code{loss}).
+returning \code{NA} when \eqn{L} takes negative values.
 }
 \examples{
 # Construct variables from the included Angrist & Evans (1998) data

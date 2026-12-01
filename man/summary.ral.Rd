@@ -24,7 +24,7 @@
 An object of class \code{summary.ral} with:
 \describe{
 \item{\code{coefficients}}{A 3-dimensional array
-(\eqn{p \times 4 \times}{p x 4 x} nfit).}
+(\eqn{p \times 4 \times}{p x 4 x} \code{nfit}).}
 \item{\code{type}}{The HC type used.}
 \item{\code{nobs}}{Number of observations.}
 }

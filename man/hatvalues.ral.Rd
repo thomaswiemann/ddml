@@ -2,56 +2,84 @@
 % Please edit documentation in R/ral.R
 \name{hatvalues.ral}
 \alias{hatvalues.ral}
-\title{Extract Leverage (Hat Values)}
+\alias{dfbeta.ral}
+\title{Deletion Diagnostics for RAL Estimators}
 \usage{
 \method{hatvalues}{ral}(model, fit_idx = 1, ...)
+
+\method{dfbeta}{ral}(model, fit_idx = 1, ...)
 }
 \arguments{
 \item{model}{An object inheriting from class \code{ral}.}
 
-\item{fit_idx}{Integer index of the fit to extract leverage
-values for. Defaults to 1.}
+\item{fit_idx}{Integer index of the fit to extract diagnostics
+for. Defaults to 1.}
 
 \item{...}{Currently unused.}
 }
 \value{
-A numeric vector of leverage values.
+\code{hatvalues} returns a numeric vector of length \eqn{n}
+containing the hat values. \code{dfbeta} returns a numeric
+\eqn{n \times p}{n x p} matrix whose \eqn{i}-th row gives the
+one-step change in the estimated coefficients when observation
+\eqn{i} is dropped.
 }
 \description{
-Computes the scalar observation leverage (hat values)
-for a RAL estimator.
+Computes leave-one-out deletion diagnostics (hat
+values and coefficient changes; see
+\code{\link[stats]{influence.measures}}) for a \code{ral}
+object.
 }
 \details{
-The scalar leverage for observation \eqn{i} is
-
-\deqn{h_i(\theta)
-  = -\mathrm{tr}\!\left(
-  \frac{1}{n}
-  \frac{\partial \phi_i(\theta)}
-  {\partial \theta^\top}
-\right).}
-
-The sample analog replaces \eqn{\phi_i(\theta)} with its
-estimate \eqn{\hat\phi_i}:
-\eqn{\hat{h}_i = -\frac{1}{n}\,\mathrm{tr}(\hat{A}_i)}, where
+Let \eqn{n} denote the sample size, \eqn{p = \dim\hat\theta}
+the parameter dimension, \eqn{I_p} the \eqn{p \times p} identity
+matrix, and \eqn{\hat\phi_i} the estimated influence function
+(\code{inf_func}). From the observation-level derivative
 \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
-is stored in \code{dinf_dtheta}. For DML estimators with
-\eqn{\phi_\theta(W_i; \theta, \eta, J) = -J^{-1}\,m(W_i;
-\theta, \eta)} (see \code{\link{ddml-intro}}), holding
-\eqn{J} fixed gives
+stored in \code{dinf_dtheta}, define the \eqn{p \times p}
+observation hat matrix \eqn{\hat{H}_i = -\hat{A}_i / n}. For DML
+estimators with \eqn{\phi(W_i; \theta, \eta, J) = -J^{-1}\,m(W_i;
+    \theta, \eta)} (see \code{\link{ddml-intro}}, where \eqn{k(i)}
+denotes the cross-fitting fold containing observation \eqn{i}),
+holding \eqn{J} fixed gives
 
 \deqn{A_i(\theta, \eta, J)
-  = \frac{\partial \phi_\theta(W_i; \theta, \eta, J)}
+  = \frac{\partial \phi(W_i; \theta, \eta, J)}
   {\partial \theta^\top}
   = -J^{-1}\frac{\partial m(W_i; \theta, \eta)}
   {\partial \theta^\top},}
 
-so \eqn{\hat{h}_i = \frac{1}{n}\,\mathrm{tr}\!\left(
-\hat{J}^{-1}\,\partial m(W_i; \hat\theta, \hat\eta_{-k(i)})
-/ \partial \theta^\top\right)}. For leave-one-out parameter
-perturbations and HC3 variance estimation, see
-\code{\link{dfbeta.ral}} and \code{\link{vcov.ral}}.
+so \eqn{\hat{H}_i = \frac{1}{n}\,\hat{J}^{-1}\,\partial m(W_i;
+\hat\theta, \hat\eta_{-k(i)}) / \partial \theta^\top}.
+
+\strong{Hat values (\code{hatvalues}).} The scalar leverage for
+observation \eqn{i} is the trace of \eqn{\hat{H}_i}:
+
+\deqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)
+  = -\frac{1}{n}\,\mathrm{tr}(\hat{A}_i).}
+
+\strong{Coefficient changes (\code{dfbeta}).} Writing
+\eqn{\hat\theta^{(-i)}} for the one-step estimate obtained when
+observation \eqn{i} is dropped, the change in the estimated
+coefficients is
+
+\deqn{\Delta_i\hat\theta
+  = \hat\theta - \hat\theta^{(-i)}
+  = \frac{1}{n}\,(I_p - \hat{H}_i)^{-1}\hat\phi_i.}
+
+When \code{cluster_variable} identifies \eqn{G < n} clusters
+\eqn{C_1, \ldots, C_G}, observation \eqn{i} uses the cluster hat
+matrix \eqn{\hat{H}_g = -\frac{1}{n}\sum_{j \in C_g} \hat{A}_j} for
+its cluster \eqn{g = g(i)}:
+
+\deqn{\Delta_i\hat\theta
+  = \frac{1}{n}\,(I_p - \hat{H}_{g(i)})^{-1}\hat\phi_i,}
+
+so summing within cluster \eqn{g} recovers the one-step change
+\eqn{\Delta_g\hat\theta = \sum_{i \in C_g} \Delta_i\hat\theta
+= \hat\theta - \hat\theta^{(-g)}} when cluster \eqn{C_g} is dropped.
 }
 \seealso{
-\code{\link{dfbeta.ral}}, \code{\link{vcov.ral}}
+\code{\link[stats]{influence.measures}},
+\code{\link{vcov.ral}}, \code{\link{lincom}}
 }

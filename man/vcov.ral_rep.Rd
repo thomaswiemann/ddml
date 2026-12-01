@@ -46,9 +46,10 @@ variation via
 \deqn{V_s = \hat{V}_s
   + (\hat\theta_s - \tilde\theta)(\hat\theta_s - \tilde\theta)^\top,}
 
-and summarized across \eqn{s = 1, \ldots, S} by the
-element-wise median (\code{"median"}, default), arithmetic
+and summarized across \eqn{s = 1, \ldots, S} to form \eqn{\tilde{V}}
+by the element-wise median (\code{"median"}, default), arithmetic
 mean (\code{"mean"}), or operator-norm geometric median
+\eqn{\arg\min_{V \succeq 0} \sum_{s=1}^{S} \|V_s - V\|_{\mathrm{op}}}
 (\code{"spectral"}).
 }
 \references{

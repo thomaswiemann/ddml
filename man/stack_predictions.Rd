@@ -19,12 +19,13 @@ stack_predictions(
 )
 }
 \arguments{
-\item{y}{Outcome vector of length \eqn{n} or numeric matrix with \eqn{n}
-rows.}
+\item{y}{Outcome vector of length \eqn{n} (number of observations) or
+numeric matrix with \eqn{n} rows.}
 
-\item{cf_fitted_bylearner}{Out-of-sample base learner predictions: either an
-\eqn{n \times J} matrix (\eqn{d = 1}) or an \eqn{n \times d \times J}
-numeric array (\eqn{d \ge 1}).}
+\item{cf_fitted_bylearner}{Out-of-sample base learner predictions across
+\eqn{M} base learners: either an \eqn{n \times M} matrix (scalar
+predictions, \eqn{d = 1}) or an \eqn{n \times d \times M} numeric array
+(\eqn{d \ge 1}).}
 
 \item{ensemble_type}{Ensemble method to combine base learners into
 final estimate of the conditional expectation functions.
@@ -34,7 +35,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -47,8 +48,9 @@ Default is \code{\link{stack_loss_mse}()}.}
 
 \item{subsamples}{List of vectors with sample indices for cross-fitting.}
 
-\item{cv_fitted_byfold}{Optional list (length \eqn{K}) of inner
-out-of-fold prediction matrices or 3D arrays for each training fold.}
+\item{cv_fitted_byfold}{Optional list (length \eqn{K}, the number of outer
+cross-fitting folds in \code{subsamples}) of inner out-of-fold
+prediction matrices or 3D arrays for each training fold.}
 
 \item{cv_resid_byfold}{Optional list (length \eqn{K}) of inner
 cross-validation residual matrices (\eqn{d = 1}).}
@@ -63,9 +65,9 @@ learner in \code{learners} (in chronological order). Optional
 column names are used to name the estimation results
 corresponding to the custom ensemble specification.}
 
-\item{weights}{Optional pre-computed ensemble weights (\eqn{J \times E}
-matrix or \eqn{J \times E \times K} array). When supplied, weight
-optimization is skipped.}
+\item{weights}{Optional pre-computed ensemble weights (\eqn{M \times E}
+matrix or \eqn{M \times E \times K} array across \eqn{E} ensemble
+specifications). When supplied, weight optimization is skipped.}
 }
 \value{
 A list containing \code{cf_fitted}, \code{weights},

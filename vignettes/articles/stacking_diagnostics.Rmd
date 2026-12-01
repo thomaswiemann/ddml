@@ -73,43 +73,43 @@ print(diag)
 #> 
 #>   y_X_Z0:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2412 0.0302       0.8551
-#>  learner_2 0.2413 0.0296       0.0000
-#>  learner_3 0.2449 0.0151       0.0408
-#>  learner_4 0.2472 0.0058       0.1041
-#>      nnls1 0.2411 0.0306           NA
+#>  learner_1 0.2412 0.0306       0.8551
+#>  learner_2 0.2413 0.0300       0.0000
+#>  learner_3 0.2449 0.0155       0.0408
+#>  learner_4 0.2472 0.0062       0.1041
+#>      nnls1 0.2411 0.0310           NA
 #> 
 #>   y_X_Z1:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2417 0.0324       0.8226
-#>  learner_2 0.2417 0.0321       0.0000
-#>  learner_3 0.2458 0.0159       0.0789
-#>  learner_4 0.2475 0.0092       0.0985
-#>      nnls1 0.2415 0.0329           NA
+#>  learner_1 0.2417 0.0326       0.8226
+#>  learner_2 0.2417 0.0324       0.0000
+#>  learner_3 0.2458 0.0161       0.0789
+#>  learner_4 0.2475 0.0095       0.0985
+#>      nnls1 0.2415 0.0331           NA
 #> 
 #>   D_X_Z0:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2091 0.0793       0.6555
-#>  learner_2 0.2091 0.0793       0.0000
-#>  learner_3 0.2144 0.0560       0.0999
-#>  learner_4 0.2125 0.0642       0.2446
-#>      nnls1 0.2085 0.0818           NA
+#>  learner_1 0.2091 0.0799       0.6555
+#>  learner_2 0.2091 0.0799       0.0000
+#>  learner_3 0.2144 0.0566       0.0999
+#>  learner_4 0.2125 0.0647       0.2446
+#>      nnls1 0.2085 0.0823           NA
 #> 
 #>   D_X_Z1:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2233 0.0823       0.0000
-#>  learner_2 0.2232 0.0826       0.7243
-#>  learner_3 0.2296 0.0561       0.0440
-#>  learner_4 0.2266 0.0684       0.2317
-#>      nnls1 0.2228 0.0842           NA
+#>  learner_1 0.2233 0.0824       0.0000
+#>  learner_2 0.2232 0.0828       0.7243
+#>  learner_3 0.2296 0.0562       0.0440
+#>  learner_4 0.2266 0.0685       0.2317
+#>      nnls1 0.2228 0.0843           NA
 #> 
 #>   Z_X:
 #>    learner   mspe      r2 weight_nnls1
-#>  learner_1 0.2502 -0.0012       0.0000
-#>  learner_2 0.2499 -0.0001       0.7551
-#>  learner_3 0.2500 -0.0006       0.2449
-#>  learner_4 0.2549 -0.0203       0.0000
-#>      nnls1 0.2499 -0.0001           NA
+#>  learner_1 0.2502 -0.0014       0.0000
+#>  learner_2 0.2499 -0.0003       0.7551
+#>  learner_3 0.2500 -0.0008       0.2449
+#>  learner_4 0.2549 -0.0205       0.0000
+#>      nnls1 0.2499 -0.0003           NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -119,7 +119,7 @@ For each reduced form (e.g., $E[Y|Z=0, X]$), the table reports:
 
 - **learner:** Base learner or ensemble label.
 - **mspe:** Out-of-sample mean squared prediction error (or mean evaluation loss for custom ``stack_loss`` specifications).
-- **r2:** Out-of-sample $R^2$, computed as $1 - \text{MSPE}/\widehat{\text{Var}}(Y)$.
+- **r2:** Out-of-sample $R^2$ relative to a cross-fitted constant (intercept-only) benchmark under the active loss.
 - **weight:** Stacking weight assigned by the active ``ensemble_type``.
 
 ``tidy()`` converts the diagnostic tables into a flat ``data.frame`` suitable for programmatic inspection or LaTeX table generation:
@@ -128,12 +128,12 @@ For each reduced form (e.g., $E[Y|Z=0, X]$), the table reports:
 ``` r
 head(tidy(diag))
 #>   equation   learner      mspe          r2 weight_nnls1
-#> 1   y_X_Z0 learner_1 0.2411523 0.030245429   0.85514148
-#> 2   y_X_Z0 learner_2 0.2413031 0.029638729   0.00000000
-#> 3   y_X_Z0 learner_3 0.2449094 0.015136868   0.04080846
-#> 4   y_X_Z0 learner_4 0.2472246 0.005826614   0.10405005
-#> 5   y_X_Z0     nnls1 0.2410521 0.030648270           NA
-#> 6   y_X_Z1 learner_1 0.2416671 0.032409997   0.82255734
+#> 1   y_X_Z0 learner_1 0.2411523 0.030607150   0.85514148
+#> 2   y_X_Z0 learner_2 0.2413031 0.030000676   0.00000000
+#> 3   y_X_Z0 learner_3 0.2449094 0.015504224   0.04080846
+#> 4   y_X_Z0 learner_4 0.2472246 0.006197443   0.10405005
+#> 5   y_X_Z0     nnls1 0.2410521 0.031009841           NA
+#> 6   y_X_Z1 learner_1 0.2416671 0.032627401   0.82255734
 ```
 
 # Testing Equal Predictive Ability via CVC
@@ -149,43 +149,43 @@ print(diag_cvc)
 #> 
 #>   y_X_Z0:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2412 0.0302       0.8551    0.992
-#>  learner_2 0.2413 0.0296       0.0000    0.300
-#>  learner_3 0.2449 0.0151       0.0408    0.003
-#>  learner_4 0.2472 0.0058       0.1041    0.001
-#>      nnls1 0.2411 0.0306           NA       NA
+#>  learner_1 0.2412 0.0306       0.8551    0.992
+#>  learner_2 0.2413 0.0300       0.0000    0.300
+#>  learner_3 0.2449 0.0155       0.0408    0.003
+#>  learner_4 0.2472 0.0062       0.1041    0.001
+#>      nnls1 0.2411 0.0310           NA       NA
 #> 
 #>   y_X_Z1:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2417 0.0324       0.8226    0.982
-#>  learner_2 0.2417 0.0321       0.0000    0.437
-#>  learner_3 0.2458 0.0159       0.0789    0.005
-#>  learner_4 0.2475 0.0092       0.0985    0.001
-#>      nnls1 0.2415 0.0329           NA       NA
+#>  learner_1 0.2417 0.0326       0.8226    0.982
+#>  learner_2 0.2417 0.0324       0.0000    0.437
+#>  learner_3 0.2458 0.0161       0.0789    0.005
+#>  learner_4 0.2475 0.0095       0.0985    0.001
+#>      nnls1 0.2415 0.0331           NA       NA
 #> 
 #>   D_X_Z0:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2091 0.0793       0.6555    0.725
-#>  learner_2 0.2091 0.0793       0.0000    0.970
-#>  learner_3 0.2144 0.0560       0.0999    0.001
-#>  learner_4 0.2125 0.0642       0.2446    0.026
-#>      nnls1 0.2085 0.0818           NA       NA
+#>  learner_1 0.2091 0.0799       0.6555    0.725
+#>  learner_2 0.2091 0.0799       0.0000    0.970
+#>  learner_3 0.2144 0.0566       0.0999    0.001
+#>  learner_4 0.2125 0.0647       0.2446    0.026
+#>      nnls1 0.2085 0.0823           NA       NA
 #> 
 #>   D_X_Z1:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2233 0.0823       0.0000    0.329
-#>  learner_2 0.2232 0.0826       0.7243    0.999
-#>  learner_3 0.2296 0.0561       0.0440    0.000
-#>  learner_4 0.2266 0.0684       0.2317    0.013
-#>      nnls1 0.2228 0.0842           NA       NA
+#>  learner_1 0.2233 0.0824       0.0000    0.329
+#>  learner_2 0.2232 0.0828       0.7243    0.999
+#>  learner_3 0.2296 0.0562       0.0440    0.000
+#>  learner_4 0.2266 0.0685       0.2317    0.013
+#>      nnls1 0.2228 0.0843           NA       NA
 #> 
 #>   Z_X:
 #>    learner   mspe      r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2502 -0.0012       0.0000    0.253
-#>  learner_2 0.2499 -0.0001       0.7551    0.945
-#>  learner_3 0.2500 -0.0006       0.2449    0.609
-#>  learner_4 0.2549 -0.0203       0.0000    0.000
-#>      nnls1 0.2499 -0.0001           NA       NA
+#>  learner_1 0.2502 -0.0014       0.0000    0.253
+#>  learner_2 0.2499 -0.0003       0.7551    0.945
+#>  learner_3 0.2500 -0.0008       0.2449    0.609
+#>  learner_4 0.2549 -0.0205       0.0000    0.000
+#>      nnls1 0.2499 -0.0003           NA       NA
 #> 
 #> Note: CVC compares individual base learners.
 #>        Shortstacked ensemble CVC is not available.

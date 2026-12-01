@@ -34,7 +34,7 @@ influence function evaluated at each observation.}
 
 \item{dfbeta}{Optional 3D array of dimension
 \eqn{n \times p \times}{n x p x} \code{nfit}.
-Leave-one-out parameter perturbations
+One-step leave-one-out coefficient changes
 \eqn{\Delta_i\hat\theta} used for HC3 inference; see
 \code{\link{dfbeta.ral}}. By default, computed from
 \code{inf_func}, \code{dinf_dtheta}, and
@@ -64,24 +64,27 @@ This is the base class for all influence-function-based
 inference in \pkg{ddml}.
 }
 \details{
-A regular asymptotically linear (RAL) estimator
+Given an observed sample \eqn{\{W_i\}_{i=1}^{n}} and a
+\eqn{p}-dimensional target parameter \eqn{\theta_0 \in \mathbb{R}^p},
+a regular asymptotically linear (RAL) estimator
 \eqn{\hat\theta} satisfies
 
 \deqn{\hat\theta - \theta_0 = \frac{1}{n} \sum_{i=1}^{n}
   \phi(W_i; \theta_0) + o_p(n^{-1/2}),}
 
-where \eqn{\phi(W_i; \theta_0)} is the \emph{influence
-function}. This package stores the estimated influence
-function \eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta)}
-in the \code{inf_func} slot.
+where \eqn{\phi(W_i; \theta_0) \in \mathbb{R}^p} is the
+\emph{influence function}. This package stores the estimated
+influence function \eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta)}
+in the \code{inf_func} slot across \code{nfit = ncol(coefficients)}
+fits.
 
 When an observation-level derivative
 \eqn{\hat{A}_i = \partial \hat\phi_i / \partial \theta^\top}
 is available (stored in \code{dinf_dtheta}), \code{ral()}
-constructs the leave-one-out parameter perturbations
-\eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) for HC3
-inference; see \code{\link{dfbeta.ral}},
-\code{\link{hatvalues.ral}}, and \code{\link{vcov.ral}}.
+computes the one-step leave-one-out coefficient changes
+\eqn{\Delta_i\hat\theta} (stored in \code{dfbeta}) used for HC3
+inference; see \code{\link{hatvalues.ral}} and
+\code{\link{vcov.ral}}.
 
 The RAL framework is estimator-agnostic: it consumes
 pre-computed influence functions and does not prescribe how

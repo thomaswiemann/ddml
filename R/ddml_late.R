@@ -7,28 +7,28 @@
 #' @details
 #' \strong{Parameter of Interest:} \code{ddml_late} provides a
 #'     Double/Debiased Machine Learning estimator for the local average
-#'     treatment effect. Under the standard instrumental variable assumptions
-#'     (conditional independence, exclusion restriction, relevance, and 
-#'     monotonicity) with a binary instrument \eqn{Z} and a binary treatment 
-#'     \eqn{D}, the parameter is identified by the following reduced form 
-#'     parameter:
+#'     treatment effect given outcome \eqn{Y}, binary treatment
+#'     \eqn{D \in \{0, 1\}}, controls \eqn{X}, and binary instrument
+#'     \eqn{Z \in \{0, 1\}}. Under conditional independence, exclusion,
+#'     relevance, and monotonicity, the parameter is identified by:
 #'
-#' \deqn{\theta_0 = \frac{E[E[Y|Z=1, X] - E[Y|Z=0, X]]}{E[E[D|Z=1, X] - E[D|Z=0, X]]}}
+#' \deqn{\theta_0 = \frac{E[E[Y \mid Z = 1, X] - E[Y \mid Z = 0, X]]}{E[E[D \mid Z = 1, X] - E[D \mid Z = 0, X]]},}
 #'
 #' where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector.
 #'
 #' \strong{Nuisance Parameters:} The nuisance parameters are
-#'     \eqn{\eta = (\ell_0, \ell_1, r_0, r_1, p)} taking true values
-#'     \eqn{\ell_{z,0}(X) = E[Y|Z=z, X]}, \eqn{r_{z,0}(X) = E[D|Z=z, X]},
-#'     and \eqn{p_0(X) = \Pr(Z=1|X)}.
+#'     \eqn{\eta = (\ell, r, p)} taking true values
+#'     \eqn{\ell_0(z, X) = E[Y \mid Z = z, X]} and
+#'     \eqn{r_0(z, X) = E[D \mid Z = z, X]} for \eqn{z \in \{0, 1\}}, and
+#'     \eqn{p_0(X) = \Pr(Z = 1 \mid X)}.
 #'
-#' \strong{Neyman Orthogonal Score / Moment Equation:} The Neyman orthogonal score is:
+#' \strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
 #'
-#' \deqn{m(W; \theta, \eta) = \frac{Z(Y - \ell_1(X))}{p(X)} - \frac{(1-Z)(Y-\ell_0(X))}{1-p(X)} + \ell_1(X) - \ell_0(X) - \theta\left(\frac{Z(D - r_1(X))}{p(X)} - \frac{(1-Z)(D-r_0(X))}{1-p(X)} + r_1(X) - r_0(X)\right)}
+#' \deqn{m(W; \theta, \eta) = \frac{Z(Y - \ell(1, X))}{p(X)} - \frac{(1 - Z)(Y - \ell(0, X))}{1 - p(X)} + \ell(1, X) - \ell(0, X) - \theta\left(\frac{Z(D - r(1, X))}{p(X)} - \frac{(1 - Z)(D - r(0, X))}{1 - p(X)} + r(1, X) - r(0, X)\right)}
 #'
 #' \strong{Jacobian:}
 #'
-#' \deqn{J = -E[r_{1,0}(X) - r_{0,0}(X)]}
+#' \deqn{J = -E[r_0(1, X) - r_0(0, X)]}
 #'
 #' See \code{\link{ddml-intro}} for how the influence function
 #' and inference are derived from these components.

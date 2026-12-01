@@ -178,6 +178,17 @@ predict.ensemble <- function(object, newdata, ...,
 #' @description Computes the stacking weights for an ensemble of base learners
 #'     using cross-validated out-of-sample predictions.
 #'
+#' @details Given \eqn{M} base learners and cross-validated out-of-fold
+#'     predictions \eqn{\tilde{f}_{j,i}} (\eqn{j = 1, \ldots, M};
+#'     \eqn{i = 1, \ldots, n}), solves
+#'     \eqn{\min_{w} n^{-1} \sum_{i=1}^{n} L(y_i, \sum_{j=1}^{M} w_j
+#'     \tilde{f}_{j,i})} under \code{loss} \eqn{L} subject to the constraint
+#'     selected by \code{type}: \code{"average"} (\eqn{w_j = 1/M}),
+#'     \code{"singlebest"} (unit weight on the minimum-loss learner),
+#'     \code{"ols"} (unconstrained \eqn{w \in \mathbb{R}^M}),
+#'     \code{"nnls"} (\eqn{w_j \ge 0}), or \code{"nnls1"}
+#'     (\eqn{w_j \ge 0}, \eqn{\sum_{j=1}^{M} w_j = 1}).
+#'
 #' @param y The outcome variable.
 #' @param X The feature matrix.
 #' @param type A character string or vector indicating the type(s) of ensemble

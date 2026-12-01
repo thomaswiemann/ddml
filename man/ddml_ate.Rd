@@ -100,7 +100,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -182,28 +182,30 @@ Estimator for the average treatment effect and the average
 treatment effect on the treated.
 }
 \details{
-\strong{Parameter of Interest:} \code{ddml_ate} and \code{ddml_att} provide
-Double/Debiased Machine Learning estimators for the average treatment
-effect and the average treatment effect on the treated, respectively.
-Under conditional unconfoundedness and overlap, the parameters
-are identified by the following reduced form parameters:
+\strong{Parameter of Interest:} Given outcome \eqn{Y}, binary treatment
+\eqn{D \in \{0, 1\}}, and controls \eqn{X}, \code{ddml_ate} and
+\code{ddml_att} estimate the average treatment effect (ATE) and the
+average treatment effect on the treated (ATT), respectively. Under
+conditional unconfoundedness and overlap, the ATE is identified by
 
-\deqn{\theta_0^{\textrm{ATE}} = E[E[Y|D=1, X] - E[Y|D=0, X]]}
+\deqn{\theta_0^{\textrm{ATE}} = E[E[Y \mid D = 1, X] - E[Y \mid D = 0, X]],}
 
-and the average treatment effect on the treated (ATT) is defined as
+and the ATT is identified by
 
-\deqn{\theta_0^{\textrm{ATT}} = E[Y|D=1] - E[E[Y|D=0, X]|D = 1],}
+\deqn{\theta_0^{\textrm{ATT}} = E[Y \mid D = 1] - E[E[Y \mid D = 0, X] \mid D = 1],}
 
 where \eqn{W \equiv (Y, D, X)} is the observed random vector.
 
+\strong{Nuisance Parameters:} The nuisance parameters are
+\eqn{\eta = (\ell, r, \pi)} taking true values
+\eqn{\ell_0(d, X) = E[Y \mid D = d, X]} for \eqn{d \in \{0, 1\}},
+\eqn{r_0(X) = \Pr(D = 1 \mid X)}, and \eqn{\pi_0 = \Pr(D = 1)}.
+
 \strong{Neyman Orthogonal Score:} The Neyman orthogonal scores are:
 
-\deqn{m^{\textrm{ATE}}(W; \theta, \eta) = \frac{D(Y - \ell_1(X))}{r(X)} - \frac{(1-D)(Y-\ell_0(X))}{1-r(X)} + \ell_1(X) - \ell_0(X) - \theta}
+\deqn{m^{\textrm{ATE}}(W; \theta, \eta) = \frac{D(Y - \ell(1, X))}{r(X)} - \frac{(1 - D)(Y - \ell(0, X))}{1 - r(X)} + \ell(1, X) - \ell(0, X) - \theta}
 
-\deqn{m^{\textrm{ATT}}(W; \theta, \eta) = \frac{D(Y - \ell_0(X))}{\pi} - \frac{r(X)(1-D)(Y-\ell_0(X))}{\pi(1-r(X))} - \frac{D}{\pi}\theta}
-
-where the nuisance parameters are \eqn{\eta = (\ell_0, \ell_1, r, \pi)} taking true values
-\eqn{\ell_{d,0}(X) = E[Y|D=d, X]}, \eqn{r_0(X) = \Pr(D=1|X)}, and \eqn{\pi_0 = \Pr(D=1)}.
+\deqn{m^{\textrm{ATT}}(W; \theta, \eta) = \frac{D(Y - \ell(0, X))}{\pi} - \frac{r(X)(1 - D)(Y - \ell(0, X))}{\pi(1 - r(X))} - \frac{D}{\pi}\theta}
 
 \strong{Jacobian:}
 

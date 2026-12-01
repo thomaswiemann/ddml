@@ -74,7 +74,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -148,21 +148,22 @@ Estimator for the partially linear regression coefficient.
 \details{
 \strong{Parameter of Interest:} \code{ddml_plm} provides a Double/Debiased
 Machine Learning estimator for the partially linear regression
-coefficient \eqn{\theta_0}, defined by the partially linear regression
-model:
+coefficient \eqn{\theta_0} on endogenous variables \eqn{D} given
+outcome \eqn{Y} and controls \eqn{X}, defined by the model
 
-\deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[D\varepsilon] = 0, \quad E[\varepsilon|X] = 0,}
+\deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[D\varepsilon] = 0, \quad E[\varepsilon \mid X] = 0,}
 
 where \eqn{W \equiv (Y, D, X)} is the observed random vector such
-that \eqn{E[\mathrm{Var}(D|X)]} is positive definite, and
+that \eqn{E[\mathrm{Var}(D \mid X)]} is positive definite, and
 \eqn{g_0(X)} is an unknown nuisance function.
+
+\strong{Nuisance Parameters:} The nuisance parameters are
+\eqn{\eta = (\ell, r)} taking true values
+\eqn{\ell_0(X) = E[Y \mid X]} and \eqn{r_0(X) = E[D \mid X]}.
 
 \strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
 
 \deqn{m(W; \theta, \eta) = (D - r(X))[(Y - \ell(X)) - (D - r(X))^\top \theta]}
-
-where the nuisance parameters are \eqn{\eta = (\ell, r)} taking
-true values \eqn{\ell_0(X) = E[Y|X]} and \eqn{r_0(X) = E[D|X]}.
 
 \strong{Jacobian:}
 

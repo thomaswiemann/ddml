@@ -26,8 +26,9 @@
 An object of class \code{summary.ddml} with:
 \describe{
 \item{\code{coefficients}}{A 3-dimensional array
-(\eqn{p \times 4 \times}{p x 4 x} nensb) of estimates, standard
-errors, z-values, and p-values.}
+(\eqn{p \times 4 \times}{p x 4 x} \code{nfit}, where
+\code{nfit} is the number of ensemble specifications) of
+estimates, standard errors, z-values, and p-values.}
 \item{\code{type}}{The HC type used.}
 \item{\code{nobs}}{Number of observations.}
 \item{\code{sample_folds}}{Number of cross-fitting

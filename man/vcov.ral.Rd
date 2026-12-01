@@ -25,34 +25,37 @@ Computes a heteroskedasticity-robust
 variance-covariance matrix.
 }
 \details{
-Let \eqn{\hat\phi_i} denote the estimated
-influence function at observation \eqn{i} and
-\eqn{\Delta_i\hat\theta} the leave-one-out parameter
-perturbation (see \code{\link{dfbeta.ral}}). Three
-variance estimators are available:
+Let \eqn{n} denote the sample size, \eqn{p = \dim\hat\theta}
+the parameter dimension, \eqn{I_p} the \eqn{p \times p} identity
+matrix, \eqn{\hat\phi_i} the estimated influence function at
+observation \eqn{i}, and \eqn{\Delta_i\hat\theta} the one-step
+leave-one-out change in \eqn{\hat\theta} (see
+\code{\link{dfbeta.ral}}). Three finite-sample covariance
+estimators are available:
 
 \strong{HC0}:
-\deqn{V_{\mathrm{HC0}} = \frac{1}{n^2}\sum_{i=1}^{n}
+\deqn{\hat{V}_{\mathrm{HC0}} = \frac{1}{n^2}\sum_{i=1}^{n}
   \hat\phi_i\,\hat\phi_i^\top}
 
 \strong{HC1} (default):
-\deqn{V_{\mathrm{HC1}} = \frac{n}{n - p}\,V_{\mathrm{HC0}}}
+\deqn{\hat{V}_{\mathrm{HC1}} = \frac{n}{n - p}\,\hat{V}_{\mathrm{HC0}}}
 
 \strong{HC3}:
-\deqn{V_{\mathrm{HC3}}
+\deqn{\hat{V}_{\mathrm{HC3}}
   = \sum_{i=1}^{n} (\Delta_i\hat\theta)\,(\Delta_i\hat\theta)^\top
   = \frac{1}{n^2}\sum_{i=1}^{n} \tilde\phi_i\,\tilde\phi_i^\top,}
 
 where \eqn{\tilde\phi_i = n\,\Delta_i\hat\theta
 = (I_p - \hat{H}_i)^{-1}\hat\phi_i} is the jackknife
-influence function constructed holding cross-fitted
-nuisances and \eqn{\hat{J}} fixed (see
-\code{\link{dfbeta.ral}}). For unclustered joint linear/IV
-estimators where \eqn{\hat{H}_i} has rank one along
+influence function with observation hat matrix \eqn{\hat{H}_i}
+(see \code{\link{dfbeta.ral}}; constructed holding cross-fitted
+nuisances and sample Jacobian \eqn{\hat{J}} fixed for DML
+estimators, see \code{\link{ddml-intro}}). For unclustered joint
+linear/IV estimators where \eqn{\hat{H}_i} has rank one along
 \eqn{\hat\phi_i},
-\eqn{\tilde\phi_i = \hat\phi_i / (1 - \hat{h}_i)} with
-scalar leverage \eqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)};
-see \code{\link{hatvalues.ral}}.
+\eqn{\tilde\phi_i = \hat\phi_i / (1 - \hat{h}_i)} with scalar
+leverage \eqn{\hat{h}_i = \mathrm{tr}(\hat{H}_i)}; see
+\code{\link{hatvalues.ral}}.
 
 \strong{Cluster-robust inference.} When
 \code{cluster_variable} is non-\code{NULL} and identifies
@@ -66,13 +69,14 @@ observation-level quantities are summed within clusters to
 
 where \eqn{\Delta_g\hat\theta = \sum_{i \in C_g}
 \Delta_i\hat\theta = \frac{1}{G}(I_p - \hat{H}_g)^{-1}
-\hat\Phi_g}, giving
+\hat\Phi_g} with cluster hat matrix \eqn{\hat{H}_g} (see
+\code{\link{dfbeta.ral}}), giving
 
-\deqn{V_{\mathrm{HC0}} = \frac{1}{G^2} \sum_{g=1}^{G}
+\deqn{\hat{V}_{\mathrm{HC0}} = \frac{1}{G^2} \sum_{g=1}^{G}
   \hat\Phi_g\,\hat\Phi_g^\top, \qquad
-  V_{\mathrm{HC1}} = \frac{G}{G - p}\,V_{\mathrm{HC0}},
+  \hat{V}_{\mathrm{HC1}} = \frac{G}{G - p}\,\hat{V}_{\mathrm{HC0}},
   \qquad
-  V_{\mathrm{HC3}} = \frac{1}{G^2} \sum_{g=1}^{G}
+  \hat{V}_{\mathrm{HC3}} = \frac{1}{G^2} \sum_{g=1}^{G}
   \tilde\Phi_g\,\tilde\Phi_g^\top
   = \sum_{g=1}^{G} (\Delta_g\hat\theta)\,(\Delta_g\hat\theta)^\top.}
 }

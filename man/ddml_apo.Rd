@@ -85,7 +85,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -165,26 +165,28 @@ custom weights \eqn{\omega(X)}.
 }
 \details{
 \strong{Parameter of Interest:} \code{ddml_apo} provides a
-Double/Debiased Machine Learning estimator for the average potential
-outcome at a discrete treatment level \eqn{d}. Under conditional
+Double/Debiased Machine Learning estimator for the weighted average
+potential outcome at a discrete treatment level \eqn{d} given outcome
+\eqn{Y}, treatment \eqn{D}, and controls \eqn{X}. Under conditional
 unconfoundedness and positive overlap \eqn{\Pr(D = d \mid X) > 0} on the
 covariate support where \eqn{\omega(X) \neq 0}, the parameter is
-identified by the reduced-form conditional expectation:
+identified by:
 
-\deqn{\theta_0 = E[\omega(X) E[Y|D=d, X]],}
+\deqn{\theta_0 = E[\omega(X)\, E[Y \mid D = d, X]],}
 
 where \eqn{W \equiv (Y, D, X)} is the observed random vector and
 \eqn{\omega(X)} is a known weighting function. If \eqn{\omega(X) = 1},
-this parameter corresponds to the average potential outcome
-at treatment level \eqn{d}.
+\eqn{\theta_0} is the average potential outcome at treatment level
+\eqn{d}.
 
 \strong{Nuisance Parameters:} The nuisance parameters are
-\eqn{\eta = (\ell, r)} taking true values \eqn{\ell_0(X) = E[Y|D=d, X]} and
-\eqn{r_0(X) = \Pr(D=d|X)}.
+\eqn{\eta = (\ell, r)} evaluated at treatment level \eqn{d}, taking true
+values \eqn{\ell_0(d, X) = E[Y \mid D = d, X]} and
+\eqn{r_0(d, X) = \Pr(D = d \mid X)}.
 
-\strong{Neyman Orthogonal Score / Moment Equation:} The Neyman orthogonal score is:
+\strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
 
-\deqn{m(W; \theta, \eta) = \left( \frac{\mathbf{1}\{D=d\} (Y - \ell(X))}{r(X)} + \ell(X) \right) \omega(X) - \theta}
+\deqn{m(W; \theta, \eta) = \left( \frac{\mathbf{1}\{D = d\}\,(Y - \ell(d, X))}{r(d, X)} + \ell(d, X) \right) \omega(X) - \theta}
 
 \strong{Jacobian:}
 

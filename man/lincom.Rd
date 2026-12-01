@@ -10,25 +10,9 @@
 \usage{
 lincom(fit, R, ...)
 
-\method{lincom}{ddml}(
-  fit,
-  R,
-  fit_idx = NULL,
-  labels = NULL,
-  inf_func_R = NULL,
-  dfbeta_R = NULL,
-  ...
-)
+\method{lincom}{ddml}(fit, R, fit_idx = NULL, labels = NULL, inf_func_R = NULL, ...)
 
-\method{lincom}{ddml_rep}(
-  fit,
-  R,
-  inf_func_R = NULL,
-  dfbeta_R = NULL,
-  fit_idx = NULL,
-  labels = NULL,
-  ...
-)
+\method{lincom}{ddml_rep}(fit, R, fit_idx = NULL, labels = NULL, inf_func_R = NULL, ...)
 
 \method{print}{lincom}(x, ...)
 
@@ -37,10 +21,11 @@ lincom(fit, R, ...)
 \arguments{
 \item{fit}{A \code{ddml} or \code{ddml_rep} object.}
 
-\item{R}{A \eqn{(p \times q)}{p x q} contrast matrix.
-Each column defines one linear combination.}
+\item{R}{A \eqn{(p \times q)}{p x q} contrast matrix (each
+column defines one linear combination), or a weight list
+returned by \code{\link{lincom_weights_did}}.}
 
-\item{...}{Currently unused.}
+\item{...}{Additional arguments passed to methods.}
 
 \item{fit_idx}{Integer index of the fit to use, or
 \code{NULL} (default) for all ensemble types.
@@ -52,20 +37,11 @@ naming the linear combinations. Defaults to column
 names of \code{R}, or \code{"lc1"}, \code{"lc2"}, etc.}
 
 \item{inf_func_R}{An optional \eqn{(n \times p \times q)}{n x p x q}
-array of influence functions
-\eqn{\hat\Phi_{R,i}} for an estimated contrast matrix
-\eqn{R}. Slice \code{[,,k]} contains the IFs for column
-\eqn{k} of \eqn{R}. When supplied, a delta-method
-correction is applied to the variance. When
-\code{NULL} (default), \eqn{R} is treated as fixed.}
-
-\item{dfbeta_R}{An optional \eqn{(n \times p \times q)}{n x p x q}
-array of leave-one-out perturbations
-\eqn{\Delta_i\hat{R}} for an estimated contrast matrix
-\eqn{R}. Slice \code{[,,k]} contains the perturbations
-for column \eqn{k} of \eqn{R}. Used alongside
-\code{inf_func_R} to construct \code{dfbeta} for HC3
-inference.}
+array of influence functions \eqn{\hat\Psi_{R,i}} for an
+estimated contrast matrix \eqn{\hat{R}}. Slice
+\code{[,,k]} contains the influence functions for column
+\eqn{k} of \eqn{\hat{R}}. When \code{NULL} (default),
+\eqn{R} is treated as fixed.}
 
 \item{x}{A \code{lincom} or \code{lincom_rep} object.}
 }
@@ -80,40 +56,31 @@ Computes linear combinations \eqn{R^\top\hat\theta}
 of DDML coefficient estimates.
 }
 \details{
-For a \eqn{p}-dimensional coefficient vector
-\eqn{\hat\theta} and a fixed \eqn{(p \times q)}{p x q}
+Let \eqn{n} denote the sample size and \eqn{\hat\theta}
+the \eqn{p}-dimensional parameter estimate from \code{fit}
+with estimated influence function
+\eqn{\hat\phi_{\theta,i} \equiv \hat\phi_i} (see
+\code{\link{ral}}). For a fixed \eqn{(p \times q)}{p x q}
 contrast matrix \eqn{R}, the linear combination is
-\eqn{\hat\gamma = R^\top\hat\theta}, with estimated influence
-function \eqn{\hat\phi_{\gamma,i} = R^\top\hat\phi_{\theta,i}}
-and leave-one-out perturbation
-\eqn{\Delta_i\hat\gamma = R^\top\Delta_i\hat\theta} (see
-\code{\link{ral}}, \code{\link{dfbeta.ral}}, and
-\code{\link{vcov.ral}}).
+\eqn{\hat\gamma = R^\top\hat\theta} with estimated
+influence function
+\eqn{\hat\phi_{\gamma,i} = R^\top\hat\phi_{\theta,i}}.
 
 When the contrast matrix \eqn{\hat{R}} is itself estimated
 (\eqn{\hat\gamma = \hat{R}^\top\hat\theta}), a delta-method
-expansion adds the uncertainty in \eqn{\hat{R}}. Writing
-\eqn{\hat\Phi_{R,i}} for the \eqn{(p \times q)}{p x q} matrix
-of influence functions of \eqn{\hat{R}} (the \eqn{i}-th slice
-of \code{inf_func_R}) and \eqn{\Delta_i\hat{R}} for its
-leave-one-out perturbation (the \eqn{i}-th slice of
-\code{dfbeta_R}),
+expansion accounts for estimation uncertainty in
+\eqn{\hat{R}}. Writing \eqn{\hat\Psi_{R,i}} for the
+\eqn{(p \times q)}{p x q} matrix of influence functions of
+\eqn{\hat{R}} at observation \eqn{i} (slice
+\code{[i, , ]} of \code{inf_func_R}),
 
 \deqn{\hat\phi_{\gamma,i}
   = \hat{R}^\top \hat\phi_{\theta,i}
-  + \hat\Phi_{R,i}^\top \hat\theta,}
+  + \hat\Psi_{R,i}^\top \hat\theta.}
 
-\deqn{\Delta_i\hat\gamma
-  = \hat{R}^\top \Delta_i\hat\theta
-  + (\Delta_i\hat{R})^\top \hat\theta.}
-
-When \code{inf_func_R} is supplied without \code{dfbeta_R},
-\code{dfbeta} is \code{NULL} and HC3 is unavailable. When
-\eqn{R} is fixed and square invertible (\eqn{p = q}),
-\code{dinf_dtheta} is also mapped via
-\eqn{\hat{A}_{\gamma,i}
-= R^\top\hat{A}_{\theta,i}(R^\top)^{-1}} so \code{hatvalues}
-equals the parent scalar leverage.
+Deletion diagnostics (\code{hatvalues} and \code{dfbeta}) are
+propagated when available; see \code{\link{hatvalues.ral}} and
+\code{\link{vcov.ral}} for HC3 inference.
 
 The resulting \code{lincom} object inherits from
 \code{ral} and supports all standard inference methods:

@@ -80,7 +80,7 @@ Possible values are:
 \item{\code{"nnls1"}}{Non-negative least squares with the
 constraint that all weights sum to one.}
 \item{\code{"singlebest"}}{Select base learner with minimum
-MSPE.}
+mean squared prediction error (MSPE, or evaluation loss).}
 \item{\code{"ols"}}{Ordinary least squares.}
 \item{\code{"average"}}{Simple average over base learners.}
 }
@@ -158,22 +158,23 @@ Estimator for the flexible partially linear IV coefficient.
 \details{
 \strong{Parameter of Interest:} \code{ddml_fpliv} provides a Double/Debiased
 Machine Learning estimator for the flexible partially linear instrumental
-variable (IV) coefficient \eqn{\theta_0}, defined by the partially linear
-IV model:
+variable (IV) coefficient \eqn{\theta_0} given outcome \eqn{Y},
+endogenous variables \eqn{D}, controls \eqn{X}, and instruments \eqn{Z}:
 
-\deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[\varepsilon|X, Z] = 0,}
+\deqn{Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E[\varepsilon \mid X, Z] = 0,}
 
 where \eqn{W \equiv (Y, D, X, Z)} is the observed random vector
-such that \eqn{E[\mathrm{Var}(E[D|X, Z]|X)]} is positive
+such that \eqn{E[\mathrm{Var}(E[D \mid X, Z] \mid X)]} is positive
 definite, and \eqn{g_0(X)} is an unknown nuisance function.
+
+\strong{Nuisance Parameters:} The nuisance parameters are
+\eqn{\eta = (\ell, r, v)} taking true values
+\eqn{\ell_0(X) = E[Y \mid X]}, \eqn{r_0(X) = E[D \mid X]}, and
+\eqn{v_0(X, Z) = E[D \mid X, Z]}.
 
 \strong{Neyman Orthogonal Score:} The Neyman orthogonal score is:
 
 \deqn{m(W; \theta, \eta) = (v(X, Z) - r(X))[(Y - \ell(X)) - (D - r(X))^\top \theta]}
-
-where the nuisance parameters are \eqn{\eta = (\ell, r, v)} taking
-true values \eqn{\ell_0(X) = E[Y|X]}, \eqn{r_0(X) = E[D|X]}, and
-\eqn{v_0(X, Z) = E[D|X, Z]}.
 
 \strong{Jacobian:}
 

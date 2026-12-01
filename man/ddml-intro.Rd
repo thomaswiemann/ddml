@@ -17,63 +17,72 @@ user-supplied score components and for the common output
 structure.
 }
 \details{
-All \code{ddml_*} estimators target a low-dimensional
-parameter \eqn{\theta_0} identified by a moment condition
+Given an i.i.d. (or clustered) sample
+\eqn{\{W_i\}_{i=1}^{n}}, all \code{ddml_*} estimators target a
+low-dimensional parameter \eqn{\theta_0 \in \mathbb{R}^p}
+(\eqn{p = \dim\theta_0}) identified by a moment condition
 
 \deqn{E[m(W; \theta_0, \eta_0)] = 0,}
 
-where \eqn{W} denotes observed random variables and
-\eqn{\eta_0} is a (potentially high-dimensional) nuisance
-parameter. Throughout, the score \eqn{m} is assumed to be
-\emph{Neyman orthogonal}.
+where \eqn{W} collects observed random variables and \eqn{\eta_0}
+is a (potentially high-dimensional) nuisance parameter.
+Throughout, the score \eqn{m} is assumed to be \emph{Neyman
+orthogonal}, meaning its expectation at \eqn{(\theta_0, \eta_0)}
+is locally insensitive to first-order perturbations of \eqn{\eta}
+around \eqn{\eta_0}.
 
-Estimation proceeds via cross-fitting: the sample is randomly
-partitioned into \eqn{K} folds \eqn{\{I_k\}_{k=1}^K}. For
-each fold \eqn{k}, nuisance parameters are estimated on the
-complementary folds (\eqn{\hat\eta_{-k}}) and the scores are
-evaluated on fold \eqn{k}. The DML estimator
-\eqn{\hat\theta} solves
+Estimation proceeds via cross-fitting: \eqn{\{1, \ldots, n\}} is
+randomly partitioned into \eqn{K} folds \eqn{\{I_k\}_{k=1}^{K}}
+with training complements
+\eqn{I_k^c = \{1, \ldots, n\} \setminus I_k}. For each fold
+\eqn{k}, nuisance parameters are estimated on \eqn{I_k^c}
+(\eqn{\hat\eta_{-k}}) and scores are evaluated on \eqn{I_k}. The
+DML estimator \eqn{\hat\theta} solves
 
 \deqn{\frac{1}{n} \sum_{k=1}^{K} \sum_{i \in I_k}
-m(W_i; \hat\theta, \hat\eta_{-k}) = 0.}
+  m(W_i; \hat\theta, \hat\eta_{-k}) = 0.}
 
-Inference is based on the influence function. Define the Jacobian
+Inference is based on the influence function. Define the
+population Jacobian
 
 \deqn{J(\theta, \eta) = E\!\left[
   \frac{\partial m(W; \theta, \eta)}
   {\partial \theta^\top}\right]}
 
-and the influence function
+(estimator help pages write \eqn{J \equiv J(\theta_0, \eta_0)}
+for its value at the true parameters) and its cross-fitted sample
+analog
 
-\deqn{\phi_\theta(W_i; \theta, \eta, J)
-  = -J^{-1}\,m(W_i; \theta, \eta).}
-
-Writing \eqn{\hat\phi_{\theta,i} \equiv \phi_\theta(W_i;
-\hat\theta, \hat\eta_{-k(i)}, \hat{J})}, the variance of
-\eqn{\hat\theta} is estimated by
-
-\deqn{\hat{V} = \frac{1}{n^2} \sum_{i=1}^{n}
-  \hat\phi_{\theta,i}\,\hat\phi_{\theta,i}^\top,}
-
-where \eqn{\hat{J}} is the sample analog of the Jacobian:
-
-\deqn{\hat{J} = \frac{1}{n} \sum_{i=1}^{n}
-  \frac{\partial m(W_i; \hat\theta, \hat\eta_{-k(i)})}
+\deqn{\hat{J} = \frac{1}{n} \sum_{k=1}^{K} \sum_{i \in I_k}
+  \frac{\partial m(W_i; \hat\theta, \hat\eta_{-k})}
   {\partial \theta^\top}.}
 
-HC1 and HC3 variance estimators are described in
-\code{\link{vcov.ral}}.
+The influence function is
 
-Under regularity conditions and sufficient convergence of
-\eqn{\hat\eta}, the DML estimator is asymptotically normal:
+\deqn{\phi(W_i; \theta, \eta, J)
+  = -J^{-1}\,m(W_i; \theta, \eta).}
 
-\deqn{\hat{V}^{-1/2}(\hat\theta - \theta_0)
-\overset{d}{\to} N(0, I_p).}
+Let \eqn{k(i) \in \{1, \ldots, K\}} denote the fold containing
+observation \eqn{i}, and write
+\eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta, \hat\eta_{-k(i)},
+\hat{J})}. Under regularity conditions and sufficient convergence
+of \eqn{\hat\eta} (Chernozhukov et al., 2018; Ahrens et al.,
+2026), \eqn{\hat\theta} is asymptotically normal:
 
-Further details and regularity conditions are given in
-Chernozhukov et al. (2018). The specific forms of the
-score \eqn{m} and Jacobian \eqn{J} for each estimator
-are documented on their respective help pages (e.g.,
+\deqn{\sqrt{n}\,\hat\Sigma^{-1/2}(\hat\theta - \theta_0)
+  \overset{d}{\to} N(0, I_p), \qquad
+  \hat\Sigma = \frac{1}{n} \sum_{i=1}^{n}
+  \hat\phi_i\,\hat\phi_i^\top,}
+
+where \eqn{I_p} is the \eqn{p \times p} identity matrix.
+\code{vcov()} returns the finite-sample covariance matrix
+\eqn{\hat{V} = \hat\Sigma / n = \frac{1}{n^2}\sum_{i=1}^{n}
+\hat\phi_i\,\hat\phi_i^\top} (with HC1 and HC3 adjustments and
+cluster-robust counterparts documented in
+\code{\link{vcov.ral}}).
+
+The specific forms of \eqn{m} and \eqn{J} for each estimator are
+documented on their respective help pages (e.g.,
 \code{\link{ddml_plm}}, \code{\link{ddml_ate}}).
 }
 \references{

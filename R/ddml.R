@@ -14,63 +14,72 @@
 #' user-supplied score components and for the common output
 #' structure.
 #'
-#' @details All \code{ddml_*} estimators target a low-dimensional
-#' parameter \eqn{\theta_0} identified by a moment condition
+#' @details Given an i.i.d. (or clustered) sample
+#' \eqn{\{W_i\}_{i=1}^{n}}, all \code{ddml_*} estimators target a
+#' low-dimensional parameter \eqn{\theta_0 \in \mathbb{R}^p}
+#' (\eqn{p = \dim\theta_0}) identified by a moment condition
 #'
 #' \deqn{E[m(W; \theta_0, \eta_0)] = 0,}
 #'
-#' where \eqn{W} denotes observed random variables and
-#' \eqn{\eta_0} is a (potentially high-dimensional) nuisance
-#' parameter. Throughout, the score \eqn{m} is assumed to be
-#' \emph{Neyman orthogonal}.
+#' where \eqn{W} collects observed random variables and \eqn{\eta_0}
+#' is a (potentially high-dimensional) nuisance parameter.
+#' Throughout, the score \eqn{m} is assumed to be \emph{Neyman
+#' orthogonal}, meaning its expectation at \eqn{(\theta_0, \eta_0)}
+#' is locally insensitive to first-order perturbations of \eqn{\eta}
+#' around \eqn{\eta_0}.
 #'
-#' Estimation proceeds via cross-fitting: the sample is randomly
-#' partitioned into \eqn{K} folds \eqn{\{I_k\}_{k=1}^K}. For
-#' each fold \eqn{k}, nuisance parameters are estimated on the
-#' complementary folds (\eqn{\hat\eta_{-k}}) and the scores are
-#' evaluated on fold \eqn{k}. The DML estimator
-#' \eqn{\hat\theta} solves
+#' Estimation proceeds via cross-fitting: \eqn{\{1, \ldots, n\}} is
+#' randomly partitioned into \eqn{K} folds \eqn{\{I_k\}_{k=1}^{K}}
+#' with training complements
+#' \eqn{I_k^c = \{1, \ldots, n\} \setminus I_k}. For each fold
+#' \eqn{k}, nuisance parameters are estimated on \eqn{I_k^c}
+#' (\eqn{\hat\eta_{-k}}) and scores are evaluated on \eqn{I_k}. The
+#' DML estimator \eqn{\hat\theta} solves
 #'
 #' \deqn{\frac{1}{n} \sum_{k=1}^{K} \sum_{i \in I_k}
-#' m(W_i; \hat\theta, \hat\eta_{-k}) = 0.}
+#'   m(W_i; \hat\theta, \hat\eta_{-k}) = 0.}
 #'
-#' Inference is based on the influence function. Define the Jacobian
+#' Inference is based on the influence function. Define the
+#' population Jacobian
 #'
 #' \deqn{J(\theta, \eta) = E\!\left[
 #'   \frac{\partial m(W; \theta, \eta)}
 #'   {\partial \theta^\top}\right]}
 #'
-#' and the influence function
+#' (estimator help pages write \eqn{J \equiv J(\theta_0, \eta_0)}
+#' for its value at the true parameters) and its cross-fitted sample
+#' analog
 #'
-#' \deqn{\phi_\theta(W_i; \theta, \eta, J)
-#'   = -J^{-1}\,m(W_i; \theta, \eta).}
-#'
-#' Writing \eqn{\hat\phi_{\theta,i} \equiv \phi_\theta(W_i;
-#' \hat\theta, \hat\eta_{-k(i)}, \hat{J})}, the variance of
-#' \eqn{\hat\theta} is estimated by
-#'
-#' \deqn{\hat{V} = \frac{1}{n^2} \sum_{i=1}^{n}
-#'   \hat\phi_{\theta,i}\,\hat\phi_{\theta,i}^\top,}
-#'
-#' where \eqn{\hat{J}} is the sample analog of the Jacobian:
-#'
-#' \deqn{\hat{J} = \frac{1}{n} \sum_{i=1}^{n}
-#'   \frac{\partial m(W_i; \hat\theta, \hat\eta_{-k(i)})}
+#' \deqn{\hat{J} = \frac{1}{n} \sum_{k=1}^{K} \sum_{i \in I_k}
+#'   \frac{\partial m(W_i; \hat\theta, \hat\eta_{-k})}
 #'   {\partial \theta^\top}.}
 #'
-#' HC1 and HC3 variance estimators are described in
-#' \code{\link{vcov.ral}}.
+#' The influence function is
 #'
-#' Under regularity conditions and sufficient convergence of
-#' \eqn{\hat\eta}, the DML estimator is asymptotically normal:
+#' \deqn{\phi(W_i; \theta, \eta, J)
+#'   = -J^{-1}\,m(W_i; \theta, \eta).}
 #'
-#' \deqn{\hat{V}^{-1/2}(\hat\theta - \theta_0)
-#' \overset{d}{\to} N(0, I_p).}
+#' Let \eqn{k(i) \in \{1, \ldots, K\}} denote the fold containing
+#' observation \eqn{i}, and write
+#' \eqn{\hat\phi_i \equiv \phi(W_i; \hat\theta, \hat\eta_{-k(i)},
+#' \hat{J})}. Under regularity conditions and sufficient convergence
+#' of \eqn{\hat\eta} (Chernozhukov et al., 2018; Ahrens et al.,
+#' 2026), \eqn{\hat\theta} is asymptotically normal:
 #'
-#' Further details and regularity conditions are given in
-#' Chernozhukov et al. (2018). The specific forms of the
-#' score \eqn{m} and Jacobian \eqn{J} for each estimator
-#' are documented on their respective help pages (e.g.,
+#' \deqn{\sqrt{n}\,\hat\Sigma^{-1/2}(\hat\theta - \theta_0)
+#'   \overset{d}{\to} N(0, I_p), \qquad
+#'   \hat\Sigma = \frac{1}{n} \sum_{i=1}^{n}
+#'   \hat\phi_i\,\hat\phi_i^\top,}
+#'
+#' where \eqn{I_p} is the \eqn{p \times p} identity matrix.
+#' \code{vcov()} returns the finite-sample covariance matrix
+#' \eqn{\hat{V} = \hat\Sigma / n = \frac{1}{n^2}\sum_{i=1}^{n}
+#' \hat\phi_i\,\hat\phi_i^\top} (with HC1 and HC3 adjustments and
+#' cluster-robust counterparts documented in
+#' \code{\link{vcov.ral}}).
+#'
+#' The specific forms of \eqn{m} and \eqn{J} for each estimator are
+#' documented on their respective help pages (e.g.,
 #' \code{\link{ddml_plm}}, \code{\link{ddml_ate}}).
 #'
 #' @references
@@ -102,119 +111,61 @@ NULL
 #' \code{\link{ddml-intro}} for the underlying mathematical
 #' framework.
 #'
-#' @param coefficients A \code{(p x nensb)} matrix of estimated
-#' target parameters. Rows correspond to components of
-#' \eqn{\theta}, columns to ensemble types.
+#' @param coefficients A \eqn{p \times}{p x} \code{nfit} matrix of
+#'     estimated target parameters (\eqn{p = \dim\theta_0};
+#'     \code{nfit = ncol(coefficients)} is the number of ensemble
+#'     specifications). Rows correspond to components of \eqn{\theta},
+#'     columns to ensemble types.
 #' @param scores A 3D array of evaluated Neyman orthogonal scores
-#' with dimensions \code{(n x p x nensb)}.
-#' @param J A 3D array of evaluated Jacobians with dimensions
-#' \code{(p x p x nensb)}.
+#'     of dimension \eqn{n \times p \times}{n x p x} \code{nfit}
+#'     (\eqn{n =} \code{nobs}).
+#' @param J A 3D array of evaluated Jacobians of dimension
+#'     \eqn{p \times p \times}{p x p x} \code{nfit}.
 #' @param inf_func A 3D array of evaluated influence functions
-#' with dimensions \code{(n x p x nensb)}.
+#'     \eqn{\hat\phi_i} of dimension
+#'     \eqn{n \times p \times}{n x p x} \code{nfit}.
 #' @param nobs Number of observations.
 #' @param coef_names Character vector of coefficient names
-#' (length \code{p}).
+#'     (length \eqn{p}).
 #' @param estimator_name Character string identifying the estimator
-#' (e.g., \code{"My Custom Estimator"}).
-#' @param ensemble_type Character vector of ensemble types. Defaults
-#' to \code{colnames(coefficients)}.
-#' @param cluster_variable A vector of cluster indices. Defaults to
-#' \code{seq_len(nobs)}.
-#' @param sample_folds Number of cross-fitting folds used. Optional.
-#' @param cv_folds Number of cross-validation folds used. Optional.
-#' @param shortstack Logical indicating whether short-stacking was
-#' used. Default \code{FALSE}.
-#' @param ensemble_weights A named list of ensemble weight matrices.
-#' Optional.
-#' @param mspe A named list of per-learner MSPEs. Optional.
-#' @param r2 A named list of per-learner R-squared values. Optional.
-#' @param fitted A named list of per-equation cross-fitted prediction
-#' objects. Optional.
-#' @param splits A list of sample split objects. Optional.
-#' @param call The matched call. Defaults to \code{match.call()}.
-#' @param subclass Optional character string for a subclass name. If
-#' provided, the object will have class
-#' \code{c(subclass, "ddml", "ral")}.
+#'     (e.g., \code{"My Custom Estimator"}).
+#' @param cluster_variable Vector of cluster identifiers (length
+#'     \eqn{n}). Defaults to \code{seq_len(nobs)}.
 #' @param dinf_dtheta Optional 4D array of dimension
-#'     \eqn{n \times p \times p \times}{n x p x p x}
-#'     \code{nensb}. The derivative \eqn{\hat{A}_i = \partial
-#'     \hat\phi_{\theta,i} / \partial \theta^\top}, used to
-#'     compute \code{hatvalues} and default \code{dfbeta}.
+#'     \eqn{n \times p \times p \times}{n x p x p x} \code{nfit}.
+#'     The derivative \eqn{\hat{A}_i = \partial \hat\phi_i /
+#'     \partial \theta^\top} (see \code{\link{ddml-intro}} and
+#'     \code{\link{hatvalues.ral}}), used to compute \code{hatvalues}
+#'     and default \code{dfbeta}.
 #' @param dfbeta Optional 3D array of dimension
-#'     \eqn{n \times p \times}{n x p x} \code{nensb}.
-#'     Leave-one-out parameter perturbations
-#'     \eqn{\Delta_i\hat\theta} used for HC3 inference; see
-#'     \code{\link{dfbeta.ral}}. By default, computed from
+#'     \eqn{n \times p \times}{n x p x} \code{nfit}. One-step
+#'     leave-one-out coefficient changes \eqn{\Delta_i\hat\theta} used
+#'     for HC3 inference; see \code{\link{dfbeta.ral}}. Computed from
 #'     \code{inf_func}, \code{dinf_dtheta}, and
-#'     \code{cluster_variable} when \code{dinf_dtheta} is
+#'     \code{cluster_variable} by default when \code{dinf_dtheta} is
 #'     supplied.
-#' @param loss Optional named character vector or list of per-equation loss
-#'     names for \code{\link{diagnostics}}.
-#' @param ... Additional named components to include in the object.
+#' @param subclass Optional character string prepended to the class
+#'     vector, giving \code{c(subclass, "ddml", "ral")}.
+#' @param ensemble_weights,mspe,r2,fitted,splits,loss Optional
+#'     per-equation stacking diagnostics and cross-fitting
+#'     pass-through objects stored on the returned fit (used by
+#'     \code{\link{summary.ddml}}, \code{\link{diagnostics}}, and
+#'     \code{fitted}/\code{splits} re-estimation; see
+#'     \code{\link{ddml_plm}}).
+#' @param ensemble_type,sample_folds,cv_folds,shortstack,call Optional
+#'     estimation metadata stored on the returned object for display
+#'     and \code{\link{glance.ddml}} (\code{ensemble_type} defaults to
+#'     \code{colnames(coefficients)}; \code{shortstack} to
+#'     \code{FALSE}; \code{call} to \code{match.call()}).
+#' @param ... Additional named components passed through onto the
+#'     returned object.
 #'
 #' @return An object of S3 class \code{c("ddml", "ral")} (or
-#' \code{c(subclass, "ddml", "ral")} if \code{subclass} is
-#' specified) containing the following common components
-#' (estimator-specific pass-through fields are documented on the
-#' individual estimator pages):
-#' \describe{
-#' \item{\code{coefficients}}{A matrix of estimated target
-#'     parameters: rows correspond to components of
-#'     \eqn{\theta}, columns to ensemble types.}
-#' \item{\code{ensemble_weights}}{A named list. Each element
-#'     is a 3D weight array when \code{shortstack = FALSE} (or a 2D
-#'     weight matrix when \code{shortstack = TRUE}) showing the weight
-#'     assigned to each base learner by the ensemble procedure for
-#'     the corresponding nuisance equation.}
-#' \item{\code{mspe}}{A named list of numeric vectors
-#'     containing per-learner out-of-sample MSPEs, computed
-#'     from cross-fitted residuals.}
-#' \item{\code{r2}}{A named list of numeric vectors
-#'     containing per-learner out-of-sample R-squared values.}
-#' \item{\code{inf_func}}{A 3D array of evaluated influence
-#'     functions (\code{n x p x nensb}).}
-#' \item{\code{dinf_dtheta}}{An optional 4D array of dimension
-#'     \code{(n x p x p x nensb)} containing the observation-level
-#'     derivatives \eqn{\hat{A}_i = \partial \phi_\theta(W_i;
-#'     \hat\theta, \hat\eta_{-k(i)}, \hat{J}) / \partial
-#'     \theta^\top} holding \eqn{\hat{J}} fixed. Used by
-#'     \code{\link{hatvalues.ral}} and to construct
-#'     \code{dfbeta}.}
-#' \item{\code{dfbeta}}{An optional 3D array of dimension
-#'     \code{(n x p x nensb)} containing the leave-one-out
-#'     parameter perturbations \eqn{\Delta_i\hat\theta}; see
-#'     \code{\link{dfbeta.ral}} and \code{\link{vcov.ral}}.}
-#' \item{\code{scores}}{A 3D array of evaluated Neyman
-#'     orthogonal scores (\code{n x p x nensb}).}
-#' \item{\code{J}}{A 3D array of evaluated Jacobians
-#'     (\code{p x p x nensb}).}
-#' \item{\code{fitted}}{A named list of per-equation
-#'     cross-fitted prediction objects. Can be passed back
-#'     via the \code{fitted} argument together with
-#'     \code{splits} to skip cross-fitting on
-#'     re-estimation.}
-#' \item{\code{splits}}{The data splitting structure
-#'     (subsamples, CV subsamples, and any stratification
-#'     indices).}
-#' \item{\code{ensemble_type}}{Character vector of ensemble
-#'     types used.}
-#' \item{\code{cluster_variable}}{The cluster variable
-#'     vector used for sample splitting and inference.}
-#' \item{\code{nobs}}{Number of observations.}
-#' \item{\code{nfit}}{Number of ensemble fits.}
-#' \item{\code{fit_labels}}{Character vector of fit labels.}
-#' \item{\code{sample_folds}}{Number of cross-fitting folds.}
-#' \item{\code{cv_folds}}{Number of cross-validation folds.}
-#' \item{\code{shortstack}}{Logical indicating whether
-#'     short-stacking was used.}
-#' \item{\code{loss}}{Loss specification passed through for
-#'     \code{\link{diagnostics}}.}
-#' \item{\code{call}}{The matched call.}
-#' \item{\code{coef_names}}{Character vector of coefficient
-#'     names.}
-#' \item{\code{estimator_name}}{Character string identifying
-#'     the estimator (e.g., \code{"Partially Linear Model"}).}
-#' }
+#'     \code{c(subclass, "ddml", "ral")}) storing \code{nfit}
+#'     (\code{ncol(coefficients)}), \code{fit_labels}
+#'     (\code{colnames(coefficients)}), \code{dfbeta} (computed from
+#'     \code{dinf_dtheta} when omitted), and all supplied arguments
+#'     and \code{...} elements under the same names.
 #'
 #' @section S3 methods:
 #' The following generic methods are available for all
@@ -368,8 +319,9 @@ ddml <- function(coefficients, scores, J, inf_func,
 #' @return An object of class \code{summary.ddml} with:
 #' \describe{
 #'     \item{\code{coefficients}}{A 3-dimensional array
-#'         (\eqn{p \times 4 \times}{p x 4 x} nensb) of estimates, standard
-#'         errors, z-values, and p-values.}
+#'         (\eqn{p \times 4 \times}{p x 4 x} \code{nfit}, where
+#'         \code{nfit} is the number of ensemble specifications) of
+#'         estimates, standard errors, z-values, and p-values.}
 #'     \item{\code{type}}{The HC type used.}
 #'     \item{\code{nobs}}{Number of observations.}
 #'     \item{\code{sample_folds}}{Number of cross-fitting
