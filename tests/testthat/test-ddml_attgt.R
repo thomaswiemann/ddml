@@ -434,4 +434,18 @@ test_that("ddml_attgt supports stratify = TRUE on cluster-constant G", {
                sample_folds = 3, cv_folds = 2,
                silent = TRUE),
     "constant within clusters")
+
+  # Skipped small cohort (G = 1, 2 clusters) does not trigger global CV error
+  G_skip <- c(rep(1, 2), rep(3, 40), rep(Inf, 40))
+  X_skip <- matrix(rnorm(length(G_skip) * 2), length(G_skip), 2)
+  y_skip <- matrix(rnorm(length(G_skip) * 4), length(G_skip), 4)
+  stack_learners <- list(list(what = ols),
+                         list(what = ols, args = list(const = FALSE)))
+  fit_skip <- suppressWarnings(
+    ddml_attgt(y_skip, X_skip, t = 1:4, G = G_skip,
+               learners = stack_learners,
+               ensemble_type = "average",
+               sample_folds = 2, cv_folds = 5,
+               stratify = TRUE, silent = TRUE))
+  expect_s3_class(fit_skip, "ddml_attgt")
 })#TEST_THAT

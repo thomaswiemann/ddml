@@ -277,6 +277,56 @@ test_that("ddml_late fitted pass-through works", {
               fitted = fit$fitted),
     "must be supplied when 'fitted' is supplied"
   )
+
+  # Mixed single-learner RF + stacked FS preserves canonical cv_subsamples
+  stack_dxz <- list(list(what = ols),
+                    list(what = ols, args = list(const = FALSE)))
+  fit_mix <- ddml_late(y, D, Z, X,
+                       learners = list(what = ols),
+                       learners_DXZ = stack_dxz,
+                       learners_ZX = list(what = ols),
+                       ensemble_type = "nnls",
+                       sample_folds = 2, cv_folds = 3,
+                       stratify = TRUE, silent = TRUE)
+  expect_false(is.null(fit_mix$splits$Z_X$cv_subsamples))
+  expect_equal(fit_mix$splits$D_X_Z0$cv_subsamples,
+               fit_mix$splits$y_X_Z0$cv_subsamples)
+
+  fit_mix_re <- ddml_late(y, D, Z, X,
+                          learners = list(what = ols),
+                          learners_DXZ = stack_dxz,
+                          learners_ZX = list(what = ols),
+                          ensemble_type = "nnls",
+                          sample_folds = 2, cv_folds = 3,
+                          stratify = TRUE,
+                          splits = fit_mix$splits,
+                          silent = TRUE)
+  expect_equal(coef(fit_mix_re), coef(fit_mix), tolerance = 1e-12)
+  expect_equal(fit_mix_re$splits$D_X_Z0$cv_subsamples,
+               fit_mix$splits$D_X_Z0$cv_subsamples)
+
+  # save_crossval = FALSE drops inner CV caches without altering coef()
+  stack3 <- list(list(what = ols),
+                 list(what = ols, assign_X = 1:2),
+                 list(what = ols, args = list(const = FALSE)))
+  set.seed(1234)
+  fit_cv_t <- ddml_late(y, D, Z, X,
+                        learners = stack3,
+                        ensemble_type = "nnls",
+                        sample_folds = 2, cv_folds = 3,
+                        stratify = TRUE, save_crossval = TRUE,
+                        silent = TRUE)
+  set.seed(1234)
+  fit_cv_f <- ddml_late(y, D, Z, X,
+                        learners = stack3,
+                        ensemble_type = "nnls",
+                        sample_folds = 2, cv_folds = 3,
+                        stratify = TRUE, save_crossval = FALSE,
+                        silent = TRUE)
+  expect_null(fit_cv_f$fitted$y_X_Z1$cv_fitted_byfold)
+  expect_null(fit_cv_f$fitted$D_X_Z1$cv_fitted_byfold)
+  expect_null(fit_cv_f$fitted$Z_X$cv_fitted_byfold)
+  expect_equal(coef(fit_cv_f), coef(fit_cv_t), tolerance = 1e-12)
 })#TEST_THAT
 
 test_that("ddml_late scores are mean-zero", {

@@ -63,14 +63,9 @@ csolve <- function(X, b = NULL) {
 }#CSOLVE
 
 # Extract ensemble cross-fitted predictions from a CEF result list.
-get_cf_fitted <- function(res_list, j = NULL) {
-  if (is.null(j)) {
-    vapply(res_list, function (x) x$cf_fitted,
-           FUN.VALUE = c(res_list[[1]]$cf_fitted))
-  } else {
-    vapply(res_list, function (x) x$cf_fitted[, j],
-           FUN.VALUE = res_list[[1]]$cf_fitted[, 1])
-  }#IFELSE
+get_cf_fitted <- function(res_list, j) {
+  vapply(res_list, function(x) x$cf_fitted[, j],
+         FUN.VALUE = res_list[[1]]$cf_fitted[, 1])
 }#GET_CF_FITTED
 
 # Function to trim propensity scores and warn user

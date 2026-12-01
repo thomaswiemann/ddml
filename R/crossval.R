@@ -115,8 +115,7 @@ crossval <- function(y, X,
                      loss = stack_loss_mse()) {
   learners <- normalize_learners(learners)
 
-  validate_inputs(y = y, X = X, learners = learners,
-                  cv_folds = cv_folds)
+  validate_inputs(y = y, X = X, learners = learners)
 
   nlearners <- length(learners)
 

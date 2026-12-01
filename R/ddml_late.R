@@ -131,8 +131,6 @@ ddml_late <- function(y, D, Z, X,
 
   validate_inputs(y = y, D = D, X = X, Z = Z,
                   learners = learners,
-                  sample_folds = sample_folds,
-                  cv_folds = cv_folds,
                   ensemble_type = ensemble_type, trim = trim,
                   cluster_variable = cluster_variable,
                   require_binary_D = FALSE)
@@ -146,15 +144,33 @@ ddml_late <- function(y, D, Z, X,
 
   validate_fitted_splits_pair(fitted, splits)
 
+  indxs <- get_sample_splits(
+    cluster_variable = cluster_variable,
+    sample_folds = sample_folds,
+    cv_folds = if (uses_cv(shortstack, learners, learners_DXZ, learners_ZX))
+      cv_folds,
+    D = Z, stratify = stratify,
+    subsamples = splits$Z_X$subsamples,
+    subsamples_byD = list(
+      splits$y_X_Z0$subsamples,
+      splits$y_X_Z1$subsamples),
+    cv_subsamples = splits$Z_X$cv_subsamples,
+    cv_subsamples_byD = list(
+      splits$y_X_Z0$cv_subsamples,
+      splits$y_X_Z1$cv_subsamples))
+
   t0 <- proc.time()[3]
   announce_start(messages, parallel, silent)
 
   # Reduced-form estimation
 
-  ate_splits <- if (!is.null(splits)) list(
-    y_X_D0 = splits$y_X_Z0,
-    y_X_D1 = splits$y_X_Z1,
-    D_X = splits$Z_X)
+  ate_splits <- list(
+    y_X_D0 = list(subsamples = indxs$subsamples_byD[[1]],
+                  cv_subsamples = indxs$cv_subsamples_byD[[1]]),
+    y_X_D1 = list(subsamples = indxs$subsamples_byD[[2]],
+                  cv_subsamples = indxs$cv_subsamples_byD[[2]]),
+    D_X = list(subsamples = indxs$subsamples,
+               cv_subsamples = indxs$cv_subsamples))
   ate_fitted_rf <- if (!is.null(fitted)) list(
     y_X_D0 = fitted$y_X_Z0,
     y_X_D1 = fitted$y_X_Z1,
@@ -190,10 +206,10 @@ ddml_late <- function(y, D, Z, X,
     ensemble_type = ensemble_type, shortstack = shortstack,
     stratify = stratify,
     trim = trim, parallel = parallel, silent = silent,
-    splits = ate_rf$splits,
+    splits = ate_splits,
     fitted = list(y_X_D0 = fitted$D_X_Z0,
                   y_X_D1 = fitted$D_X_Z1,
-                  D_X = ate_rf$fitted$D_X),
+                  D_X = list(cf_fitted = ate_rf$fitted$D_X$cf_fitted)),
     save_crossval = save_crossval,
     messages = list(start = "", finish = "",
                     y_D1 = messages$D_Z1,

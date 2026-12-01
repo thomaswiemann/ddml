@@ -165,8 +165,6 @@ ddml_policy <- function(y, D, X,
 
   validate_inputs(y = y, D = D, X = X,
                   learners = learners,
-                  sample_folds = sample_folds,
-                  cv_folds = cv_folds,
                   ensemble_type = ensemble_type, trim = trim,
                   cluster_variable = cluster_variable,
                   require_binary_D = FALSE)

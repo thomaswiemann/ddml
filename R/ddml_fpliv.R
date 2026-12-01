@@ -93,8 +93,6 @@ ddml_fpliv <- function(y, D, Z, X,
 
   validate_inputs(y = y, D = D, X = X, Z = Z,
                   learners = learners,
-                  sample_folds = sample_folds,
-                  cv_folds = cv_folds,
                   ensemble_type = ensemble_type,
                   cluster_variable = cluster_variable)
   validate_custom_weights(custom_ensemble_weights, learners)

@@ -234,6 +234,16 @@ test_that("ddml_ate fitted pass-through works", {
              fitted = fit$fitted),
     "must be supplied when 'fitted' is supplied"
   )
+
+  fit_nocv <- ddml_ate(y, D, X,
+                       learners = learners,
+                       ensemble_type = "nnls",
+                       sample_folds = 2, cv_folds = 2,
+                       save_crossval = FALSE,
+                       silent = TRUE)
+  expect_null(fit_nocv$fitted$y_X_D1$cv_fitted_byfold)
+  expect_null(fit_nocv$fitted$y_X_D0$cv_fitted_byfold)
+  expect_null(fit_nocv$fitted$D_X$cv_fitted_byfold)
 })#TEST_THAT
 
 test_that("ddml_ate scores are mean-zero", {

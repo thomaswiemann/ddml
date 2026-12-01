@@ -105,8 +105,6 @@ ddml_apo <- function(y, D, X,
 
   validate_inputs(y = y, D = D_ind, X = X,
                   learners = learners,
-                  sample_folds = sample_folds,
-                  cv_folds = cv_folds,
                   ensemble_type = ensemble_type, trim = trim,
                   weights = weights,
                   cluster_variable = cluster_variable,

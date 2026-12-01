@@ -171,7 +171,6 @@ crosspred <- function(y, X,
       ensemble_type = ensemble_type,
       cv_folds = cv_folds,
       custom_ensemble_weights = custom_ensemble_weights,
-      nensb = nensb, nlearners = nlearners,
       auxiliary_X = auxiliary_X,
       loss = loss)
   }#FOLD_FUN
@@ -234,7 +233,7 @@ crosspred <- function(y, X,
 crosspred_compute_fold <- function(
     k, y, X, learners, subsamples, cv_subsamples_k,
     ensemble_type, cv_folds, custom_ensemble_weights,
-    nensb, nlearners, auxiliary_X,
+    auxiliary_X,
     loss = stack_loss_mse()) {
 
   test_idx <- subsamples[[k]]

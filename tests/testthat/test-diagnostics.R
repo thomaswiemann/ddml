@@ -141,27 +141,27 @@ test_that("diagnostics rejects non-ddml objects", {
                "class")
 })#TEST_THAT
 
-test_that("cvc_one_vs_many detects a dominant learner", {
+test_that("cvc_one_vs_many_loss detects a dominant learner", {
   set.seed(42)
   n <- 500
   resid_best <- rnorm(n, sd = 0.5)
   resid_others <- cbind(rnorm(n, sd = 1.5), rnorm(n, sd = 2.0))
   fid <- rep(seq_len(5), each = n / 5)
 
-  pval <- cvc_one_vs_many(resid_best, resid_others, fid,
-                          bootnum = 500)
+  pval <- cvc_one_vs_many_loss(resid_best^2, resid_others^2, fid,
+                               bootnum = 500)
   expect_true(pval > 0.5)
 })#TEST_THAT
 
-test_that("cvc_one_vs_many rejects a weak learner", {
+test_that("cvc_one_vs_many_loss rejects a weak learner", {
   set.seed(42)
   n <- 500
   resid_weak <- rnorm(n, sd = 2.0)
   resid_others <- cbind(rnorm(n, sd = 0.5), rnorm(n, sd = 0.5))
   fid <- rep(seq_len(5), each = n / 5)
 
-  pval <- cvc_one_vs_many(resid_weak, resid_others, fid,
-                          bootnum = 500)
+  pval <- cvc_one_vs_many_loss(resid_weak^2, resid_others^2, fid,
+                               bootnum = 500)
   expect_true(pval < 0.1)
 })#TEST_THAT
 

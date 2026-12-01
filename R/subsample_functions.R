@@ -202,7 +202,6 @@ get_pair_splits <- function(subsamples) {
 merge_subsamples_byD <- function(subsamples_byD, D) {
   D_levels <- sort(unique(D))
   nD_levels <- length(D_levels)
-  nobs <- length(D)
   is_D <- lapply(seq_len(nD_levels),
                  function(d) which(D == D_levels[d]))
   sample_folds <- length(subsamples_byD[[1]])
@@ -249,13 +248,8 @@ get_crossfit_indices <- function(cluster_variable,
                                  subsamples_byD = NULL) {
 
   # Check whether subsamples need to be constructed
-  compute_cf <- FALSE
-  if (is.null(subsamples) && is.null(subsamples_byD)) {
-    compute_cf <- TRUE
-  } else if (is.null(subsamples) && !is.null(subsamples_byD)) {
-    stop(paste0("``subsamples`` must also be set when setting ",
-                "``subsamples_byD``."), call. = FALSE)
-  } else if (!is.null(subsamples) && is.null(subsamples_byD) && by_D) {
+  compute_cf <- is.null(subsamples)
+  if (!compute_cf && is.null(subsamples_byD) && by_D) {
     subsamples_byD <- derive_subsamples_byD(subsamples, D)
   }#IF
 
@@ -301,16 +295,8 @@ get_crossfit_indices <- function(cluster_variable,
 
 # Checks size of crossfitting subsamples
 check_subsamples <- function(subsamples, subsamples_byD, stratify,
-                             D = NULL, cv = FALSE) {
+                             D = NULL) {
   by_D <- !is.null(subsamples_byD)
-
-  if (!cv) {
-    type <- "crossfitting"
-    fold_arg <- "``sample_folds``"
-  } else {
-    type <- "crossvalidation"
-    fold_arg <- "``sample_folds`` and/or ``cv_folds``"
-  }#IFELSE
 
   # Compute fold counts to check for balance
   sample_folds <- length(subsamples)
@@ -337,20 +323,20 @@ check_subsamples <- function(subsamples, subsamples_byD, stratify,
   }#IF
   if (throw_warning && !by_D) {
     warning_text <- paste0(
-      "One of the ", type, " subsamples only uses ",
+      "One of the crossfitting subsamples only uses ",
       min(training_counts), " observations for training. Consider ",
-      "increasing ", fold_arg, " if possible.")
+      "increasing ``sample_folds`` if possible.")
   } else if (throw_warning && by_D && !stratify) {
     warning_text <- paste0(
-      "One of the ", type, " subsamples only uses ",
+      "One of the crossfitting subsamples only uses ",
       min(training_counts_byD), " observations for training. Consider ",
-      "setting ``stratify=TRUE`` and/or increasing ", fold_arg,
-      " if possible.")
+      "setting ``stratify=TRUE`` and/or increasing ``sample_folds`` ",
+      "if possible.")
   } else if (throw_warning && by_D && stratify) {
     warning_text <- paste0(
-      "One of the ", type, " subsamples only uses ",
+      "One of the crossfitting subsamples only uses ",
       min(training_counts_byD), " observations for training. Consider ",
-      "increasing ", fold_arg, " if possible.")
+      "increasing ``sample_folds`` if possible.")
   }#IFELSE
   if (throw_warning) warning(warning_text, call. = FALSE)
 

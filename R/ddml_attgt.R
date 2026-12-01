@@ -173,8 +173,6 @@ ddml_attgt <- function(y, X = NULL, t, G,
   messages <- resolve_messages(dots, "ddml_attgt", list())
 
   validate_inputs(learners = learners,
-                  sample_folds = sample_folds,
-                  cv_folds = cv_folds,
                   ensemble_type = ensemble_type,
                   trim = trim,
                   cluster_variable = cluster_variable)
@@ -204,11 +202,9 @@ ddml_attgt <- function(y, X = NULL, t, G,
   global_indxs <- get_sample_splits(
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
-    cv_folds = if (uses_cv(shortstack, learners, learners_qX)) cv_folds,
     D = G, stratify = stratify,
     subsamples = global_subsamples_init)
   global_subsamples <- global_indxs$subsamples
-  global_cv_subsamples <- global_indxs$cv_subsamples
 
   # Convert to fold-vector for fast projection
   global_fold_vec <- integer(n)
@@ -257,7 +253,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
                         ensemble_type = "average",
                         shortstack = FALSE,
                         subsamples = global_subsamples,
-                        cv_subsamples = global_cv_subsamples,
+                        cv_subsamples = NULL,
                         silent = TRUE,
                         label = paste0("pi(G=", g_key, ")"),
                         fitted = pi_fitted_init)

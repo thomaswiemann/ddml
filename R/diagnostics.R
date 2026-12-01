@@ -170,21 +170,15 @@ cvc_pvalues <- function(fitted, splits, eq, bootnum = 500) {
 #   Journal of the American Statistical Association,
 #   115(532), 1978-1997.
 #
-# @param resid_base   Numeric vector of OOS residuals from the
+# @param loss_base   Numeric vector of OOS losses from the
 #     base learner being tested.
-# @param resid_others Matrix (n x K) of OOS residuals from
+# @param loss_others Matrix (n x K) of OOS losses from
 #     the comparison learners.
-# @param fid          Integer vector of fold IDs.
-# @param bootnum      Number of bootstrap replications.
+# @param fid         Integer vector of fold IDs.
+# @param bootnum     Number of bootstrap replications.
 #
 # @return P-value. Large p-value means the base learner is
 #     not significantly worse than the best alternative.
-cvc_one_vs_many <- function(resid_base, resid_others, fid,
-                            bootnum = 500) {
-  cvc_one_vs_many_loss(resid_base^2, resid_others^2, fid,
-                       bootnum = bootnum)
-}#CVC_ONE_VS_MANY
-
 cvc_one_vs_many_loss <- function(loss_base, loss_others, fid,
                                  bootnum = 500) {
   n <- length(loss_base)

@@ -114,8 +114,6 @@ ddml_ate <- function(y, D, X,
     D_X = "E[D|X]"))
 
   validate_inputs(y = y, D = D, X = X, learners = learners,
-                  sample_folds = sample_folds,
-                  cv_folds = cv_folds,
                   ensemble_type = ensemble_type, trim = trim,
                   cluster_variable = cluster_variable,
                   require_binary_D = TRUE)
@@ -170,6 +168,7 @@ ddml_ate <- function(y, D, X,
     splits = apo_splits_1,
     fitted = list(y_X = fitted$y_X_D1,
                   D_X = fitted$D_X),
+    save_crossval = save_crossval,
     messages = list(start = "", finish = "",
                     y_X = messages$y_D1,
                     D_X = messages$D_X))
@@ -191,6 +190,7 @@ ddml_ate <- function(y, D, X,
     splits = apo_splits_0,
     fitted = list(y_X = fitted$y_X_D0,
                   D_X = fitted_D_X_0),
+    save_crossval = save_crossval,
     messages = list(start = "", finish = "",
                     y_X = messages$y_D0, D_X = ""))
 
