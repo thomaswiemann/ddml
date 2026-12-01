@@ -285,7 +285,7 @@ ensemble_weights <- function(y, X = NULL,
       if (is.null(oof_info)) {
         oof_info <- as_oof_array(as.numeric(y) - cv_results$cv_resid)
       }#IF
-      oof_loss_means <- eval_loss_r2(y, oof_info$arr, loss)$mspe
+      oof_loss_means <- colMeans(eval_loss(y, oof_info$arr, loss))
     } else {
       oof_info <- list(arr = array(0, dim = c(NROW(y), 1L, nlearners)))
       oof_loss_means <- NULL
@@ -362,3 +362,149 @@ compute_w_singlebest <- function(nlearners, cv_results) {
   w[mdl_min] <- 1
   w
 }#COMPUTE_W_SINGLEBEST
+
+# General smooth convex weight solvers =========================================
+
+# Euclidean projection onto the probability simplex {w >= 0, sum(w) = 1}.
+project_simplex <- function(v) {
+  u <- sort(v, decreasing = TRUE)
+  cssv <- cumsum(u) - 1
+  rho <- max(which(u - cssv / seq_along(u) > 0))
+  theta <- cssv[rho] / rho
+  pmax(v - theta, 0)
+}#PROJECT_SIMPLEX
+
+compute_w_loss <- function(type, y, oof_arr, oof_loss_means, loss) {
+  J <- dim(oof_arr)[3]
+  if (type == "average") {
+    return(rep(1 / J, J))
+  }#IF
+  j_best <- which.min(oof_loss_means)
+  e_best <- numeric(J)
+  e_best[j_best] <- 1
+  if (type == "singlebest") {
+    return(e_best)
+  }#IF
+
+  if (type %in% c("nnls", "ols") && any(is.finite(loss$domain))) {
+    stop("Ensemble type '", type, "' requires an unbounded loss domain; ",
+         "use 'nnls1', 'singlebest', or 'average'.", call. = FALSE)
+  }#IF
+
+  dims <- dim(oof_arr)
+  n <- dims[1]
+  d <- dims[2]
+  oof_flat <- matrix(oof_arr, nrow = n * d, ncol = J)
+
+  obj_fn <- function(w) {
+    pred_w <- matrix(oof_flat %*% w, nrow = n, ncol = d)
+    mean(loss$fun(y, pred_w))
+  }#OBJ_FN
+
+  grad_fn <- if (!is.null(loss$grad)) {
+    function(w) {
+      pred_w <- matrix(oof_flat %*% w, nrow = n, ncol = d)
+      G <- as.matrix(loss$grad(y, pred_w))
+      as.numeric(crossprod(oof_flat, as.vector(G))) / n
+    }#GRAD_FN
+  } else {
+    function(w) {
+      eps <- 1e-6
+      g <- numeric(J)
+      for (j in seq_len(J)) {
+        w_up <- w
+        w_dn <- w
+        w_up[j] <- w_up[j] + eps
+        w_dn[j] <- w_dn[j] - eps
+        g[j] <- (obj_fn(w_up) - obj_fn(w_dn)) / (2 * eps)
+      }#FOR
+      g
+    }#GRAD_FN
+  }#IFELSE
+
+  w_simplex <- solve_w_simplex(J, e_best, oof_loss_means[j_best],
+                               obj_fn, grad_fn)
+  if (type == "nnls1") {
+    return(w_simplex)
+  }#IF
+
+  if (type == "nnls") {
+    opt <- stats::optim(
+      par = w_simplex,
+      fn = obj_fn,
+      gr = grad_fn,
+      method = "L-BFGS-B",
+      lower = rep(0, J),
+      control = list(factr = 1e4, maxit = 500))
+    return(pmax(opt$par, 0))
+  }#IF
+
+  if (type == "ols") {
+    ridge <- 1e-12
+    opt <- stats::optim(
+      par = w_simplex,
+      fn = function(w) obj_fn(w) + 0.5 * ridge * sum(w^2),
+      gr = function(w) grad_fn(w) + ridge * w,
+      method = "BFGS",
+      control = list(reltol = 1e-14, maxit = 500))
+    return(as.numeric(opt$par))
+  }#IF
+
+  stop("Unknown ensemble type: ", type, call. = FALSE)
+}#COMPUTE_W_LOSS
+
+# Spectral projected gradient on the unit simplex with Armijo backtracking.
+solve_w_simplex <- function(J, e_best, f_best, obj_fn, grad_fn) {
+  w_unif <- rep(1 / J, J)
+  w_hot <- 0.8 * e_best + 0.2 * w_unif
+  f_unif <- obj_fn(w_unif)
+  f_hot <- obj_fn(w_hot)
+  if (f_hot < f_unif) {
+    w <- w_hot
+    f_w <- f_hot
+  } else {
+    w <- w_unif
+    f_w <- f_unif
+  }#IFELSE
+
+  g <- grad_fn(w)
+  alpha <- 1 / max(1, sqrt(sum(g^2)))
+
+  for (iter in seq_len(500L)) {
+    if (max(abs(project_simplex(w - g) - w)) < 1e-8) break
+    d <- project_simplex(w - alpha * g) - w
+    slope <- sum(g * d)
+    if (slope >= 0) break
+
+    step <- 1
+    f_try <- obj_fn(w + d)
+    while (step > 1e-12 && (!is.finite(f_try) || f_try > f_w + 1e-4 * step * slope)) {
+      step <- 0.5 * step
+      f_try <- obj_fn(w + step * d)
+    }#WHILE
+
+    w_new <- project_simplex(w + step * d)
+    f_new <- obj_fn(w_new)
+    s <- w_new - w
+    if (max(abs(s)) < 1e-10) {
+      w <- w_new
+      f_w <- f_new
+      break
+    }#IF
+
+    g_new <- grad_fn(w_new)
+    y_diff <- g_new - g
+    sy <- sum(s * y_diff)
+    alpha <- if (sy > 1e-14) {
+      min(max(sum(s * s) / sy, 1e-6), 1e6)
+    } else {
+      1
+    }#IFELSE
+
+    w <- w_new
+    f_w <- f_new
+    g <- g_new
+  }#FOR
+
+  if (!is.finite(f_w) || f_best < f_w) e_best else w
+}#SOLVE_W_SIMPLEX

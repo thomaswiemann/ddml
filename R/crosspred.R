@@ -95,8 +95,8 @@
 #' @export
 #'
 #' @references
-#' Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "Model Averaging and
-#'    Double Machine Learning." Journal of Applied Econometrics, 40(3): 249-269.
+#' Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). "Model averaging and
+#'    double machine learning." Journal of Applied Econometrics, 40(3): 249-269.
 #'
 #' Wolpert D H (1992). "Stacked generalization." Neural Networks, 5(2), 241-259.
 #'

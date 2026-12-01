@@ -19,14 +19,14 @@ estimators (see, e.g., Chernozhukov et al. (2018), Ahrens et al.
 nuisance parameters using (short-)stacking (Wolpert, 1992), which allows
 for multiple machine learners to increase robustness to the underlying
 data generating process. See also [Ahrens et al.
-(2024b)](https://doi.org/10.1002/jae.3103) for a detailed illustration
+(2025)](https://doi.org/10.1002/jae.3103) for a detailed illustration
 of the practical benefits of combining DDML with (short-)stacking.
 
 `ddml` is the sister R package to our
 [Stata](https://github.com/aahrens1/ddml/) package, mirroring its key
 features while also leveraging R to simplify estimation with
 user-provided machine learners and/or sparse matrices. See also [Ahrens
-et al. (2024a)](https://doi.org/10.1177/1536867X241233641) with
+et al. (2024)](https://doi.org/10.1177/1536867X241233641) with
 additional discussion of the supported estimands and benefits of
 (short)-stacking.
 
@@ -157,10 +157,10 @@ Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T
 (2026). "An Introduction to Double/Debiased Machine Learning." Journal
 of Economic Literature, 64(4), 1263-1313.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024a). "ddml:
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "ddml:
 Double/debiased machine learning in Stata." Stata Journal, 24(1): 3-45.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024b). "Model averaging
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). "Model averaging
 and double machine learning." Journal of Applied Econometrics, 40(3):
 249-269.
 

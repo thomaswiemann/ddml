@@ -37,12 +37,7 @@ test_that("stack_predictions handles 3D fold-wise and short-stacking arrays", {
     tot <- exp(-m) + s1 + s2
     (s1 / tot - (y1 == 1)) * d1 + (s2 / tot - (y1 == 2)) * d2
   }#MNL_GRAD
-  mnl_r2 <- function(ym) {
-    tab <- tabulate(ym[, 1], nbins = 3) / nrow(ym)
-    -sum(tab[tab > 0] * log(tab[tab > 0]))
-  }#MNL_R2
-  mnl_loss <- stack_loss(fun = mnl_fun, grad = mnl_grad,
-                         r2_denom = mnl_r2, name = "mnl_nll")
+  mnl_loss <- stack_loss(fun = mnl_fun, grad = mnl_grad, name = "mnl_nll")
 
   cf_3d <- array(0, dim = c(n, 2, 3))
   cf_3d[, , 1] <- matrix(theta0, n, 2, byrow = TRUE) +
@@ -77,6 +72,8 @@ test_that("stack_predictions handles 3D fold-wise and short-stacking arrays", {
   expect_equal(length(res_fw$mspe), 6)
   expect_equal(length(res_fw$r2), 6)
   expect_true(all(is.finite(res_fw$r2)))
+  expect_gt(res_fw$r2["learner_1"], 0)
+  expect_lt(res_fw$r2["learner_3"], 0)
   expect_equal(dim(res_fw$auxiliary_fitted[[1]]), c(10, 2, 3))
 
   # Short-stacking on 3D array

@@ -149,19 +149,16 @@ stack_predictions <- function(y,
 
   auxiliary_fitted <- blend_auxiliary(auxiliary_bylearner, weights)
 
-  learner_stats <- eval_loss_r2(y, cf_arr, loss)
-  cf_loss_bylearner <- learner_stats$loss_mat
-  mspe <- learner_stats$mspe
-  r2 <- learner_stats$r2
-
+  cf_loss_bylearner <- eval_loss(y, cf_arr, loss)
+  mspe <- colMeans(cf_loss_bylearner)
+  min_loss <- min(cf_loss_bylearner)
   if (nlearners > 1L) {
-    ens_stats <- eval_loss_r2(y, cf_ens_arr, loss)
-    mspe <- c(mspe, ens_stats$mspe)
-    r2 <- c(r2, ens_stats$r2)
-    stat_names <- c(paste0("learner_", seq_len(nlearners)), ens_names)
-    names(mspe) <- stat_names
-    names(r2) <- stat_names
+    ens_loss <- eval_loss(y, cf_ens_arr, loss)
+    mspe <- c(mspe, colMeans(ens_loss))
+    min_loss <- min(min_loss, ens_loss)
+    names(mspe) <- c(paste0("learner_", seq_len(nlearners)), ens_names)
   }#IF
+  r2 <- compute_r2(mspe, min_loss, y, subsamples, d, loss)
 
   cf_resid_bylearner <- if (was_2d && is.numeric(y) &&
                             (is.null(dim(y)) || ncol(as.matrix(y)) == 1L)) {

@@ -28,7 +28,6 @@ test_that("smooth convex MSE solver matches closed-form MSE weights", {
   mse_smooth <- stack_loss(
     fun = stack_loss_mse()$fun,
     grad = stack_loss_mse()$grad,
-    r2_denom = stack_loss_mse()$r2_denom,
     name = "mse_smooth")
   w_smooth <- ensemble_weights(
     y, type = c("average", "singlebest", "nnls1", "nnls", "ols"),
@@ -73,11 +72,7 @@ test_that("bounded-domain custom loss enforces convex combinations and KKT", {
     p <- pmin(pmax(pred[, 1], eps), 1 - eps)
     matrix((p - y) / (p * (1 - p)), ncol = 1)
   }#LL_GRAD
-  ll_r2 <- function(y) {
-    p0 <- mean(y)
-    -(p0 * log(p0) + (1 - p0) * log(1 - p0))
-  }#LL_R2
-  logloss <- stack_loss(fun = ll_fun, grad = ll_grad, r2_denom = ll_r2,
+  logloss <- stack_loss(fun = ll_fun, grad = ll_grad,
                         domain = c(0, 1), name = "logloss")
 
   w <- ensemble_weights(
@@ -179,11 +174,9 @@ test_that("crossval and ensemble support custom stack_loss end-to-end", {
     list(what = mdl_glm, args = list(family = binomial())),
     list(what = ols)
   )
-  eps <- 1e-8
   brier_custom <- stack_loss(
     fun = function(y, pred) (y - pred[, 1])^2,
     grad = function(y, pred) -2 * matrix(y - pred[, 1], ncol = 1),
-    r2_denom = function(y) stats::var(y),
     name = "brier")
 
   ens <- ensemble(y, X, type = c("nnls1", "singlebest"),
@@ -193,4 +186,23 @@ test_that("crossval and ensemble support custom stack_loss end-to-end", {
   expect_equal(sum(ens$weights[, "nnls1"]), 1, tolerance = 1e-8)
   expect_equal(dim(ens$cv_results$cv_fitted), c(n, 2))
   expect_equal(dim(ens$cv_results$cv_loss), c(n, 2))
+  expect_true(all(is.finite(ens$cv_results$r2)))
+
+  # Intercept-only learner achieves exact 0 OOS R2; unanchored loss gets NA
+  subs <- suppressWarnings(
+    get_sample_splits(seq_len(n), sample_folds = 3)$subsamples)
+  cp_const <- crosspred(y, matrix(1, n, 1),
+                        learners = list(what = ols, args = list(const = FALSE)),
+                        subsamples = subs, silent = TRUE)
+  expect_equal(as.numeric(cp_const$r2), 0, tolerance = 1e-12)
+
+  riesz_loss <- stack_loss(
+    fun = function(y, pred) pred[, 1]^2 - 2 * y * pred[, 1],
+    grad = function(y, pred) 2 * matrix(pred[, 1] - y, ncol = 1),
+    name = "riesz")
+  cp_riesz <- crosspred(y, X, learners = learners,
+                        subsamples = subs, cv_folds = 3,
+                        ensemble_type = "nnls1",
+                        silent = TRUE, loss = riesz_loss)
+  expect_true(all(is.na(cp_riesz$r2)))
 })#TEST_THAT

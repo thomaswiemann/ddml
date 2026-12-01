@@ -24,7 +24,7 @@ In Double/Debiased Machine Learning, the estimation of nuisance parameters (e.g.
 
 While stacking is primarily used to minimize the out-of-sample mean squared prediction error (MSPE) of the nuisance functions, it is often useful to inspect learner performance directly: Which machine learner performs best out of sample, and are the differences in loss statistically distinguishable from sample-splitting noise?
 
-This article demonstrates ``diagnostics()`` for inspecting out-of-sample fit and stacking weights, and Cross-Validation Criteria (CVC; Lei, 2020; Ahrens et al., 2024) for testing equal predictive ability across base learners.
+This article demonstrates ``diagnostics()`` for inspecting out-of-sample fit and stacking weights, and Cross-Validation Criteria (CVC; Lei, 2020; Ahrens et al., 2025) for testing equal predictive ability across base learners.
 
 *(Note: If you are interested in the computational benefits of the short-stacking approach used here compared to standard stacking, see ``vignette("stacking")``.)*
 
@@ -79,7 +79,7 @@ For each reduced form (e.g., $E[Y|Z=0, X]$), the table reports:
 
 - **learner:** Base learner or ensemble label.
 - **mspe:** Out-of-sample mean squared prediction error (or mean evaluation loss for custom ``stack_loss`` specifications).
-- **r2:** Out-of-sample $R^2$, computed as $1 - \text{MSPE}/\widehat{\text{Var}}(Y)$.
+- **r2:** Out-of-sample $R^2$ relative to a cross-fitted constant (intercept-only) benchmark under the active loss.
 - **weight:** Stacking weight assigned by the active ``ensemble_type``.
 
 ``tidy()`` converts the diagnostic tables into a flat ``data.frame`` suitable for programmatic inspection or LaTeX table generation:
@@ -103,7 +103,7 @@ The additional ``cvc_pval`` column reports the p-value for the null hypothesis t
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T (2026). "An Introduction to Double/Debiased Machine Learning." Journal of Economic Literature, 64(4), 1263-1313.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "Model Averaging and Double Machine Learning." Journal of Applied Econometrics, 40(3): 249-269.
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). "Model averaging and double machine learning." Journal of Applied Econometrics, 40(3): 249-269.
 
 Angrist J, Evans W (1998). "Children and Their Parents' Labor Supply: Evidence from Exogenous Variation in Family Size." American Economic Review, 88(3), 450-477.
 

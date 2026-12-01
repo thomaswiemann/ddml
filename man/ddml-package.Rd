@@ -9,13 +9,13 @@ Estimate common reduced form and structural parameters using
 double/debiased machine learning (e.g., Chernozhukov
 et al. (2018), Ahrens et al. (2026)). \pkg{ddml} simplifies
 estimation based on (short-)stacking as discussed in
-Ahrens et al. (2024), which leverages multiple base
+Ahrens et al. (2025), which leverages multiple base
 learners to increase robustness to the underlying
 data generating process.
 }
 \references{
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024).
-"Model Averaging and Double Machine Learning." Journal
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025).
+"Model averaging and double machine learning." Journal
 of Applied Econometrics, 40(3), 249-269.
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D,

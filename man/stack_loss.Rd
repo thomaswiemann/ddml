@@ -5,13 +5,7 @@
 \alias{stack_loss_mse}
 \title{Specify a Stacking Loss}
 \usage{
-stack_loss(
-  fun,
-  grad = NULL,
-  r2_denom = NULL,
-  domain = c(-Inf, Inf),
-  name = "custom"
-)
+stack_loss(fun, grad = NULL, domain = c(-Inf, Inf), name = "custom")
 
 stack_loss_mse()
 }
@@ -24,11 +18,6 @@ stack_loss_mse()
 \eqn{n \times d} numeric matrix with entries
 \eqn{\partial \ell(y_i, f) / \partial f_{r} \vert_{f = \hat{f}_i}}.
 When \code{NULL}, stacking solvers compute gradients numerically.}
-
-\item{r2_denom}{Optional function \code{r2_denom(y)} returning the scalar
-baseline risk \eqn{\bar{\ell}_0(y)} used in
-\eqn{R^2 = 1 - \bar{\ell} / \bar{\ell}_0(y)}. When \code{NULL} or
-non-positive, \eqn{R^2} is reported as \code{NA}.}
 
 \item{domain}{Numeric vector \code{c(lower, upper)} giving the valid domain
 of linear combinations \eqn{\sum_{j=1}^J w_j \hat{f}_j}. Finite bounds
@@ -55,10 +44,6 @@ logloss <- stack_loss(
   grad = function(y, pred) {
     p <- pmin(pmax(pred[, 1], eps), 1 - eps)
     matrix((p - y) / (p * (1 - p)), ncol = 1)
-  },
-  r2_denom = function(y) {
-    p0 <- mean(y)
-    -(p0 * log(p0) + (1 - p0) * log(1 - p0))
   },
   domain = c(0, 1),
   name = "logloss")

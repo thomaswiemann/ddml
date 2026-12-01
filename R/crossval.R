@@ -27,11 +27,17 @@
 #'
 #' \eqn{\widehat{\textrm{MSPE}}_j = n^{-1} \sum_{i=1}^{n} \hat{e}_{i,j}^2,}
 #'
-#' and the cross-validated \eqn{R^2} is
+#' and the cross-validated \eqn{R^2} compares against the out-of-fold
+#'     constant predictor \eqn{\bar{y}_{(-k)} = \vert I_{-k}\vert^{-1}
+#'     \sum_{m \notin I_k} y_m}:
 #'
-#' \eqn{\hat{R}^2_j = 1 - \widehat{\textrm{MSPE}}_j \,/\, \hat{\sigma}^2_y,}
+#' \eqn{\hat{R}^2_j = 1 - \widehat{\textrm{MSPE}}_j \,/\,
+#'     \widehat{\textrm{MSPE}}_0,}
 #'
-#' where \eqn{\hat{\sigma}^2_y} is the sample variance of \eqn{y}.
+#' where \eqn{\widehat{\textrm{MSPE}}_0 = n^{-1} \sum_{k=1}^{K}
+#'     \sum_{i \in I_k} (y_i - \bar{y}_{(-k)})^2} (and analogously using
+#'     the cross-fitted constant minimizer under general non-negative
+#'     \code{loss}).
 #'
 #' @inheritParams ddml_plm
 #' @param y The outcome variable.
@@ -162,13 +168,14 @@ crossval <- function(y, X,
     cv_resid <- NULL
   }#IFELSE
 
-  cv_stats <- eval_loss_r2(y_eval, as_oof_array(cv_fitted)$arr, loss)
+  cv_loss <- eval_loss(y_eval, as_oof_array(cv_fitted)$arr, loss)
+  mspe <- colMeans(cv_loss)
 
-  list(mspe = cv_stats$mspe,
-       r2 = cv_stats$r2,
+  list(mspe = mspe,
+       r2 = compute_r2(mspe, min(cv_loss), y, cv_subsamples, d, loss),
        cv_fitted = cv_fitted,
        cv_resid = cv_resid,
-       cv_loss = cv_stats$loss_mat,
+       cv_loss = cv_loss,
        cv_subsamples = cv_subsamples)
 }#CROSSVAL
 

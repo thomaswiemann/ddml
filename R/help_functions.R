@@ -269,3 +269,115 @@ print_coef_tables <- function(coefficients, fit_label = "Fit", digits = 3) {
     if (j < nfit) cat("\n")
   }#FOR
 }#PRINT_COEF_TABLES
+
+# Row-subset a vector or matrix outcome y.
+subset_y <- function(y, idx) {
+  if (is.null(dim(y))) y[idx] else y[idx, , drop = FALSE]
+}#SUBSET_Y
+
+# Promote 2D (n x J) matrices to 3D (n x 1 x J) arrays; record input rank.
+as_oof_array <- function(x) {
+  if (length(dim(x)) == 3L) {
+    return(list(arr = x, was_2d = FALSE))
+  }#IF
+  mat <- as.matrix(x)
+  arr <- array(as.numeric(mat),
+               dim = c(nrow(mat), 1L, ncol(mat)),
+               dimnames = list(rownames(mat), NULL, colnames(mat)))
+  list(arr = arr, was_2d = TRUE)
+}#AS_OOF_ARRAY
+
+# Linear combination along the learner axis of a 3D (n x d x J) array.
+blend_oof <- function(arr, weights, was_2d = FALSE) {
+  w_mat <- as.matrix(weights)
+  dims <- dim(arr)
+  n <- dims[1]
+  d <- dims[2]
+  J <- dims[3]
+  E <- ncol(w_mat)
+  flat <- matrix(arr, nrow = n * d, ncol = J) %*% w_mat
+  if (was_2d) {
+    out <- matrix(flat, nrow = n, ncol = E)
+    colnames(out) <- colnames(w_mat)
+    return(out)
+  }#IF
+  array(flat,
+        dim = c(n, d, E),
+        dimnames = list(dimnames(arr)[[1]],
+                        dimnames(arr)[[2]],
+                        colnames(w_mat)))
+}#BLEND_OOF
+
+# Fit a constant M-estimator on y_tr and evaluate per-obs loss on y_te.
+fit_eval_null <- function(y_tr, y_te, d, loss) {
+  if (identical(loss$name, "mse")) {
+    c_hat <- colMeans(as.matrix(y_tr))
+    pred_te <- matrix(c_hat, nrow = NROW(y_te), ncol = d, byrow = TRUE)
+    return(rowSums((as.matrix(y_te) - pred_te)^2))
+  }#IF
+
+  lo <- loss$domain[1]
+  hi <- loss$domain[2]
+  bounded <- is.finite(lo) || is.finite(hi)
+  eps_b <- if (is.finite(lo) && is.finite(hi)) {
+    min(1e-8, 0.01 * (hi - lo))
+  } else {
+    1e-8
+  }#IFELSE
+  c0 <- if (is.finite(lo) && is.finite(hi)) {
+    rep(0.5 * (lo + hi), d)
+  } else if (is.finite(lo)) {
+    rep(lo + 1, d)
+  } else if (is.finite(hi)) {
+    rep(hi - 1, d)
+  } else {
+    numeric(d)
+  }#IFELSE
+
+  n_tr <- NROW(y_tr)
+  fn <- function(c_vec) {
+    pred <- matrix(c_vec, nrow = n_tr, ncol = d, byrow = TRUE)
+    mean(loss$fun(y_tr, pred))
+  }#FN
+  gr <- if (!is.null(loss$grad)) {
+    function(c_vec) {
+      pred <- matrix(c_vec, nrow = n_tr, ncol = d, byrow = TRUE)
+      colMeans(as.matrix(loss$grad(y_tr, pred)))
+    }#GR
+  }#IF
+
+  c_hat <- tryCatch({
+    opt <- if (bounded) {
+      stats::optim(
+        c0, fn, gr, method = "L-BFGS-B",
+        lower = rep(if (is.finite(lo)) lo + eps_b else -Inf, d),
+        upper = rep(if (is.finite(hi)) hi - eps_b else Inf, d))
+    } else {
+      stats::optim(c0, fn, gr, method = "BFGS")
+    }#IFELSE
+    opt$par
+  }, error = function(e) c0)#TRYCATCH
+
+  pred_te <- matrix(c_hat, nrow = NROW(y_te), ncol = d, byrow = TRUE)
+  as.numeric(loss$fun(y_te, pred_te))
+}#FIT_EVAL_NULL
+
+# Out-of-sample generalized R-squared relative to cross-fitted constant model.
+compute_r2 <- function(mspe, min_loss, y, subsamples, d, loss) {
+  na_vec <- stats::setNames(rep(NA_real_, length(mspe)), names(mspe))
+  if (!is.finite(min_loss) || min_loss < -1e-12) return(na_vec)
+
+  null_loss <- if (!is.null(subsamples) && length(subsamples) >= 2L) {
+    unlist(lapply(subsamples, function(idx) {
+      fit_eval_null(subset_y(y, -idx), subset_y(y, idx), d, loss)
+    }))#LAPPLY
+  } else {
+    fit_eval_null(y, y, d, loss)
+  }#IFELSE
+
+  denom <- mean(null_loss)
+  if (!all(is.finite(null_loss)) || min(null_loss) < -1e-12 || denom <= 0) {
+    return(na_vec)
+  }#IF
+  1 - mspe / denom
+}#COMPUTE_R2
