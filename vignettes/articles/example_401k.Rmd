@@ -138,8 +138,8 @@ summary(stacking_fit)
 #> Obs: 9915   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1             13769       1516    9.08   <2e-16 ***
-#> (Intercept)    -1194        537   -2.22    0.026 *  
+#> D1             13602       1549    8.78   <2e-16 ***
+#> (Intercept)    -1458        538   -2.71   0.0067 ** 
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -152,24 +152,24 @@ diagnostics(stacking_fit)
 #> Obs: 9915 
 #> 
 #>   y_X:
-#>    learner       mspe     r2 weight_nnls
-#>  learner_1 3125114171 0.2255      0.1926
-#>  learner_2 3125738481 0.2254      0.0000
-#>  learner_3 3045999690 0.2451      0.0000
-#>  learner_4 2910378985 0.2787      0.7992
-#>  learner_5 3435902221 0.1485      0.0824
-#>  learner_6 3716930203 0.0789      0.0000
-#>       nnls 2890726991 0.2836          NA
+#>    learner       mspe      r2 weight_nnls
+#>  learner_1 3118239018  0.2272      0.2394
+#>  learner_2 3118343935  0.2272      0.0000
+#>  learner_3 3025768737  0.2501      0.1096
+#>  learner_4 2926464999  0.2747      0.7020
+#>  learner_5 3700513325  0.0829      0.0383
+#>  learner_6 4039541400 -0.0011      0.0000
+#>       nnls 2903727573  0.2804          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1725  0.1072      0.2333
+#>  learner_1 0.1725  0.1072      0.2865
 #>  learner_2 0.1725  0.1072      0.0000
-#>  learner_3 0.1717  0.1112      0.1916
-#>  learner_4 0.1711  0.1144      0.5891
-#>  learner_5 0.1860  0.0371      0.0000
-#>  learner_6 0.2045 -0.0588      0.0000
-#>       nnls 0.1707  0.1163          NA
+#>  learner_3 0.1719  0.1101      0.1720
+#>  learner_4 0.1714  0.1130      0.5387
+#>  learner_5 0.1855  0.0396      0.0164
+#>  learner_6 0.2047 -0.0593      0.0000
+#>       nnls 0.1709  0.1153          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -230,8 +230,8 @@ summary(stacking_fit)
 #> Obs: 9915   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1             14189       1498    9.47   <2e-16 ***
-#> (Intercept)     -788        532   -1.48     0.14    
+#> D1             13986       1473    9.49   <2e-16 ***
+#> (Intercept)    -1084        534   -2.03    0.042 *  
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -246,25 +246,25 @@ diagnostics(stacking_fit)
 #> 
 #>   y_X:
 #>    learner       mspe      r2 weight_nnls
-#>  learner_1 3125864729  0.2253      0.0000
-#>  learner_2 2877766026  0.2868      0.0000
-#>  learner_3 2857804904  0.2918      0.7251
-#>  learner_4 3037401601  0.2473      0.0000
-#>  learner_5 2934545706  0.2727      0.3224
-#>  learner_6 4121257708 -0.0213      0.0000
-#>  learner_7 4614176089 -0.1435      0.0000
-#>       nnls 2839863916  0.2962          NA
+#>  learner_1 3126964015  0.2251      0.0000
+#>  learner_2 2925677868  0.2749      0.0000
+#>  learner_3 2880664167  0.2861      0.6750
+#>  learner_4 3031506856  0.2487      0.1684
+#>  learner_5 2964186562  0.2654      0.1441
+#>  learner_6 3768202498  0.0661      0.0734
+#>  learner_7 4207977710 -0.0428      0.0000
+#>       nnls 2854386881  0.2926          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1727  0.1062      0.0159
-#>  learner_2 0.1719  0.1104      0.0943
-#>  learner_3 0.1714  0.1129      0.2489
-#>  learner_4 0.1716  0.1118      0.1444
-#>  learner_5 0.1709  0.1157      0.4105
-#>  learner_6 0.1825  0.0554      0.0940
-#>  learner_7 0.2001 -0.0360      0.0042
-#>       nnls 0.1704  0.1181          NA
+#>  learner_1 0.1726  0.1068      0.0960
+#>  learner_2 0.1716  0.1119      0.3013
+#>  learner_3 0.1714  0.1130      0.0403
+#>  learner_4 0.1718  0.1106      0.0950
+#>  learner_5 0.1711  0.1146      0.4026
+#>  learner_6 0.1832  0.0516      0.0418
+#>  learner_7 0.2018 -0.0446      0.0307
+#>       nnls 0.1705  0.1175          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -316,8 +316,8 @@ summary(stacking_fit)
 #> Obs: 9915   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1             14123       1480    9.55   <2e-16 ***
-#> (Intercept)     -715        533   -1.34     0.18    
+#> D1             13784       1493    9.23   <2e-16 ***
+#> (Intercept)     -790        530   -1.49     0.14    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -333,25 +333,25 @@ diagnostics(stacking_fit)
 #> 
 #>   y_X:
 #>    learner       mspe      r2 weight_nnls
-#>  learner_1 3127801207  0.2249      0.0428
-#>  learner_2 2898685101  0.2816      0.0000
-#>  learner_3 2872621299  0.2881      0.6407
-#>  learner_4 3039475592  0.2467      0.0000
-#>  learner_5 2934961483  0.2726      0.3561
-#>  learner_6 3920066370  0.0285      0.0000
-#>  learner_7 4249458381 -0.0531      0.0000
-#>       nnls 2847866347  0.2942          NA
+#>  learner_1 3136388071  0.2227      0.0000
+#>  learner_2 2868248126  0.2892      0.5410
+#>  learner_3 2890623998  0.2836      0.0000
+#>  learner_4 3040238105  0.2466      0.0000
+#>  learner_5 2882946894  0.2855      0.4263
+#>  learner_6 3665921164  0.0915      0.0766
+#>  learner_7 4127279298 -0.0228      0.0000
+#>       nnls 2818188256  0.3016          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1735  0.1022      0.0827
-#>  learner_2 0.1717  0.1115      0.3427
-#>  learner_3 0.1714  0.1127      0.0000
-#>  learner_4 0.1719  0.1104      0.1168
-#>  learner_5 0.1711  0.1142      0.3944
-#>  learner_6 0.1841  0.0473      0.0512
-#>  learner_7 0.2014 -0.0426      0.0201
-#>       nnls 0.1705  0.1174          NA
+#>  learner_1 0.1737  0.1008      0.0570
+#>  learner_2 0.1720  0.1096      0.2615
+#>  learner_3 0.1717  0.1113      0.0194
+#>  learner_4 0.1720  0.1098      0.0000
+#>  learner_5 0.1709  0.1156      0.6376
+#>  learner_6 0.1847  0.0440      0.0271
+#>  learner_7 0.2026 -0.0489      0.0000
+#>       nnls 0.1706  0.1171          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -378,8 +378,8 @@ summary(stacking_refit)
 #> Obs: 9915   Folds: 5
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1           14184.6     1486.4    9.54   <2e-16 ***
-#> (Intercept)    -79.4      535.1   -0.15     0.88    
+#> D1           13975.4     1507.1    9.27   <2e-16 ***
+#> (Intercept)     78.3      534.8    0.15     0.88    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -409,8 +409,8 @@ summary(stacking_IV_fit)
 #> Obs: 9915   Folds: 5  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)    
-#> D1             12678       1902    6.66  2.7e-11 ***
-#> (Intercept)     -774        536   -1.44     0.15    
+#> D1             12860       1915    6.72  1.9e-11 ***
+#> (Intercept)     -856        532   -1.61     0.11    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -425,36 +425,36 @@ diagnostics(stacking_IV_fit)
 #> 
 #>   y_X:
 #>    learner       mspe      r2 weight_nnls
-#>  learner_1 3131382295  0.2240      0.0368
-#>  learner_2 2935511735  0.2725      0.0000
-#>  learner_3 2918295746  0.2768      0.5753
-#>  learner_4 3083870155  0.2357      0.0000
-#>  learner_5 2950539190  0.2688      0.3983
-#>  learner_6 3842997111  0.0476      0.0274
-#>  learner_7 4267660375 -0.0576      0.0088
-#>       nnls 2880953349  0.2860          NA
+#>  learner_1 3120300741  0.2267      0.0000
+#>  learner_2 2877015705  0.2870      0.0000
+#>  learner_3 2853698426  0.2928      0.7159
+#>  learner_4 3039884887  0.2466      0.0000
+#>  learner_5 2929687687  0.2740      0.2931
+#>  learner_6 3732725671  0.0749      0.0411
+#>  learner_7 4077586807 -0.0105      0.0000
+#>       nnls 2831996765  0.2982          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1735  0.1022      0.1055
-#>  learner_2 0.1718  0.1109      0.3337
-#>  learner_3 0.1715  0.1124      0.0769
-#>  learner_4 0.1721  0.1093      0.0950
-#>  learner_5 0.1717  0.1113      0.3580
-#>  learner_6 0.1857  0.0390      0.0377
-#>  learner_7 0.2049 -0.0605      0.0000
-#>       nnls 0.1709  0.1154          NA
+#>  learner_1 0.1734  0.1023      0.0416
+#>  learner_2 0.1715  0.1122      0.2481
+#>  learner_3 0.1712  0.1138      0.2029
+#>  learner_4 0.1719  0.1101      0.0007
+#>  learner_5 0.1711  0.1144      0.4864
+#>  learner_6 0.1849  0.0429      0.0170
+#>  learner_7 0.2035 -0.0534      0.0087
+#>       nnls 0.1705  0.1174          NA
 #> 
 #>   Z1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.2012  0.1380      0.0160
-#>  learner_2 0.1978  0.1526      0.3282
-#>  learner_3 0.1976  0.1535      0.0000
-#>  learner_4 0.1979  0.1522      0.1618
-#>  learner_5 0.1969  0.1567      0.4990
-#>  learner_6 0.2126  0.0895      0.0026
-#>  learner_7 0.2364 -0.0126      0.0000
-#>       nnls 0.1962  0.1595          NA
+#>  learner_1 0.2011  0.1386      0.0000
+#>  learner_2 0.1970  0.1561      0.2654
+#>  learner_3 0.1968  0.1572      0.1749
+#>  learner_4 0.1978  0.1527      0.0000
+#>  learner_5 0.1964  0.1588      0.5580
+#>  learner_6 0.2119  0.0925      0.0052
+#>  learner_7 0.2337 -0.0009      0.0000
+#>       nnls 0.1957  0.1619          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.

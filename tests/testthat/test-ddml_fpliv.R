@@ -342,4 +342,13 @@ test_that("ddml_fpliv fitted pass-through works", {
                fitted = fit$fitted),
     "must be supplied when 'fitted' is supplied"
   )
+
+  # Single-learner assign_X / assign_Z translates offsets for E[D|X,Z]
+  fit_sub <- ddml_fpliv(y, D, Z, X,
+                        learners = list(what = ols, assign_X = 1:2,
+                                        assign_Z = 1L),
+                        sample_folds = 2,
+                        silent = TRUE)
+  expect_s3_class(fit_sub, "ddml_fpliv")
+  expect_true(all(is.finite(coef(fit_sub))))
 })#TEST_THAT

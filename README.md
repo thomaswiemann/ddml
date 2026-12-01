@@ -61,10 +61,10 @@ library(ddml)
 set.seed(75523)
 
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-Z = AE98[, "samesex"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+Z <- AE98[, "samesex"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 ```
 
 `ddml_late` estimates the local average treatment effect (LATE) using
@@ -98,7 +98,7 @@ summary(late_fit_short)
 #> Obs: 5000   Folds: 10  Stacking: short-stack
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)
-#> LATE   -0.220      0.187   -1.18     0.24
+#> LATE   -0.221      0.187   -1.18     0.24
 ```
 
 ## Learn More about `ddml`

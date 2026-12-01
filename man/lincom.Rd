@@ -140,6 +140,7 @@ for (i in seq_len(n)) {
 fit <- ddml_attgt(y, X, t = 1:T_, G = G,
                 learners = list(what = ols),
                 sample_folds = 2,
+                stratify = TRUE,
                 silent = TRUE)
 # Simple contrast: first cell minus second
 p <- nrow(fit$coefficients)

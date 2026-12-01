@@ -40,10 +40,10 @@ library(ddml)
 set.seed(35611)
 
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-Z = AE98[, "samesex"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+Z <- AE98[, "samesex"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 ```
 
 ``ddml_late`` estimates the local average treatment effect (LATE) using Double/Debiased Machine Learning (see ``?ddml_late``). The high-dimensional nuisance parameters arising in the estimate of the LATE are conditional expectation functions of the control variables $X$. In particular, we require first step estimates of the reduced forms $E[Y|Z=z, X], E[D|Z=z, X]$ for $z=0,1$ and $E[Z|X]$. In the absence of functional form assumptions, these conditional expectations need to be estimated nonparametrically.

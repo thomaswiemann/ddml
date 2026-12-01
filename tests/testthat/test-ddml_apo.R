@@ -15,6 +15,7 @@ test_that("ddml_apo computes with a single model", {
                              silent = TRUE)
   # Check output with expectations
   expect_equal(length(coef(ddml_apo_fit)), 1)
+  expect_equal(ddml_apo_fit$d, 1)
 })#TEST_THAT
 
 test_that("ddml_apo computes with weights", {

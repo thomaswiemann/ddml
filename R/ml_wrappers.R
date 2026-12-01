@@ -241,10 +241,10 @@ predict.mdl_ranger <- function(object, newdata = NULL, ...){
 #' class(glm_fit)
 #' head(predict(glm_fit, newdata = X))
 mdl_glm <- function(y, X, ...) {
-  df <- data.frame(y, X) # transform data from matrices to data.frame
-  glm_fit <- stats::glm(y ~ ., data = df, ...) # fit glm
-  class(glm_fit) <- c("mdl_glm", class(glm_fit)) # append class
-  return(glm_fit) # return fitted glm object
+  df <- data.frame(y, X)
+  glm_fit <- stats::glm(y ~ ., data = df, ...)
+  class(glm_fit) <- c("mdl_glm", class(glm_fit))
+  return(glm_fit)
 }#MDL_GLM
 
 #' @rdname mdl_glm
@@ -257,7 +257,7 @@ mdl_glm <- function(y, X, ...) {
 #'
 #' @exportS3Method
 predict.mdl_glm <- function(object, newdata, ...) {
-  df <- data.frame(newdata) # transform data from matrices to data.frame
+  df <- data.frame(newdata)
   stats::predict.glm(object, df, type = "response", ...)
 }#PREDICT.MDL_GLM
 

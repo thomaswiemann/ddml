@@ -94,7 +94,7 @@ summary(late_fit_gbm)
 #> Obs: 5000   Folds: 5
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)
-#> LATE   -0.255      0.197    -1.3      0.2
+#> LATE   -0.251      0.198   -1.27      0.2
 ```
 
 # A Wrapper for Neural Networks Based on ``torch``
@@ -240,7 +240,7 @@ summary(late_fit_torch)
 #> Obs: 5000   Folds: 5
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)
-#> LATE   -0.187      0.180   -1.04      0.3
+#> LATE   -0.206      0.186   -1.11     0.27
 ```
 
 # References

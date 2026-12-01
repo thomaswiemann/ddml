@@ -131,9 +131,9 @@
 #'
 #' @examples
 #' # Construct variables from the included Angrist & Evans (1998) data
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 #'
 #' # Estimate the partially linear model using a single base learner, ridge.
 #' plm_fit <- ddml_plm(y, D, X,
@@ -218,7 +218,7 @@ ddml_plm <- function(y, D, X,
   indxs <- get_sample_splits(
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
-    cv_folds = cv_folds,
+    cv_folds = if (uses_cv(shortstack, learners, learners_DX)) cv_folds,
     subsamples = splits[[1]]$subsamples,
     cv_subsamples = splits[[1]]$cv_subsamples)
 
@@ -289,7 +289,7 @@ ddml_plm <- function(y, D, X,
     U <- X_full %*% t(J_inv)
     dinf_dtheta[, , , j] <- sapply(seq_len(nD + 1), function(k) {
       X_full[, k] * U
-    }, simplify = "array")
+    }, simplify = "array")#SAPPLY
   }#FOR
 
   cn_weights <- dimnames(y_X_res$weights)[[2]]

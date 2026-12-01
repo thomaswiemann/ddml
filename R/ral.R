@@ -578,7 +578,7 @@ confint.ral <- function(object, parm = NULL, level = 0.95,
                         type = "HC1",
                         uniform = FALSE,
                         bootstraps = 999L, ...) {
-  validate_fit_idx(object, fit_idx = fit_idx)
+  type <- validate_fit_idx(object, fit_idx = fit_idx, type = type)
   cf <- object$coefficients[, fit_idx]
   cf_names <- object$coef_names
   names(cf) <- cf_names

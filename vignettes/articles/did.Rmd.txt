@@ -127,7 +127,7 @@ plot(lc_dyn, uniform = TRUE, ylab = "ATT", main = "Dynamic ATT (OLS)")
 
 # Stacking-based Estimation
 
-We next leverage (short-)stacking to combine multiple base learners. Including OLS and logit ensures that the simpler specifications are never spuriously discarded:
+We next leverage (short-)stacking to combine multiple base learners, including baseline OLS and logit specifications alongside boosted trees and random forests:
 
 ```{r}
 # Outcome learners
@@ -194,7 +194,7 @@ summarize_weights <- function(diag, pattern) {
                  value = TRUE)[1]
   w_mat <- sapply(eqs, function(eq) diag$tables[[eq]][[w_col]])
   learner_names <- diag$tables[[eqs[1]]]$learner
-  keep <- !is.na(w_mat[, 1]) # exclude nnls1 from weights
+  keep <- !is.na(w_mat[, 1]) # exclude ensemble row
   w_mat <- w_mat[keep, , drop = FALSE]
   learner_names <- learner_names[keep]
   data.frame(

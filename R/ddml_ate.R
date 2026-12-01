@@ -57,9 +57,9 @@
 #'
 #' @examples
 #' # Construct variables from the included Angrist & Evans (1998) data
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 #'
 #' # Estimate the average treatment effect using a single base learner, ridge.
 #' ate_fit <- ddml_ate(y, D, X,
@@ -129,7 +129,7 @@ ddml_ate <- function(y, D, X,
   indxs <- get_sample_splits(
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
-    cv_folds = cv_folds,
+    cv_folds = if (uses_cv(shortstack, learners, learners_DX)) cv_folds,
     D = D, stratify = stratify,
     subsamples = splits$D_X$subsamples,
     subsamples_byD = list(

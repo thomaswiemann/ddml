@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 
 In Double/Debiased Machine Learning, the estimation of nuisance parameters (e.g., conditional expectation functions) can be substantially improved by adaptively combining multiple machine learners via stacking or short-stacking. 
 
-While stacking is primarily used to minimize the out-of-sample mean squared prediction error (MSPE) of the nuisance functions, it is often insightful for researchers to peek under the hood: Which machine learner performs the best? Are the differences in performance statistically significant, or just noise from the random cross-fitting splits?
+While stacking is primarily used to minimize the out-of-sample mean squared prediction error (MSPE) of the nuisance functions, it is often useful to inspect learner performance directly: Which machine learner performs best out of sample, and are the differences in loss statistically distinguishable from sample-splitting noise?
 
 This article demonstrates ``diagnostics()`` for inspecting out-of-sample fit and stacking weights, and Cross-Validation Criteria (CVC; Lei, 2020; Ahrens et al., 2024) for testing equal predictive ability across base learners.
 

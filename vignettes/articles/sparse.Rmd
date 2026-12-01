@@ -86,8 +86,8 @@ summary(stacking_180IV_fit)
 #> Obs: 329509   Folds: 2  Stacking: short-stack
 #> 
 #>              Estimate Std. Error z value Pr(>|z|)    
-#> D1           1.12e-01   2.15e-02    5.23  1.7e-07 ***
-#> (Intercept) -6.14e-05   1.13e-03   -0.05     0.96    
+#> D1           0.127040   0.017952    7.08  1.5e-12 ***
+#> (Intercept) -0.000125   0.001154   -0.11     0.91    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -116,8 +116,8 @@ summary(stacking_1530IV_fit)
 #> Obs: 329509   Folds: 2  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)
-#> D1          0.046151   0.051943    0.89     0.37
-#> (Intercept) 0.000064   0.001112    0.06     0.95
+#> D1          8.46e-02   5.15e-02    1.64     0.10
+#> (Intercept) 6.22e-05   1.11e-03    0.06     0.96
 ```
 
 The coefficients corresponding to the two sets of instruments are quite different. Leveraging the ``ddml`` functionality that allows for specification of different sets of input variables, we construct a stacking estimator that considers both first stage regressions simultaneously.
@@ -155,9 +155,9 @@ summary(stacking_fit)
 #> DDML estimation: Flexible Partially Linear IV Model 
 #> Obs: 329509   Folds: 2  Stacking: short-stack
 #> 
-#>              Estimate Std. Error z value Pr(>|z|)    
-#> D1           0.105040   0.015673    6.70  2.1e-11 ***
-#> (Intercept) -0.000196   0.001125   -0.17     0.86    
+#>             Estimate Std. Error z value Pr(>|z|)    
+#> D1          1.01e-01   1.77e-02    5.73    1e-08 ***
+#> (Intercept) 6.77e-06   1.12e-03    0.01        1    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -172,19 +172,19 @@ diagnostics(stacking_fit)
 #> 
 #>   y_X:
 #>  learner   mspe     r2 weight
-#>   single 0.4489 0.0258      1
+#>   single 0.4491 0.0254      1
 #> 
 #>   D1_X:
-#>  learner   mspe     r2 weight
-#>   single 10.187 0.0538      1
+#>  learner    mspe     r2 weight
+#>   single 10.1842 0.0541      1
 #> 
 #>   D1_XZ:
 #>    learner    mspe     r2 weight_nnls1
-#>  learner_1 10.1851 0.0540       0.5874
-#>  learner_2 10.2699 0.0461       0.0000
-#>  learner_3 10.1852 0.0540       0.4126
-#>  learner_4 10.2673 0.0464       0.0000
-#>      nnls1 10.1850 0.0540           NA
+#>  learner_1 10.1860 0.0539        0.198
+#>  learner_2 10.2793 0.0453        0.000
+#>  learner_3 10.1856 0.0540        0.802
+#>  learner_4 10.2759 0.0456        0.000
+#>      nnls1 10.1856 0.0540           NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.

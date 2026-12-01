@@ -25,12 +25,12 @@ table creation with \code{kable()}, \code{gt()}, or
 }
 \examples{
 \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-learners = list(list(what = ols),
-               list(what = mdl_glmnet))
-plm_fit = ddml_plm(y, D, X,
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+learners <- list(list(what = ols),
+                 list(what = mdl_glmnet))
+plm_fit <- ddml_plm(y, D, X,
                     learners = learners,
                     sample_folds = 2, silent = TRUE)
 tidy(diagnostics(plm_fit, cvc = TRUE))

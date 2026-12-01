@@ -197,7 +197,7 @@ test_that("diagnostics supports cf_loss_bylearner, mixed learner counts, and ATT
   expect_equal(nrow(td_att[td_att$equation == "D", ]), 1)
 
   # Custom ddml object with cf_loss_bylearner only (no 1D residuals)
-  subs <- list(1:100, 101:200)
+  subs <- list(1:250, 251:500)
   loss_mat <- cbind(rexp(nobs, rate = 4), rexp(nobs, rate = 0.5))
   w_theta <- matrix(c(0.9, 0.1), nrow = 2, ncol = 1,
                     dimnames = list(NULL, "nnls1"))

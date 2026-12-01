@@ -39,15 +39,15 @@ Validates a list of \code{ddml} fits and stamps class
 }
 \examples{
 \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-fits = lapply(1:3, function(r) {
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+fits <- lapply(1:3, function(r) {
   ddml_plm(y, D, X,
            learners = list(what = ols),
            sample_folds = 2, silent = TRUE)
 })
-reps = ddml_rep(fits)
+reps <- ddml_rep(fits)
 summary(reps)
 }
 

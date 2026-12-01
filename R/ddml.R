@@ -379,12 +379,12 @@ ddml <- function(coefficients, scores, J, inf_func,
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' plm_fit = ddml_plm(y, D, X,
-#'                 learners = list(what = ols),
-#'                 sample_folds = 2, silent = TRUE)
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' plm_fit <- ddml_plm(y, D, X,
+#'                     learners = list(what = ols),
+#'                     sample_folds = 2, silent = TRUE)
 #' summary(plm_fit)
 #' summary(plm_fit, type = "HC3")
 #' }
@@ -402,7 +402,7 @@ summary.ddml <- function(object, type = "HC1", ...) {
     ncol(object$coefficients) == 1L &&
       all(vapply(object$ensemble_weights, function(w) {
         is.null(w) || NROW(w) == 1L
-      }, logical(1)))
+      }, logical(1)))#VAPPLY
   } else if (!is.null(object$learners)) {
     is_single_learner(object$learners) && ncol(object$coefficients) == 1L
   } else {
@@ -487,12 +487,12 @@ generics::glance
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' plm_fit = ddml_plm(y, D, X,
-#'                 learners = list(what = ols),
-#'                 sample_folds = 2, silent = TRUE)
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' plm_fit <- ddml_plm(y, D, X,
+#'                     learners = list(what = ols),
+#'                     sample_folds = 2, silent = TRUE)
 #' tidy(plm_fit)
 #' tidy(plm_fit, conf.int = TRUE)
 #' }
@@ -527,12 +527,12 @@ tidy.ddml <- function(x, ensemble_idx = 1, conf.int = FALSE,
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' plm_fit = ddml_plm(y, D, X,
-#'                 learners = list(what = ols),
-#'                 sample_folds = 2, silent = TRUE)
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' plm_fit <- ddml_plm(y, D, X,
+#'                     learners = list(what = ols),
+#'                     sample_folds = 2, silent = TRUE)
 #' glance(plm_fit)
 #' }
 #'
@@ -579,15 +579,15 @@ DDML_CORE_FIELDS <- c(
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' fit = ddml_plm(y, D, X,
-#'                learners = list(
-#'                  list(what = ols),
-#'                  list(what = mdl_glmnet)),
-#'                ensemble_type = c("nnls", "singlebest"),
-#'                sample_folds = 2, silent = TRUE)
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' fit <- ddml_plm(y, D, X,
+#'                 learners = list(
+#'                   list(what = ols),
+#'                   list(what = mdl_glmnet)),
+#'                 ensemble_type = c("nnls", "singlebest"),
+#'                 sample_folds = 2, silent = TRUE)
 #' as.list(fit)
 #' }
 #'

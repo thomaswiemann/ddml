@@ -116,6 +116,7 @@
 #' fit <- ddml_attgt(y, X, t = 1:T_, G = G,
 #'                 learners = list(what = ols),
 #'                 sample_folds = 2,
+#'                 stratify = TRUE,
 #'                 silent = TRUE)
 #' w <- lincom_weights_did(fit, type = "dynamic")
 #' dyn <- lincom(fit, R = w$R,
@@ -154,7 +155,7 @@ lincom_weights_did <- function(fit,
 
   # Group probabilities
   glist <- sort(unique(group))
-  pg_by_group <- sapply(glist, function(g) mean(G == g))
+  pg_by_group <- vapply(glist, function(g) mean(G == g), numeric(1))
   pg <- pg_by_group[match(group, glist)]
 
   # Post-treatment cells
@@ -207,7 +208,7 @@ lincom_weights_did <- function(fit,
 
     # Weight IF and exact leave-one-(cluster)-out perturbation
     b_mat <- vapply(keepers, function(kk) as.numeric(G == group[kk]),
-                    numeric(n))
+                    numeric(n))#VAPPLY
     if (!is.matrix(b_mat)) b_mat <- matrix(b_mat, nrow = n)
     a_k <- rowSums(b_mat)
     wif_k <- (b_mat - outer(a_k, w_norm)) / S

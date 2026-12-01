@@ -33,15 +33,15 @@
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' fits = lapply(1:3, function(r) {
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' fits <- lapply(1:3, function(r) {
 #'   ddml_plm(y, D, X,
 #'            learners = list(what = ols),
 #'            sample_folds = 2, silent = TRUE)
 #' })
-#' reps = ddml_rep(fits)
+#' reps <- ddml_rep(fits)
 #' summary(reps)
 #' }
 #'
@@ -119,10 +119,10 @@ ddml_rep <- function(fits) {
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' reps = ddml_replicate(ddml_plm, y = y, D = D, X = X,
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' reps <- ddml_replicate(ddml_plm, y = y, D = D, X = X,
 #'                       learners = list(what = ols),
 #'                       sample_folds = 2,
 #'                       resamples = 3, silent = TRUE)
@@ -199,10 +199,10 @@ print.ddml_rep <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' reps = ddml_replicate(ddml_plm, y = y, D = D, X = X,
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' reps <- ddml_replicate(ddml_plm, y = y, D = D, X = X,
 #'                       learners = list(what = ols),
 #'                       sample_folds = 2,
 #'                       resamples = 3, silent = TRUE)
@@ -292,10 +292,10 @@ print.summary.ddml_rep <- function(x, digits = 3, ...) {
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' reps = ddml_replicate(ddml_plm, y = y, D = D, X = X,
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' reps <- ddml_replicate(ddml_plm, y = y, D = D, X = X,
 #'                       learners = list(what = ols),
 #'                       sample_folds = 2,
 #'                       resamples = 3, silent = TRUE)
@@ -340,10 +340,10 @@ tidy.ddml_rep <- function(x, ensemble_idx = 1,
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' reps = ddml_replicate(ddml_plm, y = y, D = D, X = X,
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' reps <- ddml_replicate(ddml_plm, y = y, D = D, X = X,
 #'                       learners = list(what = ols),
 #'                       sample_folds = 2,
 #'                       resamples = 3, silent = TRUE)
@@ -380,10 +380,10 @@ glance.ddml_rep <- function(x, ...) {
 #'
 #' @examples
 #' \donttest{
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace")]
-#' reps = ddml_replicate(ddml_plm, y = y, D = D, X = X,
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace")]
+#' reps <- ddml_replicate(ddml_plm, y = y, D = D, X = X,
 #'                       learners = list(what = ols),
 #'                       resamples = 3,
 #'                       sample_folds = 2,

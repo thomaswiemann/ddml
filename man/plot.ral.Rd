@@ -26,6 +26,8 @@
   parm = NULL,
   level = 0.95,
   uniform = TRUE,
+  fit_idx = 1,
+  aggregation = c("median", "mean", "spectral"),
   type = "HC1",
   xlab = NULL,
   ylab = NULL,
@@ -70,6 +72,9 @@ Default \code{1.5}.}
 
 \item{...}{Additional arguments passed to
 \code{\link[graphics]{plot.default}}.}
+
+\item{aggregation}{Character string: \code{"median"}
+(default), \code{"mean"}, or \code{"spectral"}.}
 }
 \value{
 Invisibly returns a list with components

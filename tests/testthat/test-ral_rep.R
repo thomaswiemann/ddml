@@ -176,6 +176,16 @@ test_that("confint.ral_rep uniform wider than pointwise", {
   width_uf <- ci_uf[, 2] - ci_uf[, 1]
   expect_true(all(width_uf >= width_pw))
   expect_false(is.null(attr(ci_uf, "crit_val")))
+
+  # Single-parameter uniform critical value subsets to parm rather than all p
+  set.seed(1)
+  ci_uf_x1 <- confint(rr, parm = "x1", uniform = TRUE, bootstraps = 499)
+  set.seed(1)
+  expected_crit <- stats::median(vapply(rr$fits, function(f) {
+    attr(confint(f, parm = "x1", uniform = TRUE, bootstraps = 499),
+         "crit_val")
+  }, numeric(1)))#VAPPLY
+  expect_equal(attr(ci_uf_x1, "crit_val"), expected_crit, tolerance = 1e-12)
 })#TEST_THAT
 
 # summary.ral_rep ==============================================================
@@ -247,4 +257,25 @@ test_that("print.ral_rep works", {
   out <- capture_output(print(rr))
   expect_true(grepl("RAL replicated fits", out))
   expect_true(grepl("Resamples:", out))
+})#TEST_THAT
+
+test_that("plot.ral_rep supports multi-fit objects via fit_idx", {
+  fits_multi <- lapply(1:3, function(r) {
+    set.seed(r * 10)
+    coef_mat <- matrix(c(0.5, -0.3, 0.8, -0.1), 2, 2,
+                       dimnames = list(c("x1", "x2"), c("f1", "f2")))
+    inf <- array(rnorm(120 * 2 * 2), dim = c(120, 2, 2))
+    ral(coef_mat, inf, nobs = 120, coef_names = c("x1", "x2"))
+  })#LAPPLY
+  rr_multi <- ral_rep(fits_multi)
+
+  pdf(file = NULL)
+  on.exit(dev.off(), add = TRUE)
+  res1 <- plot(rr_multi, fit_idx = 1, uniform = FALSE)
+  res2 <- plot(rr_multi, fit_idx = 2, aggregation = "mean", uniform = FALSE)
+  expect_equal(unname(res1$coefficients),
+               unname(coef(rr_multi)[, 1]), tolerance = 1e-12)
+  expect_equal(unname(res2$coefficients),
+               unname(coef(rr_multi, aggregation = "mean")[, 2]),
+               tolerance = 1e-12)
 })#TEST_THAT

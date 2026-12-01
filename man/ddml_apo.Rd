@@ -195,9 +195,9 @@ and inference are derived from these components.
 }
 \examples{
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Estimate the APO for d = 1 using a single base learner, ridge.
 apo_fit <- ddml_apo(y, D, X,

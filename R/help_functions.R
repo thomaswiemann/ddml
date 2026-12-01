@@ -108,6 +108,11 @@ is_single_learner <- function(learners) {
   is.list(learners) && !is.list(learners[[1]])
 }#IS_SINGLE_LEARNER
 
+# Check whether inner cross-validation splits are needed.
+uses_cv <- function(shortstack, ...) {
+  !shortstack && any(!vapply(list(...), is_single_learner, logical(1)))
+}#USES_CV
+
 # Ensure all learner specs have $what set.
 # Accepts $fun as deprecated alias. Removes $fun after resolving.
 normalize_learners <- function(learners) {

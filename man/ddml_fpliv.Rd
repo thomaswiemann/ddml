@@ -184,10 +184,10 @@ and inference are derived from these components.
 }
 \examples{
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-Z = AE98[, "samesex", drop = FALSE]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+Z <- AE98[, "samesex", drop = FALSE]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Estimate the partially linear IV model using a single base learner, ridge.
 fpliv_fit <- ddml_fpliv(y, D, Z, X,

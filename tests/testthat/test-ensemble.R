@@ -99,7 +99,7 @@ test_that("ensemble returns mean_y for constant outcomes", {
                         learners = learners,
                         cv_folds = 3,
                         silent = TRUE)
-  }, "Outcome variable y is constant")
+  }, "Outcome variable y is constant")#EXPECT_WARNING
 
   # Check predictions
   ens_fitted <- predict.ensemble(ens_fit, newdata = X)

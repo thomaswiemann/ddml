@@ -30,12 +30,12 @@ ensemble weights, and optionally cross-validation comparison
 }
 \examples{
 \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-learners = list(list(what = ols),
-               list(what = mdl_glmnet))
-plm_fit = ddml_plm(y, D, X,
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+learners <- list(list(what = ols),
+                 list(what = mdl_glmnet))
+plm_fit <- ddml_plm(y, D, X,
                     learners = learners,
                     sample_folds = 2, silent = TRUE)
 diagnostics(plm_fit, cvc = TRUE)

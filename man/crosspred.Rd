@@ -109,10 +109,12 @@ order).}
 \item{\code{weights}}{An array, providing the weight
 assigned to each base learner (in chronological order) by the
 ensemble procedures.}
-\item{\code{mspe}}{A numeric vector of per-learner out-of-sample
-MSPEs, computed from cross-fitted residuals.}
-\item{\code{r2}}{A numeric vector of per-learner out-of-sample
-R-squared values.}
+\item{\code{mspe}}{A numeric vector of out-of-sample MSPEs
+(or evaluation losses) for each base learner, plus each
+ensemble when multiple learners are supplied.}
+\item{\code{r2}}{A numeric vector of out-of-sample R-squared
+values for each base learner (and each ensemble when
+multiple learners are supplied).}
 \item{\code{cv_fitted_byfold}}{A list (length \code{sample_folds})
 of inner cross-validation prediction matrices or 3D arrays used
 for ensemble weight estimation. \code{NULL} when a single learner
@@ -182,8 +184,8 @@ cross-validation is performed: the learner is simply fitted on
 }
 \examples{
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-X = AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+X <- AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
 
 # Compute cross-predictions using stacking with base learners ols and lasso.
 #     Two stacking approaches are simultaneously computed: Equally

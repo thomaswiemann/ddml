@@ -59,7 +59,7 @@ ddml_fit <- ddml_plm(
 
 ## ``tidy()`` for Coefficient Estimates
 
-``tidy()`` returns estimates, standard errors, test statistics, and p-values in a ``data.frame``. By default, ``tidy.ddml()`` reports all fitted ensemble types (`ensemble_idx = NULL`), or a specific ensemble when ``ensemble_idx`` is supplied:
+``tidy()`` returns estimates, standard errors, test statistics, and p-values in a ``data.frame``. By default, ``tidy.ddml()`` reports the first fitted ensemble (`ensemble_idx = 1`); set `ensemble_idx = NULL` to stack all fitted ensemble types:
 
 ```{r}
 tidy(ols_fit)

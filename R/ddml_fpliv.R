@@ -53,10 +53,10 @@
 #'
 #' @examples
 #' # Construct variables from the included Angrist & Evans (1998) data
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' Z = AE98[, "samesex", drop = FALSE]
-#' X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' Z <- AE98[, "samesex", drop = FALSE]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 #'
 #' # Estimate the partially linear IV model using a single base learner, ridge.
 #' fpliv_fit <- ddml_fpliv(y, D, Z, X,
@@ -112,7 +112,8 @@ ddml_fpliv <- function(y, D, Z, X,
   indxs <- get_sample_splits(
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
-    cv_folds = cv_folds,
+    cv_folds = if (uses_cv(shortstack, learners, learners_DXZ, learners_DX))
+      cv_folds,
     subsamples = splits[[1]]$subsamples,
     cv_subsamples = splits[[1]]$cv_subsamples)
 
@@ -138,17 +139,19 @@ ddml_fpliv <- function(y, D, Z, X,
   nX <- ncol(X)
   nZ <- ncol(Z)
   XZ <- cbind(X, Z)
-  if (!is_single_learner(learners_DXZ)) {
-    learners_DXZ <- lapply(learners_DXZ, function(l) {
-      az <- l$assign_Z
-      if (is.null(az)) az <- seq_len(nZ)
-      ax <- l$assign_X
-      if (is.null(ax)) ax <- seq_len(nX)
-      l$assign_X <- c(ax, nX + az)
-      l$assign_Z <- NULL
-      l
-    })#LAPPLY
-  }#IF
+  translate_xz <- function(l) {
+    if (is.null(l$assign_X) && is.null(l$assign_Z)) return(l)
+    az <- if (is.null(l$assign_Z)) seq_len(nZ) else l$assign_Z
+    ax <- if (is.null(l$assign_X)) seq_len(nX) else l$assign_X
+    l$assign_X <- c(ax, nX + az)
+    l$assign_Z <- NULL
+    l
+  }#TRANSLATE_XZ
+  learners_DXZ <- if (is_single_learner(learners_DXZ)) {
+    translate_xz(learners_DXZ)
+  } else {
+    lapply(learners_DXZ, translate_xz)
+  }#IFELSE
   # E[D|X,Z]
   D_XZ_res_list <- vector("list", nD)
   for (k in seq_len(nD)) {
@@ -231,7 +234,7 @@ ddml_fpliv <- function(y, D, Z, X,
     U <- X_hat %*% t(J_inv)
     dinf_dtheta[, , , j] <- sapply(seq_len(nD + 1), function(k) {
       X_full[, k] * U
-    }, simplify = "array")
+    }, simplify = "array")#SAPPLY
   }#FOR
 
 

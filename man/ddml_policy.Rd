@@ -217,9 +217,9 @@ and inference are derived from these components.
 }
 \examples{
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Define a simple policy: assign D=1 if age > median, else D=0
 policy <- ifelse(X[, "age"] > median(X[, "age"]), 1, 0)

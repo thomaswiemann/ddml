@@ -131,6 +131,7 @@ y <- matrix(rnorm(n * T_), n, T_)
 fit <- ddml_attgt(y, X, t = 1:T_, G = G,
                 learners = list(what = ols),
                 sample_folds = 2,
+                stratify = TRUE,
                 silent = TRUE)
 w <- lincom_weights_did(fit, type = "dynamic")
 dyn <- lincom(fit, R = w$R,

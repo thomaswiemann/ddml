@@ -156,13 +156,20 @@ test_that("stratified folds have balanced treatment counts", {
   # Count D=1 observations in each outer fold
   d1_per_fold <- vapply(res$subsamples, function(idx) {
     sum(D[idx] == 1)
-  }, FUN.VALUE = integer(1))
+  }, FUN.VALUE = integer(1))#VAPPLY
 
   # Outer and inner per-arm folds are balanced (max - min <= 1)
   expect_lte(max(d1_per_fold) - min(d1_per_fold), 1)
   for (k in seq_len(5)) {
     inner_d1_lens <- lengths(res$cv_subsamples_byD[[2]][[k]])
     expect_lte(max(inner_d1_lens) - min(inner_d1_lens), 1)
+  }#FOR
+
+  # Near-boundary nobs = 11 into 10 folds never produces empty folds
+  for (r in seq_len(30)) {
+    lens <- lengths(generate_subsamples(11, 10))
+    expect_true(all(lens >= 1L))
+    expect_lte(max(lens) - min(lens), 1L)
   }#FOR
 })#TEST_THAT
 

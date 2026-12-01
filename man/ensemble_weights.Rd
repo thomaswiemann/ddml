@@ -60,16 +60,16 @@ using cross-validated out-of-sample predictions.
 }
 \examples{
 \donttest{
-y = AE98[, "worked"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
+y <- AE98[, "worked"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
 
 # Compute stacking weights via NNLS
-ew = ensemble_weights(y, X,
-                      type = "nnls",
-                      learners = list(list(what = ols),
-                                     list(what = mdl_glmnet)),
-                      cv_folds = 5,
-                      silent = TRUE)
+ew <- ensemble_weights(y, X,
+                       type = "nnls",
+                       learners = list(list(what = ols),
+                                       list(what = mdl_glmnet)),
+                       cv_folds = 5,
+                       silent = TRUE)
 ew$weights
 }
 }

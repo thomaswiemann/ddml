@@ -125,6 +125,7 @@
 #' fit <- ddml_attgt(y, X, t = 1:T_, G = G,
 #'                 learners = list(what = ols),
 #'                 sample_folds = 2,
+#'                 stratify = TRUE,
 #'                 silent = TRUE)
 #' summary(fit)
 #' }
@@ -203,7 +204,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
   global_indxs <- get_sample_splits(
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
-    cv_folds = cv_folds,
+    cv_folds = if (uses_cv(shortstack, learners, learners_qX)) cv_folds,
     D = G, stratify = stratify,
     subsamples = global_subsamples_init)
   global_subsamples <- global_indxs$subsamples
@@ -408,7 +409,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
 
     # E[D|X] trimmed propensity
     m_X <- as.matrix(fit$fitted$D_X$cf_fitted)
-    m_X_tr <- trim_propensity_scores(m_X, trim, ens_type)
+    m_X_tr <- trim_propensity_scores(m_X, trim, ens_type, silent = silent)
 
     # Global pi^g = Pr(G_i = g)
     pi_g_cell <- pi_g_fitted[[g_key]]$cf_fitted[keep, 1]
@@ -430,7 +431,7 @@ ddml_attgt <- function(y, X = NULL, t, G,
   mean_psi_a <- colMeans(psi_a_arr)
   J_inv_vec <- 1 / mean_psi_a
 
-  # J and dinf_dtheta are ensemble-independent, they only depend on constants...
+  # J and dinf_dtheta are diagonal and ensemble-invariant
   J_diag_idx <- cbind(seq_len(C), seq_len(C))
   dinf_dtheta_common <- -t(t(psi_a_arr) * J_inv_vec)
   for (j in seq_len(nensb)) {

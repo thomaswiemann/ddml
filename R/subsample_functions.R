@@ -445,9 +445,10 @@ generate_subsamples <- function(nobs, sample_folds) {
          ") is less than the number of folds (",
          sample_folds, ").", call. = FALSE)
   }#IF
-  sampleframe <- rep(seq_len(sample_folds),
-                     ceiling(nobs / sample_folds))
-  sample_groups <- sample(sampleframe, size = nobs, replace = FALSE)
+  r <- nobs %% sample_folds
+  pool <- rep(seq_len(sample_folds), nobs %/% sample_folds)
+  if (r > 0L) pool <- c(pool, sample.int(sample_folds, r))
+  sample_groups <- sample(pool)
   vapply(seq_len(sample_folds),
          function(x) list(which(sample_groups == x)),
          FUN.VALUE = list(1))

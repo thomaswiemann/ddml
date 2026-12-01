@@ -22,15 +22,15 @@ objects. Each element retains all S3 methods
 }
 \examples{
 \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-fit = ddml_plm(y, D, X,
-               learners = list(
-                 list(what = ols),
-                 list(what = mdl_glmnet)),
-               ensemble_type = c("nnls", "singlebest"),
-               sample_folds = 2, silent = TRUE)
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+fit <- ddml_plm(y, D, X,
+                learners = list(
+                  list(what = ols),
+                  list(what = mdl_glmnet)),
+                ensemble_type = c("nnls", "singlebest"),
+                sample_folds = 2, silent = TRUE)
 as.list(fit)
 }
 

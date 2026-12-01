@@ -4,11 +4,11 @@
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 1 note
 
-## Maintainer email change
-
-The maintainer email address has changed from `wiemann@uchicago.edu` (used in `ddml` 0.3.0) to `thomas.wiemann@chicagobooth.edu`.
+* `checking CRAN incoming feasibility ... NOTE`:
+  - The maintainer email address has changed from `wiemann@uchicago.edu` (used in `ddml` 0.3.0) to `thomas.wiemann@chicagobooth.edu`.
+  - `https://www.codefactor.io/repository/github/thomaswiemann/ddml` in `README.md` is valid in a browser; Cloudflare returns HTTP 403 to automated requests.
 
 ## Downstream dependencies
 

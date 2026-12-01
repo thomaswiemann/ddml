@@ -349,13 +349,14 @@ confint.ral_rep <- function(object, parm = NULL,
     R <- object$nresamples
     crit_vals <- vapply(seq_len(R), function(r) {
       ci_r <- confint(object$fits[[r]],
+                       parm = parm,
                        level = level,
                        fit_idx = fit_idx,
                        type = type,
                        uniform = TRUE,
                        bootstraps = bootstraps)
       attr(ci_r, "crit_val")
-    }, numeric(1))
+    }, numeric(1))#VAPPLY
     agg_fn <- if (aggregation == "mean") mean else stats::median
     z <- agg_fn(crit_vals)
   } else {
@@ -569,18 +570,26 @@ glance.ral_rep <- function(x, ...) {
 # Plot methods =================================================================
 
 #' @rdname plot.ral
+#' @param aggregation Character string: \code{"median"}
+#'     (default), \code{"mean"}, or \code{"spectral"}.
 #' @method plot ral_rep
 #' @export
 plot.ral_rep <- function(x, parm = NULL, level = 0.95,
                          uniform = TRUE,
+                         fit_idx = 1,
+                         aggregation = c("median", "mean",
+                                         "spectral"),
                          type = "HC1",
                          xlab = NULL, ylab = NULL,
                          main = NULL,
                          col = "black", pch = 19, lwd = 1.5,
                          ...) {
+  aggregation <- match.arg(aggregation)
   # Compute CIs using ral_rep method (aggregates across reps)
-  ci <- confint(x, parm = parm, level = level, type = type, uniform = uniform)
-  cf <- coef(x)
+  ci <- confint(x, parm = parm, level = level, fit_idx = fit_idx,
+                aggregation = aggregation, type = type, uniform = uniform)
+  cf <- as.matrix(coef(x, aggregation = aggregation))[, fit_idx]
+  names(cf) <- x$coef_names
   labels <- rownames(ci)
   cf <- cf[labels]
 

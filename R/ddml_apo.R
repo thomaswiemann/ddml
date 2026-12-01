@@ -61,9 +61,9 @@
 #'
 #' @examples
 #' # Construct variables from the included Angrist & Evans (1998) data
-#' y = AE98[, "worked"]
-#' D = AE98[, "morekids"]
-#' X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+#' y <- AE98[, "worked"]
+#' D <- AE98[, "morekids"]
+#' X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 #'
 #' # Estimate the APO for d = 1 using a single base learner, ridge.
 #' apo_fit <- ddml_apo(y, D, X,
@@ -123,7 +123,7 @@ ddml_apo <- function(y, D, X,
   indxs <- get_sample_splits(
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
-    cv_folds = cv_folds,
+    cv_folds = if (uses_cv(shortstack, learners, learners_DX)) cv_folds,
     D = D_ind, stratify = stratify,
     subsamples = splits$D_X$subsamples,
     cv_subsamples = splits$D_X$cv_subsamples)
@@ -180,9 +180,9 @@ ddml_apo <- function(y, D, X,
       d = 1)),
     aux_indx = indxs$aux_indx[2])[, , 1]
   m_X <- D_X_res$cf_fitted
-  is_internal <- is.null(messages$start) || messages$start == "" # prevents duplicate warnings
+  derived_DX <- is.null(messages$D_X) || messages$D_X == ""
   m_X_tr <- trim_propensity_scores(m_X, trim, ensemble_type,
-                                   silent = silent || is_internal)
+                                   silent = silent || derived_DX)
 
   weights_mat <- matrix(weights, nobs, nensb)
   D_ind_mat <- matrix(D_ind, nobs, nensb)

@@ -44,12 +44,12 @@ heteroskedasticity-robust sandwich variance; see
 }
 \examples{
 \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-plm_fit = ddml_plm(y, D, X,
-                learners = list(what = ols),
-                sample_folds = 2, silent = TRUE)
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+plm_fit <- ddml_plm(y, D, X,
+                    learners = list(what = ols),
+                    sample_folds = 2, silent = TRUE)
 summary(plm_fit)
 summary(plm_fit, type = "HC3")
 }

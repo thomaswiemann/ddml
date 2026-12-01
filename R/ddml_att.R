@@ -46,7 +46,7 @@ ddml_att <- function(y, D, X,
   indxs <- get_sample_splits(
     cluster_variable = cluster_variable,
     sample_folds = sample_folds,
-    cv_folds = cv_folds,
+    cv_folds = if (uses_cv(shortstack, learners, learners_DX)) cv_folds,
     D = D, stratify = stratify,
     subsamples = splits$D_X$subsamples,
     subsamples_byD = list(
@@ -119,7 +119,8 @@ ddml_att <- function(y, D, X,
     aux_indx = indxs$aux_indx)[, , 1]
 
   m_X <- D_X_res$cf_fitted
-  m_X_tr <- trim_propensity_scores(m_X, trim, ensemble_type)
+  m_X_tr <- trim_propensity_scores(m_X, trim, ensemble_type,
+                                   silent = silent)
   p <- D_res$cf_fitted[, 1]
 
   D_mat <- matrix(D, nobs, nensb)
