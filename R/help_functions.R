@@ -308,76 +308,48 @@ blend_oof <- function(arr, weights, was_2d = FALSE) {
                         colnames(w_mat)))
 }#BLEND_OOF
 
-# Fit a constant M-estimator on y_tr and evaluate per-obs loss on y_te.
-fit_eval_null <- function(y_tr, y_te, d, loss) {
-  if (identical(loss$name, "mse")) {
-    c_hat <- colMeans(as.matrix(y_tr))
-    pred_te <- matrix(c_hat, nrow = NROW(y_te), ncol = d, byrow = TRUE)
-    return(rowSums((as.matrix(y_te) - pred_te)^2))
-  }#IF
-
-  lo <- loss$domain[1]
-  hi <- loss$domain[2]
-  bounded <- is.finite(lo) || is.finite(hi)
-  eps_b <- if (is.finite(lo) && is.finite(hi)) {
-    min(1e-8, 0.01 * (hi - lo))
-  } else {
-    1e-8
-  }#IFELSE
-  c0 <- if (is.finite(lo) && is.finite(hi)) {
-    rep(0.5 * (lo + hi), d)
-  } else if (is.finite(lo)) {
-    rep(lo + 1, d)
-  } else if (is.finite(hi)) {
-    rep(hi - 1, d)
-  } else {
-    numeric(d)
-  }#IFELSE
-
-  n_tr <- NROW(y_tr)
-  fn <- function(c_vec) {
-    pred <- matrix(c_vec, nrow = n_tr, ncol = d, byrow = TRUE)
-    mean(loss$fun(y_tr, pred))
-  }#FN
-  gr <- if (!is.null(loss$grad)) {
-    function(c_vec) {
-      pred <- matrix(c_vec, nrow = n_tr, ncol = d, byrow = TRUE)
-      colMeans(as.matrix(loss$grad(y_tr, pred)))
-    }#GR
-  }#IF
-
-  c_hat <- tryCatch({
-    opt <- if (bounded) {
-      stats::optim(
-        c0, fn, gr, method = "L-BFGS-B",
-        lower = rep(if (is.finite(lo)) lo + eps_b else -Inf, d),
-        upper = rep(if (is.finite(hi)) hi - eps_b else Inf, d))
-    } else {
-      stats::optim(c0, fn, gr, method = "BFGS")
-    }#IFELSE
-    opt$par
-  }, error = function(e) c0)#TRYCATCH
-
-  pred_te <- matrix(c_hat, nrow = NROW(y_te), ncol = d, byrow = TRUE)
-  as.numeric(loss$fun(y_te, pred_te))
-}#FIT_EVAL_NULL
-
 # Out-of-sample generalized R-squared relative to cross-fitted constant model.
-compute_r2 <- function(mspe, min_loss, y, subsamples, d, loss) {
+compute_r2 <- function(mspe, min_loss, y, subsamples, arr, loss) {
   na_vec <- stats::setNames(rep(NA_real_, length(mspe)), names(mspe))
   if (!is.finite(min_loss) || min_loss < -1e-12) return(na_vec)
 
+  d <- dim(arr)[2]
+  eps <- if (all(is.finite(loss$domain))) {
+    min(1e-8, 0.01 * diff(loss$domain))
+  } else {
+    1e-8
+  }#IFELSE
+  lo <- if (is.finite(loss$domain[1])) loss$domain[1] + eps else -Inf
+  hi <- if (is.finite(loss$domain[2])) loss$domain[2] - eps else Inf
+  c0 <- pmin(pmax(colMeans(matrix(arr[, , 1], nrow = dim(arr)[1], ncol = d)),
+                  lo), hi)
+
+  fold_null <- function(y_tr, y_te) {
+    if (identical(loss$name, "mse")) {
+      c_hat <- colMeans(as.matrix(y_tr))
+    } else {
+      n_tr <- NROW(y_tr)
+      rep_c <- function(v) matrix(v, nrow = n_tr, ncol = d, byrow = TRUE)
+      fn <- function(v) mean(loss$fun(y_tr, rep_c(v)))
+      gr <- if (!is.null(loss$grad)) {
+        function(v) colMeans(as.matrix(loss$grad(y_tr, rep_c(v))))
+      }#IF
+      c_hat <- stats::optim(c0, fn, gr, method = "L-BFGS-B",
+                            lower = lo, upper = hi)$par
+    }#IFELSE
+    pred_te <- matrix(c_hat, nrow = NROW(y_te), ncol = d, byrow = TRUE)
+    as.numeric(loss$fun(y_te, pred_te))
+  }#FOLD_NULL
+
   null_loss <- if (!is.null(subsamples) && length(subsamples) >= 2L) {
     unlist(lapply(subsamples, function(idx) {
-      fit_eval_null(subset_y(y, -idx), subset_y(y, idx), d, loss)
+      fold_null(subset_y(y, -idx), subset_y(y, idx))
     }))#LAPPLY
   } else {
-    fit_eval_null(y, y, d, loss)
+    fold_null(y, y)
   }#IFELSE
 
   denom <- mean(null_loss)
-  if (!all(is.finite(null_loss)) || min(null_loss) < -1e-12 || denom <= 0) {
-    return(na_vec)
-  }#IF
+  if (!is.finite(denom) || min(null_loss) < -1e-12 || denom <= 0) return(na_vec)
   1 - mspe / denom
 }#COMPUTE_R2

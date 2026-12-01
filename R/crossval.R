@@ -168,11 +168,12 @@ crossval <- function(y, X,
     cv_resid <- NULL
   }#IFELSE
 
-  cv_loss <- eval_loss(y_eval, as_oof_array(cv_fitted)$arr, loss)
+  cv_arr <- as_oof_array(cv_fitted)$arr
+  cv_loss <- eval_loss(y_eval, cv_arr, loss)
   mspe <- colMeans(cv_loss)
 
   list(mspe = mspe,
-       r2 = compute_r2(mspe, min(cv_loss), y, cv_subsamples, d, loss),
+       r2 = compute_r2(mspe, min(cv_loss), y, cv_subsamples, cv_arr, loss),
        cv_fitted = cv_fitted,
        cv_resid = cv_resid,
        cv_loss = cv_loss,

@@ -158,7 +158,7 @@ stack_predictions <- function(y,
     min_loss <- min(min_loss, ens_loss)
     names(mspe) <- c(paste0("learner_", seq_len(nlearners)), ens_names)
   }#IF
-  r2 <- compute_r2(mspe, min_loss, y, subsamples, d, loss)
+  r2 <- compute_r2(mspe, min_loss, y, subsamples, cf_arr, loss)
 
   cf_resid_bylearner <- if (was_2d && is.numeric(y) &&
                             (is.null(dim(y)) || ncol(as.matrix(y)) == 1L)) {
