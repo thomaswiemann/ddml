@@ -185,7 +185,7 @@ expected score with respect to $\eta_D$ at $\eta_{D,0}$ is:
 
 $$\left.\frac{\partial}{\partial \eta_D^\top}\,
   E[m_A(W;\, \theta_0, \eta_D)]\right|_{\eta_D = \eta_{D,0}}
-  = -E[XX^\top]\,\eta_{Y,0}^\top,$$
+  = -\eta_{Y,0}^\top E[XX^\top],$$
 
 where $\eta_{Y,0} = \theta_0\eta_{D,0} + \beta_0$ is the population projection coefficient of $Y$ on $X$. This is **non-zero** whenever $X$ predicts $Y$ ($\eta_{Y,0} \neq 0$).
 
@@ -223,17 +223,17 @@ We can verify the sample analogs of these derivatives numerically:
 
 
 ``` r
-J_eta_A <- mean(X * (Y - D_tilde * theta_0))
-J_eta_B <- mean(X * (Y_tilde - D_tilde * theta_0))
+J_eta_A <- -mean(X * (Y - D_tilde * theta_0))
+J_eta_B <- -mean(X * (Y_tilde - D_tilde * theta_0))
 
 cat("Sample nuisance derivatives (should vanish for B only):\n")
 #> Sample nuisance derivatives (should vanish for B only):
-cat("  Procedure A: E[X*(Y  - Dt*theta)] =",
+cat("  Procedure A: -E[X*(Y  - Dt*theta)] =",
     round(J_eta_A, 4), "\n")
-#>   Procedure A: E[X*(Y  - Dt*theta)] = 2.672
-cat("  Procedure B: E[X*(Yt - Dt*theta)] =",
+#>   Procedure A: -E[X*(Y  - Dt*theta)] = -2.672
+cat("  Procedure B: -E[X*(Yt - Dt*theta)] =",
     round(J_eta_B, 4), "\n")
-#>   Procedure B: E[X*(Yt - Dt*theta)] = 0
+#>   Procedure B: -E[X*(Yt - Dt*theta)] = 0
 ```
 
 

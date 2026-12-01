@@ -230,31 +230,31 @@ diagnostics(stacking_fit)
 #> 
 #>   y_X:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 1.4334 0.2491       0.0000
-#>  learner_2 1.3518 0.2919       0.0000
-#>  learner_3 1.3562 0.2895       0.0000
-#>  learner_4 1.3856 0.2741       0.0000
-#>  learner_5 1.1024 0.4225       0.4285
-#>  learner_6 1.0705 0.4392       0.5715
-#>      nnls1 1.0297 0.4606           NA
+#>  learner_1 1.4334 0.2500       0.0000
+#>  learner_2 1.3518 0.2927       0.0000
+#>  learner_3 1.3562 0.2903       0.0000
+#>  learner_4 1.3856 0.2750       0.0000
+#>  learner_5 1.1024 0.4232       0.4285
+#>  learner_6 1.0705 0.4398       0.5715
+#>      nnls1 1.0297 0.4612           NA
 #> 
 #>   D1_X:
 #>    learner    mspe     r2 weight_nnls1
-#>  learner_1 32.8157 0.5608       0.0000
-#>  learner_2 26.2923 0.6481       0.0000
-#>  learner_3 26.2604 0.6485       0.0000
-#>  learner_4 28.2694 0.6216       0.0000
-#>  learner_5 16.4456 0.7799       0.2179
-#>  learner_6 13.2434 0.8227       0.7821
+#>  learner_1 32.8157 0.5609       0.0000
+#>  learner_2 26.2923 0.6482       0.0000
+#>  learner_3 26.2604 0.6486       0.0000
+#>  learner_4 28.2694 0.6218       0.0000
+#>  learner_5 16.4456 0.7800       0.2179
+#>  learner_6 13.2434 0.8228       0.7821
 #>      nnls1 12.9740 0.8264           NA
 #> 
 #>   D1_XZ:
 #>    learner    mspe     r2 weight_nnls1
-#>  learner_1 28.1996 0.6226       0.0000
+#>  learner_1 28.1996 0.6227       0.0000
 #>  learner_2 20.5869 0.7245       0.0000
-#>  learner_3 18.7005 0.7497       0.0000
-#>  learner_4 24.0102 0.6786       0.0000
-#>  learner_5  9.9117 0.8673       0.3768
+#>  learner_3 18.7005 0.7498       0.0000
+#>  learner_4 24.0102 0.6787       0.0000
+#>  learner_5  9.9117 0.8674       0.3768
 #>  learner_6  8.7574 0.8828       0.6232
 #>      nnls1  8.0921 0.8917           NA
 #> 
@@ -372,9 +372,9 @@ diagnostics(stacking_r_fit)
 #> 
 #>   y_X:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 1.4873 0.2209       0.2373
-#>  learner_2 1.1869 0.3783       0.7627
-#>      nnls1 1.1546 0.3951           NA
+#>  learner_1 1.4873 0.2213       0.2373
+#>  learner_2 1.1869 0.3786       0.7627
+#>      nnls1 1.1546 0.3954           NA
 #> 
 #>   D1_X:
 #>    learner    mspe     r2 weight_nnls1

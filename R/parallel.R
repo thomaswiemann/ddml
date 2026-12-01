@@ -9,7 +9,7 @@ setup_parallel_cluster <- function(num_cores,
 
   lib_paths <- .libPaths()
   parallel::clusterCall(cl, function(lp) {
-    .libPaths(lp)
+    .libPaths(lp, include.site = FALSE)
     Sys.setenv(
       OMP_NUM_THREADS = "1",
       OPENBLAS_NUM_THREADS = "1",

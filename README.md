@@ -19,8 +19,8 @@ estimators (see, e.g., Chernozhukov et al. (2018), Ahrens et al.
 nuisance parameters using (short-)stacking (Wolpert, 1992), which allows
 for multiple machine learners to increase robustness to the underlying
 data generating process. See also [Ahrens et al.
-(2025)](https://doi.org/10.1002/jae.3103) for a detailed illustration
-of the practical benefits of combining DDML with (short-)stacking.
+(2025)](https://doi.org/10.1002/jae.3103) for a detailed illustration of
+the practical benefits of combining DDML with (short-)stacking.
 
 `ddml` is the sister R package to our
 [Stata](https://github.com/aahrens1/ddml/) package, mirroring its key
@@ -164,7 +164,7 @@ Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). "Model averaging
 and double machine learning." Journal of Applied Econometrics, 40(3):
 249-269.
 
-Angrist J, Evans W, (1998). "Children and Their Parents' Labor Supply:
+Angrist J, Evans W (1998). "Children and Their Parents' Labor Supply:
 Evidence from Exogenous Variation in Family Size." American Economic
 Review, 88(3), 450-477.
 

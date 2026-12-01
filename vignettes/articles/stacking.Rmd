@@ -85,11 +85,11 @@ Both stacking and short-stacking construct weighted averages of the considered b
 
 ``` r
 cat("Time single learner:", time_singlelearner[1], "\n")
-#> Time single learner: 0.304
+#> Time single learner: 0.853
 cat("Time short-stacking:", time_shortstacking[1], "\n")
-#> Time short-stacking: 1.326
+#> Time short-stacking: 1.576
 cat("Time stacking:      ", time_stacking[1])
-#> Time stacking:       7.39
+#> Time stacking:       7.86
 ```
 
 # References

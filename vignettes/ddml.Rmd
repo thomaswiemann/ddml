@@ -120,38 +120,38 @@ diagnostics(late_fit)
 #> 
 #>   y_X_Z0:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2410 0.0307       0.8845
-#>  learner_2 0.2410 0.0307       0.0000
-#>  learner_3 0.2444 0.0173       0.1155
-#>      nnls1 0.2410 0.0310           NA
+#>  learner_1 0.2410 0.0303       0.8845
+#>  learner_2 0.2410 0.0303       0.0000
+#>  learner_3 0.2444 0.0169       0.1155
+#>      nnls1 0.2410 0.0306           NA
 #> 
 #>   y_X_Z1:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2422 0.0301       0.8753
-#>  learner_2 0.2422 0.0302       0.0000
-#>  learner_3 0.2464 0.0133       0.1247
-#>      nnls1 0.2422 0.0305           NA
+#>  learner_1 0.2422 0.0298       0.8753
+#>  learner_2 0.2422 0.0298       0.0000
+#>  learner_3 0.2464 0.0129       0.1247
+#>      nnls1 0.2422 0.0301           NA
 #> 
 #>   D_X_Z0:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2095 0.0774       0.8784
-#>  learner_2 0.2095 0.0774       0.0000
-#>  learner_3 0.2150 0.0534       0.1216
-#>      nnls1 0.2094 0.0778           NA
+#>  learner_1 0.2095 0.0773       0.8784
+#>  learner_2 0.2095 0.0773       0.0000
+#>  learner_3 0.2150 0.0533       0.1216
+#>      nnls1 0.2094 0.0777           NA
 #> 
 #>   D_X_Z1:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2238 0.0799       0.0000
-#>  learner_2 0.2237 0.0802       0.9564
-#>  learner_3 0.2307 0.0516       0.0436
-#>      nnls1 0.2237 0.0803           NA
+#>  learner_1 0.2238 0.0801       0.0000
+#>  learner_2 0.2237 0.0805       0.9564
+#>  learner_3 0.2307 0.0519       0.0436
+#>      nnls1 0.2237 0.0806           NA
 #> 
 #>   Z_X:
 #>    learner   mspe      r2 weight_nnls1
-#>  learner_1 0.2503 -0.0017            0
-#>  learner_2 0.2499  0.0001            1
-#>  learner_3 0.2502 -0.0014            0
-#>      nnls1 0.2499  0.0001           NA
+#>  learner_1 0.2503 -0.0019            0
+#>  learner_2 0.2499 -0.0001            1
+#>  learner_3 0.2502 -0.0016            0
+#>      nnls1 0.2499 -0.0001           NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -281,6 +281,8 @@ For additional applied examples, see:
 # References
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T (2026). "An Introduction to Double/Debiased Machine Learning." Journal of Economic Literature, 64(4), 1263-1313.
+
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "ddml: Double/debiased machine learning in Stata." Stata Journal, 24(1), 3-45.
 
 Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). "Model averaging and double machine learning." Journal of Applied Econometrics, 40(3): 249-269.
 

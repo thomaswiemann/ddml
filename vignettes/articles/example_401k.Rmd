@@ -52,7 +52,7 @@ X <- as.matrix(SIPP91[, c("age", "inc", "educ", "fsize",
 
 The simplest Double/Debiased Machine Learning estimator for the causal effect of 401k participation on financial assets considers a single machine learner to (nonparametrically) control for individual characteristics. We consider gradient boosting in the code snippet below (see ``?ddml_plm`` and  ``?mdl_xgboost`` for details).
 
-A comparison with a simple multiple linear regression estimate indicates a difference in the point estimates of about one standard deviation, suggesting that there are at least some non-linearities present in the data.
+A comparison with a simple multiple linear regression estimate indicates a difference in the point estimates of about 1.5 standard errors, suggesting that there are at least some non-linearities present in the data.
 
 
 ``` r
@@ -153,23 +153,23 @@ diagnostics(stacking_fit)
 #> 
 #>   y_X:
 #>    learner       mspe      r2 weight_nnls
-#>  learner_1 3118239018  0.2272      0.2394
-#>  learner_2 3118343935  0.2272      0.0000
-#>  learner_3 3025768737  0.2501      0.1096
-#>  learner_4 2926464999  0.2747      0.7020
-#>  learner_5 3700513325  0.0829      0.0383
-#>  learner_6 4039541400 -0.0011      0.0000
-#>       nnls 2903727573  0.2804          NA
+#>  learner_1 3118239018  0.2273      0.2394
+#>  learner_2 3118343935  0.2273      0.0000
+#>  learner_3 3025768737  0.2503      0.1096
+#>  learner_4 2926464999  0.2749      0.7020
+#>  learner_5 3700513325  0.0831      0.0383
+#>  learner_6 4039541400 -0.0009      0.0000
+#>       nnls 2903727573  0.2805          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1725  0.1072      0.2865
-#>  learner_2 0.1725  0.1072      0.0000
-#>  learner_3 0.1719  0.1101      0.1720
-#>  learner_4 0.1714  0.1130      0.5387
-#>  learner_5 0.1855  0.0396      0.0164
-#>  learner_6 0.2047 -0.0593      0.0000
-#>       nnls 0.1709  0.1153          NA
+#>  learner_1 0.1725  0.1073      0.2865
+#>  learner_2 0.1725  0.1073      0.0000
+#>  learner_3 0.1719  0.1102      0.1720
+#>  learner_4 0.1714  0.1131      0.5387
+#>  learner_5 0.1855  0.0397      0.0164
+#>  learner_6 0.2047 -0.0591      0.0000
+#>       nnls 0.1709  0.1154          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -236,7 +236,7 @@ summary(stacking_fit)
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
-To assess whether the additional effort in expanding the control variables had an effect on the composition of the reduced form estimates, we can again inspect the stacking diagnostics. Indeed, the new base learner that combines lasso with the polynomial expansion of the controls is assigned the largest weight, followed by the random forest estimators.
+To assess whether the additional effort in expanding the control variables had an effect on the composition of the reduced form estimates, we can again inspect the stacking diagnostics. In the outcome reduced form, the new base learner combining lasso with the polynomial expansion receives the largest weight, followed by the random forest estimators; in the treatment reduced form, random forests and OLS with the polynomial expansion receive the largest weights.
 
 
 ``` r
@@ -246,14 +246,14 @@ diagnostics(stacking_fit)
 #> 
 #>   y_X:
 #>    learner       mspe      r2 weight_nnls
-#>  learner_1 3126964015  0.2251      0.0000
-#>  learner_2 2925677868  0.2749      0.0000
-#>  learner_3 2880664167  0.2861      0.6750
-#>  learner_4 3031506856  0.2487      0.1684
-#>  learner_5 2964186562  0.2654      0.1441
-#>  learner_6 3768202498  0.0661      0.0734
-#>  learner_7 4207977710 -0.0428      0.0000
-#>       nnls 2854386881  0.2926          NA
+#>  learner_1 3126964015  0.2253      0.0000
+#>  learner_2 2925677868  0.2751      0.0000
+#>  learner_3 2880664167  0.2863      0.6750
+#>  learner_4 3031506856  0.2489      0.1684
+#>  learner_5 2964186562  0.2656      0.1441
+#>  learner_6 3768202498  0.0664      0.0734
+#>  learner_7 4207977710 -0.0426      0.0000
+#>       nnls 2854386881  0.2928          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
@@ -322,7 +322,7 @@ summary(stacking_fit)
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
-The diagnostics associated with the new base learners show slightly larger weights:
+Inspecting the stacking diagnostics shows that in the treatment reduced form, random forests and logistic regression with the polynomial expansion receive the vast majority of the weight, and the resulting point estimate remains very close to the linear-probability specification above:
 
 
 
@@ -333,25 +333,25 @@ diagnostics(stacking_fit)
 #> 
 #>   y_X:
 #>    learner       mspe      r2 weight_nnls
-#>  learner_1 3136388071  0.2227      0.0000
-#>  learner_2 2868248126  0.2892      0.5410
-#>  learner_3 2890623998  0.2836      0.0000
+#>  learner_1 3136388071  0.2228      0.0000
+#>  learner_2 2868248126  0.2893      0.5410
+#>  learner_3 2890623998  0.2837      0.0000
 #>  learner_4 3040238105  0.2466      0.0000
-#>  learner_5 2882946894  0.2855      0.4263
-#>  learner_6 3665921164  0.0915      0.0766
-#>  learner_7 4127279298 -0.0228      0.0000
-#>       nnls 2818188256  0.3016          NA
+#>  learner_5 2882946894  0.2856      0.4263
+#>  learner_6 3665921164  0.0916      0.0766
+#>  learner_7 4127279298 -0.0227      0.0000
+#>       nnls 2818188256  0.3017          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1737  0.1008      0.0570
-#>  learner_2 0.1720  0.1096      0.2615
-#>  learner_3 0.1717  0.1113      0.0194
-#>  learner_4 0.1720  0.1098      0.0000
-#>  learner_5 0.1709  0.1156      0.6376
-#>  learner_6 0.1847  0.0440      0.0271
-#>  learner_7 0.2026 -0.0489      0.0000
-#>       nnls 0.1706  0.1171          NA
+#>  learner_1 0.1737  0.1012      0.0570
+#>  learner_2 0.1720  0.1100      0.2615
+#>  learner_3 0.1717  0.1116      0.0194
+#>  learner_4 0.1720  0.1102      0.0000
+#>  learner_5 0.1709  0.1159      0.6376
+#>  learner_6 0.1847  0.0444      0.0271
+#>  learner_7 0.2026 -0.0485      0.0000
+#>       nnls 0.1706  0.1174          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
@@ -429,21 +429,21 @@ diagnostics(stacking_IV_fit)
 #>  learner_2 2877015705  0.2870      0.0000
 #>  learner_3 2853698426  0.2928      0.7159
 #>  learner_4 3039884887  0.2466      0.0000
-#>  learner_5 2929687687  0.2740      0.2931
+#>  learner_5 2929687687  0.2739      0.2931
 #>  learner_6 3732725671  0.0749      0.0411
 #>  learner_7 4077586807 -0.0105      0.0000
 #>       nnls 2831996765  0.2982          NA
 #> 
 #>   D1_X:
 #>    learner   mspe      r2 weight_nnls
-#>  learner_1 0.1734  0.1023      0.0416
-#>  learner_2 0.1715  0.1122      0.2481
-#>  learner_3 0.1712  0.1138      0.2029
-#>  learner_4 0.1719  0.1101      0.0007
-#>  learner_5 0.1711  0.1144      0.4864
-#>  learner_6 0.1849  0.0429      0.0170
-#>  learner_7 0.2035 -0.0534      0.0087
-#>       nnls 0.1705  0.1174          NA
+#>  learner_1 0.1734  0.1026      0.0416
+#>  learner_2 0.1715  0.1126      0.2481
+#>  learner_3 0.1712  0.1141      0.2029
+#>  learner_4 0.1719  0.1105      0.0007
+#>  learner_5 0.1711  0.1148      0.4864
+#>  learner_6 0.1849  0.0433      0.0170
+#>  learner_7 0.2035 -0.0530      0.0087
+#>       nnls 0.1705  0.1178          NA
 #> 
 #>   Z1_X:
 #>    learner   mspe      r2 weight_nnls
@@ -451,9 +451,9 @@ diagnostics(stacking_IV_fit)
 #>  learner_2 0.1970  0.1561      0.2654
 #>  learner_3 0.1968  0.1572      0.1749
 #>  learner_4 0.1978  0.1527      0.0000
-#>  learner_5 0.1964  0.1588      0.5580
+#>  learner_5 0.1964  0.1589      0.5580
 #>  learner_6 0.2119  0.0925      0.0052
-#>  learner_7 0.2337 -0.0009      0.0000
+#>  learner_7 0.2337 -0.0008      0.0000
 #>       nnls 0.1957  0.1619          NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights

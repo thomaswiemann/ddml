@@ -57,7 +57,7 @@ X <- as.matrix(SIPP91[, c("age", "inc", "educ", "fsize",
 
 The simplest Double/Debiased Machine Learning estimator for the causal effect of 401k participation on financial assets considers a single machine learner to (nonparametrically) control for individual characteristics. We consider gradient boosting in the code snippet below (see ``?ddml_plm`` and  ``?mdl_xgboost`` for details).
 
-A comparison with a simple multiple linear regression estimate indicates a difference in the point estimates of about one standard deviation, suggesting that there are at least some non-linearities present in the data.
+A comparison with a simple multiple linear regression estimate indicates a difference in the point estimates of about 1.5 standard errors, suggesting that there are at least some non-linearities present in the data.
 
 ```{r}
 # PLM with gradient boosting
@@ -160,7 +160,7 @@ stacking_fit <- ddml_plm(y = y, D = D, X = X_c,
 summary(stacking_fit)
 ```
 
-To assess whether the additional effort in expanding the control variables had an effect on the composition of the reduced form estimates, we can again inspect the stacking diagnostics. Indeed, the new base learner that combines lasso with the polynomial expansion of the controls is assigned the largest weight, followed by the random forest estimators.
+To assess whether the additional effort in expanding the control variables had an effect on the composition of the reduced form estimates, we can again inspect the stacking diagnostics. In the outcome reduced form, the new base learner combining lasso with the polynomial expansion receives the largest weight, followed by the random forest estimators; in the treatment reduced form, random forests and OLS with the polynomial expansion receive the largest weights.
 
 ```{r}
 diagnostics(stacking_fit)
@@ -209,7 +209,7 @@ stacking_fit <- ddml_plm(y = y, D = D, X = X_c,
 summary(stacking_fit)
 ```
 
-The diagnostics associated with the new base learners show slightly larger weights:
+Inspecting the stacking diagnostics shows that in the treatment reduced form, random forests and logistic regression with the polynomial expansion receive the vast majority of the weight, and the resulting point estimate remains very close to the linear-probability specification above:
 
 
 ```{r}
