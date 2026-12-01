@@ -501,17 +501,6 @@ glance.ddml <- function(x, ...) {
 
 # List conversion ==============================================================
 
-# Fields explicitly assembled by the ddml() constructor.
-# Everything else on the object is estimator-specific (passed via ...).
-DDML_CORE_FIELDS <- c(
-  "coefficients", "ensemble_weights", "mspe", "r2",
-  "inf_func", "dinf_dtheta", "dfbeta", "scores", "J",
-  "coef_names", "estimator_name", "ensemble_type",
-  "nobs", "nfit", "fit_labels",
-  "sample_folds", "cv_folds", "shortstack",
-  "cluster_variable", "fitted", "splits", "loss", "call"
-)
-
 #' Split a DDML Object by Ensemble Type
 #'
 #' Returns a named list of single-ensemble \code{ddml}
@@ -541,50 +530,12 @@ DDML_CORE_FIELDS <- c(
 #' @method as.list ddml
 #' @export
 as.list.ddml <- function(x, ...) {
-  nfit <- ncol(x$coefficients)
-  labels <- x$fit_labels
-  if (is.null(labels)) labels <- x$ensemble_type
-  if (is.null(labels)) labels <- paste0("fit", seq_len(nfit))
-
-  sub <- setdiff(class(x), c("ddml", "ral"))[1]
-
-  out <- vector("list", nfit)
-  names(out) <- labels
-  for (j in seq_len(nfit)) {
-    dinf_j <- if (!is.null(x$dinf_dtheta)) {
-      x$dinf_dtheta[, , , j, drop = FALSE]
-    }#IF
-    dfb_j <- if (!is.null(x$dfbeta)) {
-      x$dfbeta[, , j, drop = FALSE]
-    }#IF
-    obj <- ddml(
-      coefficients = x$coefficients[, j, drop = FALSE],
-      scores = x$scores[, , j, drop = FALSE],
-      J = x$J[, , j, drop = FALSE],
-      inf_func = x$inf_func[, , j, drop = FALSE],
-      dinf_dtheta = dinf_j,
-      dfbeta = dfb_j,
-      nobs = x$nobs,
-      coef_names = x$coef_names,
-      estimator_name = x$estimator_name,
-      ensemble_type = labels[j],
-      cluster_variable = x$cluster_variable,
-      sample_folds = x$sample_folds,
-      cv_folds = x$cv_folds,
-      shortstack = x$shortstack,
-      ensemble_weights = x$ensemble_weights,
-      mspe = x$mspe,
-      r2 = x$r2,
-      fitted = x$fitted,
-      splits = x$splits,
-      loss = x$loss,
-      call = x$call,
-      subclass = sub)
-    # Carry through estimator-specific fields generically
-    for (nm in setdiff(names(x), DDML_CORE_FIELDS)) {
-      obj[[nm]] <- x[[nm]]
-    }#FOR
-    out[[j]] <- obj
+  if (is.null(x$fit_labels)) x$fit_labels <- x$ensemble_type
+  out <- as.list.ral(x, ...)
+  for (j in seq_along(out)) {
+    out[[j]]$scores <- x$scores[, , j, drop = FALSE]
+    out[[j]]$J <- x$J[, , j, drop = FALSE]
+    out[[j]]$ensemble_type <- names(out)[j]
   }#FOR
   out
 }#AS.LIST.DDML

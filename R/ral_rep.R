@@ -26,9 +26,8 @@ spectral_median_psd <- function(matrices) {
   }#IF
 
   if (!requireNamespace("CVXR", quietly = TRUE)) {
-    stop("Package 'CVXR' is required for spectral ",
-         "aggregation. Install it with:\n",
-         "  install.packages('CVXR')", call. = FALSE)
+    stop("Package 'CVXR' is required for spectral aggregation.",
+         call. = FALSE)
   }#IF
 
   V <- CVXR::Variable(c(p, p), PSD = TRUE)
@@ -36,20 +35,12 @@ spectral_median_psd <- function(matrices) {
   for (r in seq_len(R)) obj <- obj + CVXR::norm(V - matrices[[r]], "2")
 
   prob <- CVXR::Problem(CVXR::Minimize(obj))
-  result <- CVXR::psolve(prob)
-
-  # CVXR 1.8.x (S7): psolve may return a plain numeric (optimal value)
-  # CVXR < 1.8 (S4): psolve returns an object with $status and $getValue
-  if (is.atomic(result)) {
-    # S7: variable value populated after solve
-    V_sol <- tryCatch(CVXR::value(V), error = function(e) V@value)
-  } else {
-    status <- if (is.list(result)) result$status else result@status
-    if (!identical(status, "optimal")) {
-      stop("SDP solver returned status '", status, "'.", call. = FALSE)
-    }#IF
-    V_sol <- if (is.list(result)) result$getValue(V) else result@getValue(V)
-  }#IFELSE
+  CVXR::psolve(prob)
+  if (!identical(CVXR::status(prob), "optimal")) {
+    stop("SDP solver returned status '", CVXR::status(prob), "'.",
+         call. = FALSE)
+  }#IF
+  V_sol <- CVXR::value(V)
   (V_sol + t(V_sol)) / 2
 }#SPECTRAL_MEDIAN_PSD
 
@@ -491,34 +482,10 @@ tidy.ral_rep <- function(x, fit_idx = 1,
                          bootstraps = 999L, ...) {
   aggregation <- match.arg(aggregation)
   s <- summary(x, aggregation = aggregation, type = type)
-  inf <- s$coefficients
-  nfit <- dim(inf)[3]
-  p <- dim(inf)[1]
+  j_seq <- if (is.null(fit_idx)) seq_len(dim(s$coefficients)[3]) else fit_idx
+  res <- format_tidy_table(s$coefficients, fit_idx)
+  res$aggregation <- aggregation
 
-  if (is.null(fit_idx)) {
-    j_seq <- seq_len(nfit)
-  } else {
-    j_seq <- fit_idx
-  }#IFELSE
-
-  rows <- list()
-  for (j in j_seq) {
-    for (k in seq_len(p)) {
-      row <- data.frame(
-        term = dimnames(inf)[[1]][k],
-        estimate = inf[k, 1, j],
-        std.error = inf[k, 2, j],
-        statistic = inf[k, 3, j],
-        p.value = inf[k, 4, j],
-        fit_label = dimnames(inf)[[3]][j],
-        aggregation = aggregation,
-        stringsAsFactors = FALSE
-      )
-      rows[[length(rows) + 1]] <- row
-    }#FOR
-  }#FOR
-
-  res <- do.call(rbind, rows)
   if (conf.int) {
     ci_list <- lapply(j_seq, function(j) {
       confint(x, level = conf.level, fit_idx = j,

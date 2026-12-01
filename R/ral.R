@@ -681,52 +681,36 @@ print.summary.ral <- function(x, digits = 3, ...) {
 #'
 #' @export
 #' @method tidy ral
+# Stack per-fit (p x 4) summary slices into a tidy data.frame.
+format_tidy_table <- function(inf, fit_idx) {
+  nfit <- dim(inf)[3]
+  p <- dim(inf)[1]
+  j_seq <- if (is.null(fit_idx)) seq_len(nfit) else fit_idx
+  if (any(j_seq < 1) || any(j_seq > nfit)) {
+    stop("fit_idx must be between 1 and ", nfit, ".", call. = FALSE)
+  }#IF
+  mat <- do.call(rbind, lapply(j_seq, function(j) {
+    matrix(inf[, , j], nrow = p, ncol = 4)
+  }))#LAPPLY
+  data.frame(
+    term = rep(dimnames(inf)[[1]], length(j_seq)),
+    estimate = mat[, 1],
+    std.error = mat[, 2],
+    statistic = mat[, 3],
+    p.value = mat[, 4],
+    fit_label = rep(dimnames(inf)[[3]][j_seq], each = p),
+    stringsAsFactors = FALSE)
+}#FORMAT_TIDY_TABLE
+
 tidy.ral <- function(x, fit_idx = 1, conf.int = FALSE,
                      conf.level = 0.95,
                      type = "HC1",
                      uniform = FALSE,
                      bootstraps = 999L, ...) {
   type <- match.arg(type, c("HC1", "HC0", "HC3"))
-
   s <- summary(x, type = type)
-  inf <- s$coefficients
-  nfit <- dim(inf)[3]
-  p <- dim(inf)[1]
-
-  if (is.null(fit_idx)) {
-    j_seq <- seq_len(nfit)
-  } else {
-    if (any(fit_idx < 1) || any(fit_idx > nfit)) {
-      stop(sprintf("fit_idx must be between 1 and %d", nfit), call. = FALSE)
-    }#IF
-    j_seq <- fit_idx
-  }#IFELSE
-
-  # Build tidy output
-  n_rows <- length(j_seq) * p
-  term <- rep(dimnames(inf)[[1]], length(j_seq))
-  fit_label <- rep(dimnames(inf)[[3]][j_seq], each = p)
-  estimate <- std.error <- statistic <- p.value <- numeric(n_rows)
-  idx <- 1
-  for (j in j_seq) {
-    for (k in seq_len(p)) {
-      estimate[idx] <- inf[k, 1, j]
-      std.error[idx] <- inf[k, 2, j]
-      statistic[idx] <- inf[k, 3, j]
-      p.value[idx] <- inf[k, 4, j]
-      idx <- idx + 1
-    }#FOR
-  }#FOR
-
-  res <- data.frame(
-    term = term,
-    estimate = estimate,
-    std.error = std.error,
-    statistic = statistic,
-    p.value = p.value,
-    fit_label = fit_label,
-    stringsAsFactors = FALSE
-  )
+  j_seq <- if (is.null(fit_idx)) seq_len(dim(s$coefficients)[3]) else fit_idx
+  res <- format_tidy_table(s$coefficients, fit_idx)
 
   if (conf.int) {
     ci_list <- lapply(j_seq, function(j) {
@@ -878,40 +862,20 @@ as.list.ral <- function(x, ...) {
   labels <- x$fit_labels
   if (is.null(labels)) labels <- paste0("fit", seq_len(nfit))
 
-  # Known ral fields to slice or skip
-  slice_fields <- c("coefficients", "inf_func", "dinf_dtheta", "dfbeta")
-  skip_fields <- c("nfit", "fit_labels")
-
   out <- vector("list", nfit)
   names(out) <- labels
   for (j in seq_len(nfit)) {
-    dinf_j <- if (!is.null(x$dinf_dtheta)) {
-      x$dinf_dtheta[, , , j, drop = FALSE]
+    obj <- x
+    obj$coefficients <- x$coefficients[, j, drop = FALSE]
+    obj$inf_func <- x$inf_func[, , j, drop = FALSE]
+    if (!is.null(x$dinf_dtheta)) {
+      obj$dinf_dtheta <- x$dinf_dtheta[, , , j, drop = FALSE]
     }#IF
-    dfb_j <- if (!is.null(x$dfbeta)) {
-      x$dfbeta[, , j, drop = FALSE]
+    if (!is.null(x$dfbeta)) {
+      obj$dfbeta <- x$dfbeta[, , j, drop = FALSE]
     }#IF
-    sub <- setdiff(class(x), "ral")
-    sub_cls <- if (length(sub) > 0) sub[1] else NULL
-    obj <- ral(
-      coefficients = x$coefficients[, j, drop = FALSE],
-      inf_func = x$inf_func[, , j, drop = FALSE],
-      dinf_dtheta = dinf_j,
-      dfbeta = dfb_j,
-      nobs = x$nobs,
-      coef_names = x$coef_names,
-      cluster_variable = x$cluster_variable,
-      estimator_name = x$estimator_name,
-      subclass = sub_cls)
-    # Carry through extra fields
-    extras <- setdiff(names(x),
-                      c(slice_fields, skip_fields,
-                        "nobs", "coef_names",
-                        "cluster_variable",
-                        "estimator_name"))
-    for (nm in extras) {
-      if (is.null(obj[[nm]])) obj[[nm]] <- x[[nm]]
-    }#FOR
+    obj$nfit <- 1L
+    obj$fit_labels <- labels[j]
     out[[j]] <- obj
   }#FOR
   out
