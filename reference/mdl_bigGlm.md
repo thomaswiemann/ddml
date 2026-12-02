@@ -1,7 +1,7 @@
 # Wrapper for glmnet::bigGlm()
 
 Simple wrapper for
-[`glmnet::bigGlm()`](https://glmnet.stanford.edu/reference/bigGlm.html),
+[`glmnet::bigGlm()`](https://rdrr.io/pkg/glmnet/man/bigGlm.html),
 designed for sparse matrices.
 
 ## Usage
@@ -26,7 +26,7 @@ predict(object, newdata = NULL, ...)
 - ...:
 
   Additional arguments passed to
-  [`glmnet::bigGlm()`](https://glmnet.stanford.edu/reference/bigGlm.html)
+  [`glmnet::bigGlm()`](https://rdrr.io/pkg/glmnet/man/bigGlm.html)
   (unused by `predict.mdl_bigGlm`).
 
 - object:
@@ -45,7 +45,7 @@ predict(object, newdata = NULL, ...)
 
 ## See also
 
-[`glmnet::bigGlm()`](https://glmnet.stanford.edu/reference/bigGlm.html)
+[`glmnet::bigGlm()`](https://rdrr.io/pkg/glmnet/man/bigGlm.html)
 
 Other ml_wrapper:
 [`mdl_glm()`](https://thomaswiemann.com/ddml/reference/mdl_glm.md),

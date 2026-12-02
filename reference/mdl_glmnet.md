@@ -1,9 +1,8 @@
 # Wrapper for glmnet::glmnet()
 
 Simple wrapper for
-[`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html)
-and
-[`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html).
+[`glmnet::glmnet()`](https://rdrr.io/pkg/glmnet/man/glmnet.html) and
+[`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html).
 
 ## Usage
 
@@ -31,10 +30,10 @@ predict(object, newdata = NULL, ...)
 - ...:
 
   Additional arguments passed to
-  [`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html),
-  [`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  [`glmnet::glmnet()`](https://rdrr.io/pkg/glmnet/man/glmnet.html),
+  [`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html),
   or
-  [`predict.glmnet`](https://glmnet.stanford.edu/reference/predict.glmnet.html).
+  [`predict.glmnet`](https://rdrr.io/pkg/glmnet/man/predict.glmnet.html).
 
 - object:
 
@@ -48,9 +47,8 @@ predict(object, newdata = NULL, ...)
 
 `mdl_glmnet` returns an object of S3 class `mdl_glmnet` as a simple mask
 of the return object of
-[`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html)
-or
-[`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html).
+[`glmnet::glmnet()`](https://rdrr.io/pkg/glmnet/man/glmnet.html) or
+[`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html).
 
 `predict.mdl_glmnet` returns a numeric matrix of predicted values.
 
@@ -66,7 +64,7 @@ Journal of Statistical Software, 39(5), 1-13.
 
 ## See also
 
-[`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html),[`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html)
+[`glmnet::glmnet()`](https://rdrr.io/pkg/glmnet/man/glmnet.html),[`glmnet::cv.glmnet()`](https://rdrr.io/pkg/glmnet/man/cv.glmnet.html)
 
 Other ml_wrapper:
 [`mdl_bigGlm()`](https://thomaswiemann.com/ddml/reference/mdl_bigGlm.md),
