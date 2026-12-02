@@ -82115,7 +82115,7 @@ as.list(fit)
 #>     class(output) <- "ols"
 #>     output
 #> }
-#> <bytecode: 0x6396711e08e0>
+#> <bytecode: 0x5baf1f6ded60>
 #> <environment: namespace:ddml>
 #> 
 #> 
@@ -82132,7 +82132,7 @@ as.list(fit)
 #>     class(mdl_fit) <- c("mdl_glmnet", class(mdl_fit))
 #>     return(mdl_fit)
 #> }
-#> <bytecode: 0x6396711da720>
+#> <bytecode: 0x5baf1f6dd9a0>
 #> <environment: namespace:ddml>
 #> 
 #> 
@@ -82162,7 +82162,7 @@ as.list(fit)
 #>     class(output) <- "ols"
 #>     output
 #> }
-#> <bytecode: 0x6396711e08e0>
+#> <bytecode: 0x5baf1f6ded60>
 #> <environment: namespace:ddml>
 #> 
 #> 
@@ -82179,7 +82179,7 @@ as.list(fit)
 #>     class(mdl_fit) <- c("mdl_glmnet", class(mdl_fit))
 #>     return(mdl_fit)
 #> }
-#> <bytecode: 0x6396711da720>
+#> <bytecode: 0x5baf1f6dd9a0>
 #> <environment: namespace:ddml>
 #> 
 #> 
@@ -164264,7 +164264,7 @@ as.list(fit)
 #>     class(output) <- "ols"
 #>     output
 #> }
-#> <bytecode: 0x6396711e08e0>
+#> <bytecode: 0x5baf1f6ded60>
 #> <environment: namespace:ddml>
 #> 
 #> 
@@ -164281,7 +164281,7 @@ as.list(fit)
 #>     class(mdl_fit) <- c("mdl_glmnet", class(mdl_fit))
 #>     return(mdl_fit)
 #> }
-#> <bytecode: 0x6396711da720>
+#> <bytecode: 0x5baf1f6dd9a0>
 #> <environment: namespace:ddml>
 #> 
 #> 
@@ -164311,7 +164311,7 @@ as.list(fit)
 #>     class(output) <- "ols"
 #>     output
 #> }
-#> <bytecode: 0x6396711e08e0>
+#> <bytecode: 0x5baf1f6ded60>
 #> <environment: namespace:ddml>
 #> 
 #> 
@@ -164328,7 +164328,7 @@ as.list(fit)
 #>     class(mdl_fit) <- c("mdl_glmnet", class(mdl_fit))
 #>     return(mdl_fit)
 #> }
-#> <bytecode: 0x6396711da720>
+#> <bytecode: 0x5baf1f6dd9a0>
 #> <environment: namespace:ddml>
 #> 
 #> 
