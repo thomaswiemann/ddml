@@ -3,6 +3,9 @@ url: https://thomaswiemann.com/ddml
 template:
   bootstrap: 5
 
+development:
+  mode: auto
+
 # Exclude AI-tooling artifacts from the site
 exclude:
   - GEMINI.md
