@@ -1,0 +1,65 @@
+citHeader("To cite ddml in publications use:")
+
+year <- sub("-.*", "", meta$Date)
+if (!length(year) || !nzchar(year)) {
+  year <- format(Sys.Date(), "%Y")
+}#IF
+
+bibentry(
+  bibtype = "Article",
+  key     = "ahrens2026jel",
+  title   = "An Introduction to Double/Debiased Machine Learning",
+  author  = c(
+    person("Achim", "Ahrens"),
+    person("Victor", "Chernozhukov"),
+    person("Christian B", "Hansen"),
+    person("Damian", "Kozbur"),
+    person("Mark E", "Schaffer"),
+    person("Thomas", "Wiemann")
+  ),
+  journal = "Journal of Economic Literature",
+  year    = "2026",
+  volume  = "64",
+  number  = "4",
+  pages   = "1263--1313",
+  doi     = "10.1257/jel.20261758"
+)
+
+bibentry(
+  bibtype = "Article",
+  key     = "ahrens2025jae",
+  title   = "Model Averaging and Double Machine Learning",
+  author  = c(
+    person("Achim", "Ahrens"),
+    person("Christian B", "Hansen"),
+    person("Mark E", "Schaffer"),
+    person("Thomas", "Wiemann")
+  ),
+  journal = "Journal of Applied Econometrics",
+  year    = "2025",
+  volume  = "40",
+  number  = "3",
+  pages   = "249--269",
+  doi     = "10.1002/jae.3103"
+)
+
+bibentry(
+  bibtype = "Article",
+  key     = "chernozhukov2018ej",
+  title   = "Double/debiased machine learning for treatment and structural parameters",
+  author  = c(
+    person("Victor", "Chernozhukov"),
+    person("Denis", "Chetverikov"),
+    person("Mert", "Demirer"),
+    person("Esther", "Duflo"),
+    person("Christian B", "Hansen"),
+    person("Whitney", "Newey"),
+    person("James", "Robins")
+  ),
+  journal = "The Econometrics Journal",
+  year    = "2018",
+  volume  = "21",
+  number  = "1",
+  pages   = "C1--C68",
+  doi     = "10.1111/ectj.12097"
+)
