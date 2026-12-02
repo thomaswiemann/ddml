@@ -13,7 +13,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/thomaswiemann/ddml/blob/master/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/thomaswiemann/ddml/blob/main/DESCRIPTION)
 
 Ahrens A, Hansen C, Schaffer M, Wiemann T (2026). *ddml: Double/Debiased
 Machine Learning*. R package version 1.0.0.9000,
