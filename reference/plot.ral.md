@@ -29,6 +29,8 @@ plot(
   parm = NULL,
   level = 0.95,
   uniform = TRUE,
+  fit_idx = 1,
+  aggregation = c("median", "mean", "spectral"),
   type = "HC1",
   xlab = NULL,
   ylab = NULL,
@@ -98,6 +100,10 @@ plot(
   Additional arguments passed to
   [`plot.default`](https://rdrr.io/r/graphics/plot.default.html).
 
+- aggregation:
+
+  Character string: `"median"` (default), `"mean"`, or `"spectral"`.
+
 ## Value
 
 Invisibly returns a list with components `coefficients`, `ci`, and
@@ -105,8 +111,8 @@ Invisibly returns a list with components `coefficients`, `ci`, and
 
 ## See also
 
-[`confint.ral`](https://www.thomaswiemann.com/ddml/reference/confint.ral.md),
-[`summary.ral`](https://www.thomaswiemann.com/ddml/reference/summary.ral.md)
+[`confint.ral`](https://thomaswiemann.com/ddml/reference/confint.ral.md),
+[`summary.ral`](https://thomaswiemann.com/ddml/reference/summary.ral.md)
 
 ## Examples
 

@@ -20,6 +20,7 @@ ddml_attgt(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_qX = custom_ensemble_weights,
   cluster_variable = seq_len(nrow(as.matrix(y))),
+  stratify = FALSE,
   trim = 0.01,
   control_group = c("notyettreated", "nevertreated"),
   anticipation = 0,
@@ -41,7 +42,7 @@ ddml_attgt(
 
 - X:
 
-  An \\n \times p\\ matrix of time-invariant covariates, or `NULL`.
+  An \\n \times d_X\\ matrix of time-invariant covariates, or `NULL`.
 
 - t:
 
@@ -60,21 +61,31 @@ ddml_attgt(
   conditional expectation functions. If a single learner is used,
   `learners` is a list with two named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
+
+  `args`
+
+  :   Optional arguments to be passed to `what`.
 
   If stacking with multiple learners is used, `learners` is a list of
   lists, each containing three named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    control variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to control
+      variables in `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -94,16 +105,27 @@ ddml_attgt(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -120,8 +142,8 @@ ddml_attgt(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - custom_ensemble_weights_qX:
 
@@ -131,6 +153,12 @@ ddml_attgt(
 - cluster_variable:
 
   A vector of cluster indices.
+
+- stratify:
+
+  Boolean for stratified cross-fitting: if `TRUE`, global folds are
+  balanced across cohorts `G` (requires `G` to be constant within
+  clusters). Default `FALSE`.
 
 - trim:
 
@@ -145,8 +173,9 @@ ddml_attgt(
 
 - anticipation:
 
-  Non-negative integer. Number of periods before treatment where
-  anticipation effects may occur. Default 0.
+  Non-negative number. Anticipation horizon prior to treatment (in the
+  same time units as `t` and `G`) during which anticipation effects may
+  occur. Default 0.
 
 - silent:
 
@@ -177,9 +206,7 @@ ddml_attgt(
   typically obtained from a previous fit via `fit$fitted`. When supplied
   (together with `splits`), base learners are not re-fitted; only
   ensemble weights are recomputed. This allows fast re-estimation with a
-  different `ensemble_type`. See
-  [`ddml_plm`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md)
-  for an example.
+  different `ensemble_type`.
 
 - splits:
 
@@ -202,45 +229,57 @@ ddml_attgt(
 
 ## Value
 
-`ddml_attgt` returns an object of S3 class `ddml_attgt` and `ddml`. See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-for the common output structure. Additional pass-through fields:
-`learners`, `learners_qX`, `cell_info`, `control_group`, `anticipation`.
+`ddml_attgt` returns an object of S3 class
+`c("ddml_attgt", "ddml", "ral")`. See
+[`ddml`](https://thomaswiemann.com/ddml/reference/ddml.md) for the
+common output structure. Additional pass-through fields: `learners`,
+`learners_qX`, `cell_info`, `control_group`, `anticipation`.
 
 ## Details
 
 **Parameter of Interest:** `ddml_attgt` provides a Double/Debiased
 Machine Learning estimator for the group-time average treatment effects
-on the treated (GT-ATT) in the staggered adoption model. For each group
-\\g\\ and time period \\t\\, define the differenced outcome \\\Delta_g
-Y\_{i,t} = Y\_{i,t} - Y\_{i,g^\*}\\ where \\g^\*\\ is the universal base
-period. The GT-ATT is:
+on the treated (GT-ATT) in the staggered adoption model over \\T\\
+observed periods, given outcomes \\(Y\_{i,1}, \ldots, Y\_{i,T})\\,
+first-treatment period \\G_i\\ (`0` or `Inf` if never treated), and
+time-invariant controls \\X_i\\. For each treatment cohort \\g\\ and
+anticipation horizon \\a \ge 0\\, let \\g^\*\\ denote the universal base
+period (the latest observed period strictly prior to \\g - a\\). For
+each period \\t \ne g^\*\\, define the differenced outcome \\\Delta_g
+Y\_{i,t} = Y\_{i,t} - Y\_{i,g^\*}\\ and let \\C\_{i,gt}\\ indicate
+eligible comparison units: never-treated units (\\G_i \in \\0,
+\infty\\\\) under `control_group = "nevertreated"`, and additionally
+units not yet anticipating treatment at either endpoint (\\G_i \ne g\\
+and \\G_i \> \max(t, g^\*) + a\\) under
+`control_group = "notyettreated"`. The GT-ATT is:
 
-\$\$\theta_0^{(g,t)} = E\[\Delta_g Y\_{i,t} \| G_i = g\] -
-E\[E\[\Delta_g Y\_{i,t} \| X_i, G_i \ne g, G_i \> t\] \| G_i = g\]\$\$
+\$\$\theta_0^{(g,t)} = E\[\Delta_g Y\_{i,t} \mid G_i = g\] -
+E\[E\[\Delta_g Y\_{i,t} \mid X_i, C\_{i,gt} = 1\] \mid G_i = g\],\$\$
 
-where \\W_i \equiv (Y\_{i,1}, \dots, Y\_{i,T}, G_i, X_i)\\ is the
-observed random vector.
+where \\W_i \equiv (Y\_{i,1}, \ldots, Y\_{i,T}, G_i, X_i)\\ is the
+observed random vector. For post-treatment cells at \\a = 0\\ with
+`control_group = "notyettreated"`, \\\max(t, g^\*) = t\\, recovering
+equation (22) of Ahrens et al. (2026).
+
+**Nuisance Parameters:** For cell \\(g, t)\\, the nuisance parameters
+are \\\eta = (\ell^{(g,t)}, q^{(g,t)}, \pi^g)\\ taking true values
+\\\ell_0^{(g,t)}(X_i) = E\[\Delta_g Y\_{i,t} \mid C\_{i,gt} = 1,
+X_i\]\\, \\q_0^{(g,t)}(X_i) = \Pr(G_i = g \mid X_i, \\G_i = g\\ \cup
+\\C\_{i,gt} = 1\\)\\, and \\\pi_0^g = \Pr(G_i = g)\\.
 
 **Neyman Orthogonal Score:** The Neyman orthogonal score is:
 
 \$\$m^{(g,t)}(W_i; \theta, \eta) = \frac{\mathbf{1}\\G_i = g\\ (\Delta_g
-Y\_{i,t} - \ell^{(g,t)}(X_i))}{\pi^g} - \frac{q^{(g,t)}(X_i)
-\mathbf{1}\\G_i \ne g\\ \mathbf{1}\\G_i \> t\\ (\Delta_g Y\_{i,t} -
-\ell^{(g,t)}(X_i))}{\pi^g (1 - q^{(g,t)}(X_i))} - \frac{\mathbf{1}\\G_i
-= g\\}{\pi^g} \theta\$\$
-
-where the nuisance parameters are \\\eta = (\ell, q, \pi)\\ taking true
-values \\\ell_0^{(g,t)}(X) = E\[\Delta_g Y\_{i,t} \mid G_i \ne g, G_i \>
-t, X_i\]\\, \\q_0^{(g,t)}(X) = \Pr(G_i = g \mid X_i, \\G_i = g\\ \cup
-\\G_i \> t\\)\\, and \\\pi_0^g = \Pr(G_i = g)\\.
+Y\_{i,t} - \ell^{(g,t)}(X_i))}{\pi^g} - \frac{q^{(g,t)}(X_i)\\
+C\_{i,gt}\\ (\Delta_g Y\_{i,t} - \ell^{(g,t)}(X_i))}{\pi^g (1 -
+q^{(g,t)}(X_i))} - \frac{\mathbf{1}\\G_i = g\\}{\pi^g} \theta\$\$
 
 **Jacobian:**
 
 \$\$J^{(g,t)} = -1\$\$
 
 See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
 for how the influence function and inference are derived from these
 components.
 
@@ -254,19 +293,19 @@ difference-in-differences models." Econometrics Journal, 23(2), 177-191.
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T
 (2026). "An Introduction to Double/Debiased Machine Learning." Journal
-of Economic Literature, forthcoming.
+of Economic Literature, 64(4), 1263-1313.
 
 ## See also
 
 Other ddml estimators:
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md),
-[`ddml_apo()`](https://www.thomaswiemann.com/ddml/reference/ddml_apo.md),
-[`ddml_ate()`](https://www.thomaswiemann.com/ddml/reference/ddml_ate.md),
-[`ddml_fpliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md),
-[`ddml_late()`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md),
-[`ddml_pliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_pliv.md),
-[`ddml_plm()`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md),
-[`ddml_policy()`](https://www.thomaswiemann.com/ddml/reference/ddml_policy.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md),
+[`ddml_apo()`](https://thomaswiemann.com/ddml/reference/ddml_apo.md),
+[`ddml_ate()`](https://thomaswiemann.com/ddml/reference/ddml_ate.md),
+[`ddml_fpliv()`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md),
+[`ddml_late()`](https://thomaswiemann.com/ddml/reference/ddml_late.md),
+[`ddml_pliv()`](https://thomaswiemann.com/ddml/reference/ddml_pliv.md),
+[`ddml_plm()`](https://thomaswiemann.com/ddml/reference/ddml_plm.md),
+[`ddml_policy()`](https://thomaswiemann.com/ddml/reference/ddml_policy.md)
 
 ## Examples
 
@@ -289,12 +328,8 @@ for (i in seq_len(n)) {
 fit <- ddml_attgt(y, X, t = 1:T_, G = G,
                 learners = list(what = ols),
                 sample_folds = 2,
+                stratify = TRUE,
                 silent = TRUE)
-#> Warning: One of the crossfitting subsamples only uses 28 observations for training. Consider increasing ``sample_folds`` if possible.
-#> Warning: One of the crossfitting subsamples only uses 28 observations for training. Consider increasing ``sample_folds`` if possible.
-#> Warning: One of the crossfitting subsamples only uses 28 observations for training. Consider increasing ``sample_folds`` if possible.
-#> Warning: One of the crossfitting subsamples only uses 28 observations for training. Consider increasing ``sample_folds`` if possible.
-#> Warning: One of the crossfitting subsamples only uses 28 observations for training. Consider increasing ``sample_folds`` if possible.
 #> Warning: One of the crossfitting subsamples only uses 28 observations for training. Consider increasing ``sample_folds`` if possible.
 summary(fit)
 #> DDML estimation: Group-Time Average Treatment Effects on the Treated 

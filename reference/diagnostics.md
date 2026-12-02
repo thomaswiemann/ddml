@@ -1,8 +1,10 @@
 # Stacking Diagnostics for DDML Estimators
 
-Computes per-learner diagnostics including MSPE, R-squared, ensemble
-weights, and optionally cross-validation comparison (CVC) p-values for
-each nuisance equation.
+Computes per-learner diagnostics including out-of-sample mean squared
+prediction error (MSPE, or evaluation loss), out-of-sample \\R^2\\ (see
+[`crossval`](https://thomaswiemann.com/ddml/reference/crossval.md)),
+ensemble weights, and optionally cross-validation with confidence (CVC;
+Lei, 2020) p-values for each nuisance equation.
 
 ## Usage
 
@@ -47,23 +49,24 @@ American Statistical Association, 115(532), 1978-1997.
 ## See also
 
 Other utilities:
-[`crosspred()`](https://www.thomaswiemann.com/ddml/reference/crosspred.md),
-[`crossval()`](https://www.thomaswiemann.com/ddml/reference/crossval.md),
-[`ddml()`](https://www.thomaswiemann.com/ddml/reference/ddml.md),
-[`ensemble()`](https://www.thomaswiemann.com/ddml/reference/ensemble.md),
-[`ensemble_weights()`](https://www.thomaswiemann.com/ddml/reference/ensemble_weights.md),
-[`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+[`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+[`crossval()`](https://thomaswiemann.com/ddml/reference/crossval.md),
+[`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md),
+[`ensemble()`](https://thomaswiemann.com/ddml/reference/ensemble.md),
+[`ensemble_weights()`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md),
+[`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md),
+[`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
 
 ## Examples
 
 ``` r
 # \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-learners = list(list(what = ols),
-               list(what = mdl_glmnet))
-plm_fit = ddml_plm(y, D, X,
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+learners <- list(list(what = ols),
+                 list(what = mdl_glmnet))
+plm_fit <- ddml_plm(y, D, X,
                     learners = learners,
                     sample_folds = 2, silent = TRUE)
 diagnostics(plm_fit, cvc = TRUE)
@@ -72,23 +75,23 @@ diagnostics(plm_fit, cvc = TRUE)
 #> 
 #>   y_X:
 #>    learner   mspe     r2 weight_nnls cvc_pval
-#>  learner_1 0.2440 0.0211      0.4987    0.494
-#>  learner_2 0.2440 0.0211      0.5001    0.458
-#>       nnls 0.2439 0.0214          NA       NA
+#>  learner_1 0.2433 0.0239      0.8232    0.884
+#>  learner_2 0.2435 0.0232      0.1752    0.096
+#>       nnls 0.2434 0.0237          NA       NA
 #> 
 #>   D1_X:
-#>    learner  mspe     r2 weight_nnls cvc_pval
-#>  learner_1 0.218 0.0785      0.9968    0.478
-#>  learner_2 0.218 0.0785      0.0000    0.488
-#>       nnls 0.218 0.0785          NA       NA
+#>    learner   mspe     r2 weight_nnls cvc_pval
+#>  learner_1 0.2194 0.0752      0.4984    0.054
+#>  learner_2 0.2193 0.0756      0.4983    0.966
+#>       nnls 0.2194 0.0751          NA       NA
 #> 
 tidy(diagnostics(plm_fit, cvc = TRUE))
 #>   equation   learner      mspe         r2 weight_nnls cvc_pval
-#> 1      y_X learner_1 0.2440140 0.02111301   0.4987039    0.454
-#> 2      y_X learner_2 0.2440149 0.02110934   0.5000849    0.506
-#> 3      y_X      nnls 0.2439484 0.02137638          NA       NA
-#> 4     D1_X learner_1 0.2179779 0.07849230   0.9967816    0.480
-#> 5     D1_X learner_2 0.2179783 0.07849050   0.0000000    0.480
-#> 6     D1_X      nnls 0.2179782 0.07849105          NA       NA
+#> 1      y_X learner_1 0.2433297 0.02391164   0.8232020    0.922
+#> 2      y_X learner_2 0.2434968 0.02324141   0.1752209    0.114
+#> 3      y_X      nnls 0.2433719 0.02374235          NA       NA
+#> 4     D1_X learner_1 0.2194129 0.07516920   0.4984165    0.040
+#> 5     D1_X learner_2 0.2193150 0.07558168   0.4982895    0.954
+#> 6     D1_X      nnls 0.2194227 0.07512788          NA       NA
 # }
 ```

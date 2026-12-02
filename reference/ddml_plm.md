@@ -48,21 +48,31 @@ ddml_plm(
   conditional expectation functions. If a single learner is used,
   `learners` is a list with two named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
+
+  `args`
+
+  :   Optional arguments to be passed to `what`.
 
   If stacking with multiple learners is used, `learners` is a list of
   lists, each containing three named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    control variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to control
+      variables in `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -82,16 +92,27 @@ ddml_plm(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -108,8 +129,8 @@ ddml_plm(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - custom_ensemble_weights_DX:
 
@@ -151,7 +172,7 @@ ddml_plm(
   typically obtained from a previous fit via `fit$fitted`. When supplied
   (together with `splits`), base learners are not re-fitted; only
   ensemble weights are recomputed. This allows fast re-estimation with a
-  different `ensemble_type`. See `ddml_plm` for an example.
+  different `ensemble_type`.
 
 - splits:
 
@@ -174,60 +195,62 @@ ddml_plm(
 
 ## Value
 
-`ddml_plm` returns an object of S3 class `ddml_plm` and `ddml`. See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-for the common output structure. Additional pass-through fields:
-`learners`, `learners_DX`.
+`ddml_plm` returns an object of S3 class `c("ddml_plm", "ddml", "ral")`.
+See [`ddml`](https://thomaswiemann.com/ddml/reference/ddml.md) for the
+common output structure. Additional pass-through fields: `learners`,
+`learners_DX`.
 
 ## Details
 
 **Parameter of Interest:** `ddml_plm` provides a Double/Debiased Machine
 Learning estimator for the partially linear regression coefficient
-\\\theta_0\\, defined by the partially linear regression model:
+\\\theta_0\\ on endogenous variables \\D\\ given outcome \\Y\\ and
+controls \\X\\, defined by the model
 
-\$\$Y = \theta_0 D + g_0(X) + \varepsilon, \quad E\[D\varepsilon\] = 0,
-\quad E\[\varepsilon\|X\] = 0,\$\$
+\$\$Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E\[D\varepsilon\]
+= 0, \quad E\[\varepsilon \mid X\] = 0,\$\$
 
-where \\W\equiv(Y, D, X, \varepsilon)\\ is a random vector such that
-\\E\[Var(D\|X)\] \neq 0\\, and \\g_0(X)\\ is an unknown nuisance
-function.
+where \\W \equiv (Y, D, X)\\ is the observed random vector such that
+\\E\[\mathrm{Var}(D \mid X)\]\\ is positive definite, and \\g_0(X)\\ is
+an unknown nuisance function.
+
+**Nuisance Parameters:** The nuisance parameters are \\\eta = (\ell,
+r)\\ taking true values \\\ell_0(X) = E\[Y \mid X\]\\ and \\r_0(X) =
+E\[D \mid X\]\\.
 
 **Neyman Orthogonal Score:** The Neyman orthogonal score is:
 
-\$\$m(W; \theta, \eta) = \[(Y - \ell(X)) - \theta(D - r(X))\](D -
-r(X))\$\$
-
-where the nuisance parameters are \\\eta = (\ell, r)\\ taking true
-values \\\ell_0(X) = E\[Y\|X\]\\ and \\r_0(X) = E\[D\|X\]\\.
+\$\$m(W; \theta, \eta) = (D - r(X))\[(Y - \ell(X)) - (D - r(X))^\top
+\theta\]\$\$
 
 **Jacobian:**
 
 \$\$J = -E\[(D - r_0(X))(D - r_0(X))^\top\]\$\$
 
 See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
 for how the influence function and inference are derived from these
 components.
 
 ## See also
 
 Other ddml estimators:
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md),
-[`ddml_apo()`](https://www.thomaswiemann.com/ddml/reference/ddml_apo.md),
-[`ddml_ate()`](https://www.thomaswiemann.com/ddml/reference/ddml_ate.md),
-[`ddml_attgt()`](https://www.thomaswiemann.com/ddml/reference/ddml_attgt.md),
-[`ddml_fpliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md),
-[`ddml_late()`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md),
-[`ddml_pliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_pliv.md),
-[`ddml_policy()`](https://www.thomaswiemann.com/ddml/reference/ddml_policy.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md),
+[`ddml_apo()`](https://thomaswiemann.com/ddml/reference/ddml_apo.md),
+[`ddml_ate()`](https://thomaswiemann.com/ddml/reference/ddml_ate.md),
+[`ddml_attgt()`](https://thomaswiemann.com/ddml/reference/ddml_attgt.md),
+[`ddml_fpliv()`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md),
+[`ddml_late()`](https://thomaswiemann.com/ddml/reference/ddml_late.md),
+[`ddml_pliv()`](https://thomaswiemann.com/ddml/reference/ddml_pliv.md),
+[`ddml_policy()`](https://thomaswiemann.com/ddml/reference/ddml_policy.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Estimate the partially linear model using a single base learner, ridge.
 plm_fit <- ddml_plm(y, D, X,
@@ -240,14 +263,14 @@ summary(plm_fit)
 #> Obs: 5000   Folds: 2
 #> 
 #>              Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.146551   0.014646  -10.01   <2e-16 ***
-#> (Intercept)  0.000292   0.006872    0.04     0.97    
+#> D1          -0.147584   0.014730  -10.02   <2e-16 ***
+#> (Intercept)  0.000968   0.006883    0.14     0.89    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
 # Estimate the partially linear model using short-stacking with base learners
 #     ols, lasso, and ridge. We can also use custom_ensemble_weights
-#     to estimate the ATE using every individual base learner.
+#     to estimate the PLM using every individual base learner.
 weights_everylearner <- diag(1, 3)
 colnames(weights_everylearner) <- c("mdl:ols", "mdl:lasso", "mdl:ridge")
 plm_fit <- ddml_plm(y, D, X,
@@ -265,30 +288,30 @@ summary(plm_fit)
 #> Obs: 5000   Folds: 2  Stacking: short-stack
 #> 
 #> Ensemble type: nnls
-#>             Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.14851    0.01468  -10.12   <2e-16 ***
-#> (Intercept)  0.00166    0.00688    0.24     0.81    
+#>              Estimate Std. Error z value Pr(>|z|)    
+#> D1          -0.146058   0.014733   -9.91   <2e-16 ***
+#> (Intercept)  0.000801   0.006884    0.12     0.91    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Ensemble type: mdl:ols
-#>              Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.148462   0.014677  -10.12   <2e-16 ***
-#> (Intercept) -0.000578   0.006882   -0.08     0.93    
+#>             Estimate Std. Error z value Pr(>|z|)    
+#> D1          -0.14605    0.01474   -9.91   <2e-16 ***
+#> (Intercept)  0.00101    0.00688    0.15     0.88    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Ensemble type: mdl:lasso
-#>              Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.148749   0.014680   -10.1   <2e-16 ***
-#> (Intercept) -0.000689   0.006884    -0.1     0.92    
+#>             Estimate Std. Error z value Pr(>|z|)    
+#> D1          -0.14567    0.01473   -9.89   <2e-16 ***
+#> (Intercept)  0.00117    0.00689    0.17     0.87    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Ensemble type: mdl:ridge
 #>              Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.148367   0.014675  -10.11   <2e-16 ***
-#> (Intercept) -0.000737   0.006884   -0.11     0.91    
+#> D1          -0.146043   0.014733   -9.91   <2e-16 ***
+#> (Intercept)  0.000974   0.006884    0.14     0.89    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -310,9 +333,9 @@ summary(plm_fit2)
 #> DDML estimation: Partially Linear Model 
 #> Obs: 5000   Folds: 2  Stacking: short-stack
 #> 
-#>              Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.148554   0.014677   -10.1   <2e-16 ***
-#> (Intercept) -0.000668   0.006883    -0.1     0.92    
+#>             Estimate Std. Error z value Pr(>|z|)    
+#> D1          -0.14593    0.01473   -9.90   <2e-16 ***
+#> (Intercept)  0.00105    0.00688    0.15     0.88    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 # }

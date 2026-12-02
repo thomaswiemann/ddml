@@ -7,7 +7,10 @@ with some changes to the default arguments.
 ## Usage
 
 ``` r
-mdl_xgboost(y, X, nrounds = 500, verbosity = 0, ...)
+mdl_xgboost(y, X, nrounds = 500, nthreads = 1L, verbosity = 0, ...)
+
+# S3 method for class 'mdl_xgboost'
+predict(object, newdata = NULL, ...)
 ```
 
 ## Arguments
@@ -28,6 +31,11 @@ mdl_xgboost(y, X, nrounds = 500, verbosity = 0, ...)
   automatically tuned, and different problems will have vastly different
   optimal numbers of boosting rounds.
 
+- nthreads:
+
+  Number of parallel threads to use. If passing zero, will use all CPU
+  threads.
+
 - verbosity:
 
   Verbosity of printing messages. Valid values of 0 (silent), 1
@@ -35,15 +43,26 @@ mdl_xgboost(y, X, nrounds = 500, verbosity = 0, ...)
 
 - ...:
 
-  Additional arguments passed to `xgboost`. See
+  Additional arguments passed to
   [`xgboost::xgboost()`](https://rdrr.io/pkg/xgboost/man/xgboost.html)
-  for a complete list of arguments.
+  or
+  [`predict.xgb.Booster`](https://rdrr.io/pkg/xgboost/man/predict.xgb.Booster.html).
+
+- object:
+
+  A fitted `mdl_xgboost` object.
+
+- newdata:
+
+  A (sparse) feature matrix for prediction.
 
 ## Value
 
 `mdl_xgboost` returns an object of S3 class `mdl_xgboost` as a simple
 mask to the return object of
 [`xgboost::xgboost()`](https://rdrr.io/pkg/xgboost/man/xgboost.html).
+
+`predict.mdl_xgboost` returns a numeric vector of predicted values.
 
 ## References
 
@@ -56,17 +75,19 @@ Discovery and Data Mining, 785-794.
 [`xgboost::xgboost()`](https://rdrr.io/pkg/xgboost/man/xgboost.html)
 
 Other ml_wrapper:
-[`mdl_bigGlm()`](https://www.thomaswiemann.com/ddml/reference/mdl_bigGLM.md),
-[`mdl_glm()`](https://www.thomaswiemann.com/ddml/reference/mdl_glm.md),
-[`mdl_glmnet()`](https://www.thomaswiemann.com/ddml/reference/mdl_glmnet.md),
-[`mdl_ranger()`](https://www.thomaswiemann.com/ddml/reference/mdl_ranger.md),
-[`ols()`](https://www.thomaswiemann.com/ddml/reference/ols.md)
+[`mdl_bigGlm()`](https://thomaswiemann.com/ddml/reference/mdl_bigGlm.md),
+[`mdl_glm()`](https://thomaswiemann.com/ddml/reference/mdl_glm.md),
+[`mdl_glmnet()`](https://thomaswiemann.com/ddml/reference/mdl_glmnet.md),
+[`mdl_ranger()`](https://thomaswiemann.com/ddml/reference/mdl_ranger.md),
+[`ols()`](https://thomaswiemann.com/ddml/reference/ols.md)
 
 ## Examples
 
 ``` r
-xgboost_fit <- mdl_xgboost(rnorm(50), matrix(rnorm(150), 50, 3),
-                           nrounds = 1)
+X <- matrix(rnorm(150), 50, 3)
+xgboost_fit <- mdl_xgboost(rnorm(50), X, nrounds = 1)
 class(xgboost_fit)
 #> [1] "mdl_xgboost" "xgboost"     "xgb.Booster"
+head(predict(xgboost_fit, newdata = X))
+#> [1] 0.30877972 0.32531548 0.14543749 0.02506215 0.30877972 0.30877972
 ```

@@ -1,13 +1,12 @@
-# Construct a `ddml` Object.
+# Construct a `ddml` Object
 
-Build a `"ddml"` object from user-supplied score components. The
-resulting object inherits all S3 methods available for `ddml` objects,
-including
-[`summary.ddml`](https://www.thomaswiemann.com/ddml/reference/summary.ddml.md),
-[`confint.ral`](https://www.thomaswiemann.com/ddml/reference/confint.ral.md),
-[`vcov.ral`](https://www.thomaswiemann.com/ddml/reference/vcov.ral.md),
-and
-[`tidy.ddml`](https://www.thomaswiemann.com/ddml/reference/tidy.ddml.md).
+Build a `c("ddml", "ral")` object from user-supplied score components.
+All built-in `ddml_*` estimators return objects of this structure;
+calling `ddml()` directly enables custom DML estimators that inherit all
+`ddml` and [`ral`](https://thomaswiemann.com/ddml/reference/ral.md) S3
+methods. See
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
+for the underlying mathematical framework.
 
 ## Usage
 
@@ -33,6 +32,8 @@ ddml(
   call = match.call(),
   subclass = NULL,
   dinf_dtheta = NULL,
+  dfbeta = NULL,
+  loss = NULL,
   ...
 )
 ```
@@ -41,22 +42,25 @@ ddml(
 
 - coefficients:
 
-  A `(p x nensb)` matrix of estimated target parameters. Rows correspond
-  to components of \\\theta\\, columns to ensemble types.
+  A \\p \times\\ `nfit` matrix of estimated target parameters (\\p =
+  \dim\theta_0\\; `nfit = ncol(coefficients)` is the number of ensemble
+  specifications). Rows correspond to components of \\\theta\\, columns
+  to ensemble types.
 
 - scores:
 
-  A 3D array of evaluated Neyman orthogonal scores with dimensions
-  `(n x p x nensb)`.
+  A 3D array of evaluated Neyman orthogonal scores of dimension \\n
+  \times p \times\\ `nfit` (\\n =\\ `nobs`).
 
 - J:
 
-  A 3D array of evaluated Jacobians with dimensions `(p x p x nensb)`.
+  A 3D array of evaluated Jacobians of dimension \\p \times p \times\\
+  `nfit`.
 
 - inf_func:
 
-  A 3D array of evaluated influence functions with dimensions
-  `(n x p x nensb)`.
+  A 3D array of evaluated influence functions \\\hat\phi_i\\ of
+  dimension \\n \times p \times\\ `nfit`.
 
 - nobs:
 
@@ -64,90 +68,101 @@ ddml(
 
 - coef_names:
 
-  Character vector of coefficient names (length `p`).
+  Character vector of coefficient names (length \\p\\).
 
 - estimator_name:
 
   Character string identifying the estimator (e.g.,
   `"My Custom Estimator"`).
 
-- ensemble_type:
+- ensemble_type, sample_folds, cv_folds, shortstack, call:
 
-  Character vector of ensemble types. Defaults to
-  `colnames(coefficients)`.
+  Optional estimation metadata stored on the returned object for display
+  and
+  [`glance.ddml`](https://thomaswiemann.com/ddml/reference/glance.ddml.md)
+  (`ensemble_type` defaults to `colnames(coefficients)`; `shortstack` to
+  `FALSE`; `call` to
+  [`match.call()`](https://rdrr.io/r/base/match.call.html)).
 
 - cluster_variable:
 
-  A vector of cluster indices. Defaults to `seq_len(nobs)`.
+  Vector of cluster identifiers (length \\n\\). Defaults to
+  `seq_len(nobs)`.
 
-- sample_folds:
+- ensemble_weights, mspe, r2, fitted, splits, loss:
 
-  Number of cross-fitting folds used. Optional.
-
-- cv_folds:
-
-  Number of cross-validation folds used. Optional.
-
-- shortstack:
-
-  Logical indicating whether short-stacking was used. Default `FALSE`.
-
-- ensemble_weights:
-
-  A named list of ensemble weight matrices. Optional.
-
-- mspe:
-
-  A named list of per-learner MSPEs. Optional.
-
-- r2:
-
-  A named list of per-learner R-squared values. Optional.
-
-- fitted:
-
-  A named list of per-equation cross-fitted prediction objects.
-  Optional.
-
-- splits:
-
-  A list of sample split objects. Optional.
-
-- call:
-
-  The matched call. Defaults to
-  [`match.call()`](https://rdrr.io/r/base/match.call.html).
+  Optional per-equation stacking diagnostics and cross-fitting
+  pass-through objects stored on the returned fit (used by
+  [`summary.ddml`](https://thomaswiemann.com/ddml/reference/summary.ddml.md),
+  [`diagnostics`](https://thomaswiemann.com/ddml/reference/diagnostics.md),
+  and `fitted`/`splits` re-estimation; see
+  [`ddml_plm`](https://thomaswiemann.com/ddml/reference/ddml_plm.md)).
 
 - subclass:
 
-  Optional character string for a subclass name. If provided, the object
-  will have class `c(subclass, "ddml")`.
+  Optional character string prepended to the class vector, giving
+  `c(subclass, "ddml", "ral")`.
 
 - dinf_dtheta:
 
-  An optional 4D array of dimensions `(nobs x p x p x nensb)` containing
-  the derivatives of the influence functions.
+  Optional 4D array of dimension \\n \times p \times p \times\\ `nfit`.
+  The derivative \\\hat{A}\_i = \partial \hat\phi_i / \partial
+  \theta^\top\\ (see
+  [`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
+  and
+  [`hatvalues.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md)),
+  used by `hatvalues` and `dfbeta`.
+
+- dfbeta:
+
+  Optional pre-computed 3D array of dimension \\n \times p \times\\
+  `nfit` of one-step leave-one-out coefficient changes
+  \\\Delta_i\hat\theta\\; see
+  [`dfbeta.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md).
+  When `NULL` (default),
+  [`dfbeta()`](https://rdrr.io/r/stats/influence.measures.html) computes
+  these on demand from `dinf_dtheta`.
 
 - ...:
 
-  Additional named components to include in the object.
+  Additional named components passed through onto the returned object.
 
 ## Value
 
-An object of S3 class `"ddml"` (or `c(subclass, "ddml")` if `subclass`
-is specified). See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-for the output structure.
+An object of S3 class `c("ddml", "ral")` (or
+`c(subclass, "ddml", "ral")`) storing `nfit` (`ncol(coefficients)`),
+`fit_labels` (`colnames(coefficients)`), and all supplied arguments and
+`...` elements under the same names.
+
+## S3 methods
+
+The following generic methods are available for all `ddml` objects:
+[`summary.ddml`](https://thomaswiemann.com/ddml/reference/summary.ddml.md),
+[`coef.ral`](https://thomaswiemann.com/ddml/reference/coef.ral.md),
+[`vcov.ral`](https://thomaswiemann.com/ddml/reference/vcov.ral.md),
+[`confint.ral`](https://thomaswiemann.com/ddml/reference/confint.ral.md),
+[`dfbeta.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md),
+[`hatvalues.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md),
+[`nobs.ral`](https://thomaswiemann.com/ddml/reference/nobs.ral.md),
+[`tidy.ddml`](https://thomaswiemann.com/ddml/reference/tidy.ddml.md),
+[`glance.ddml`](https://thomaswiemann.com/ddml/reference/glance.ddml.md),
+[`as.list.ddml`](https://thomaswiemann.com/ddml/reference/as.list.ddml.md),
+and
+[`diagnostics`](https://thomaswiemann.com/ddml/reference/diagnostics.md).
 
 ## See also
 
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md),
+[`ral`](https://thomaswiemann.com/ddml/reference/ral.md)
+
 Other utilities:
-[`crosspred()`](https://www.thomaswiemann.com/ddml/reference/crosspred.md),
-[`crossval()`](https://www.thomaswiemann.com/ddml/reference/crossval.md),
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md),
-[`ensemble()`](https://www.thomaswiemann.com/ddml/reference/ensemble.md),
-[`ensemble_weights()`](https://www.thomaswiemann.com/ddml/reference/ensemble_weights.md),
-[`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+[`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+[`crossval()`](https://thomaswiemann.com/ddml/reference/crossval.md),
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md),
+[`ensemble()`](https://thomaswiemann.com/ddml/reference/ensemble.md),
+[`ensemble_weights()`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md),
+[`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md),
+[`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
 
 ## Examples
 
@@ -160,10 +175,8 @@ theta <- mean(y)
 
 scores <- array(y - theta, dim = c(n, 1, 1))
 J <- array(-1, dim = c(1, 1, 1))
-psi_b <- list(matrix(y, ncol = 1))
-psi_a <- list(array(-1, dim = c(n, 1, 1)))
 inf_func <- array(y - theta, dim = c(n, 1, 1))
-dinf_dtheta <- array(1, dim = c(n, 1, 1, 1))
+dinf_dtheta <- array(-1, dim = c(n, 1, 1, 1))
 coef <- matrix(theta, 1, 1, dimnames = list("mean", "custom"))
 
 fit <- ddml(coefficients = coef, scores = scores, J = J,
@@ -174,8 +187,6 @@ summary(fit)
 #> DDML estimation: Sample Mean 
 #> Obs: 100   Folds:
 #> 
-#>      Estimate Std. Error z value Pr(>|z|)  
-#> mean  -0.2161     0.0916   -2.36    0.018 *
-#> ---
-#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+#>      Estimate Std. Error z value Pr(>|z|)
+#> mean   0.0241     0.1109    0.22     0.83
 ```

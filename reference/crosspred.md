@@ -13,13 +13,14 @@ crosspred(
   ensemble_type = "average",
   cv_folds = 10,
   custom_ensemble_weights = NULL,
-  cluster_variable = seq_along(y),
+  cluster_variable = seq_len(NROW(y)),
   subsamples = NULL,
   cv_subsamples = NULL,
   cv_subsamples_list = NULL,
   silent = FALSE,
   auxiliary_X = NULL,
-  parallel = NULL
+  parallel = NULL,
+  loss = stack_loss_mse()
 )
 ```
 
@@ -27,23 +28,31 @@ crosspred(
 
 - y:
 
-  The outcome variable.
+  Outcome vector of length \\n\\ (or an \\n\\-row numeric matrix for
+  vector-valued losses).
 
 - X:
 
-  A (sparse) matrix of predictive variables.
+  A (sparse) matrix of predictive variables with \\n\\ rows.
 
 - learners:
 
-  `learners` is a list of lists, each containing three named elements:
+  A single learner list with elements `what` and optional `args`, or a
+  list of learner lists, each containing:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to variables in
+      `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -58,16 +67,27 @@ crosspred(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -80,8 +100,8 @@ crosspred(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - cluster_variable:
 
@@ -128,98 +148,133 @@ crosspred(
   :   Character vector of additional package names to load on workers
       (for custom learners that use packages not imported by `ddml`).
 
+- loss:
+
+  A
+  [`stack_loss`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
+  object specifying the stacking loss. Default is
+  [`stack_loss_mse()`](https://thomaswiemann.com/ddml/reference/stack_loss.md).
+
 ## Value
 
 `crosspred` returns a list containing the following components:
 
 - `cf_fitted`:
 
-  A matrix of out-of-sample predictions, each column corresponding to an
-  ensemble type (in chronological order).
+  An \\n \times E\\ matrix (or \\n \times d \times E\\ 3D array when
+  predictions have dimension \\d \> 1\\) of out-of-sample predictions
+  across the \\E\\ ensemble specifications.
 
 - `weights`:
 
-  An array, providing the weight assigned to each base learner (in
-  chronological order) by the ensemble procedures.
+  An \\M \times E \times K\\ array giving the weight assigned to each of
+  the \\M\\ base learners by each ensemble specification across the
+  \\K\\ cross-fitting folds.
 
 - `mspe`:
 
-  A numeric vector of per-learner out-of-sample MSPEs, computed from
-  cross-fitted residuals.
+  A numeric vector of out-of-sample mean losses (mean squared prediction
+  errors under default `loss`) for each base learner, plus each ensemble
+  when \\M \> 1\\.
 
 - `r2`:
 
-  A numeric vector of per-learner out-of-sample R-squared values.
+  A numeric vector of out-of-sample \\R^2\\ values for each base learner
+  and ensemble (see
+  [`crossval`](https://thomaswiemann.com/ddml/reference/crossval.md) for
+  the definition; `NA` when `loss` takes negative values).
+
+- `cv_fitted_byfold`:
+
+  A list (length \\K\\) of inner cross-validation prediction matrices or
+  3D arrays used for ensemble weight estimation (`NULL` entries when \\M
+  = 1\\).
 
 - `cv_resid_byfold`:
 
-  A list (length `sample_folds`) of inner cross-validation residual
-  matrices used for ensemble weight estimation. `NULL` when a single
-  learner is used.
+  A list (length \\K\\) of inner cross-validation residual matrices used
+  for ensemble weight estimation (`NULL` entries when \\M = 1\\, \\d \>
+  1\\, or under a general non-MSE `loss`).
 
 - `auxiliary_fitted`:
 
-  When `auxiliary_X` is not `NULL`, a list of matrices with additional
-  predictions.
+  When `auxiliary_X` is not `NULL`, a list of matrices (or 3D arrays
+  when \\d \> 1\\) with additional ensemble predictions.
 
 - `cf_fitted_bylearner`:
 
-  A matrix of out-of-sample predictions, each column corresponding to a
-  base learner (in chronological order).
+  An \\n \times M\\ matrix (or \\n \times d \times M\\ 3D array) of
+  out-of-sample predictions for each base learner.
+
+- `cf_loss_bylearner`:
+
+  An \\n \times M\\ matrix of per-observation out-of-sample losses for
+  each base learner.
 
 - `cf_resid_bylearner`:
 
-  A matrix of out-of-sample residuals (`y - cf_fitted_bylearner`), each
-  column corresponding to a base learner.
+  An \\n \times M\\ matrix of out-of-sample residuals
+  (`y - cf_fitted_bylearner`), or `NULL` when \\d \> 1\\.
 
 - `auxiliary_fitted_bylearner`:
 
-  When `auxiliary_X` is not `NULL`, a list of matrices with additional
-  predictions for each learner.
+  When `auxiliary_X` is not `NULL`, a list of matrices (or 3D arrays
+  when \\d \> 1\\) with additional predictions for each base learner.
 
 ## Details
 
-`crosspred` implements the cross-fitting step of the Double/Debiased
-Machine Learning procedure combined with stacking. It produces the
-cross-fitted nuisance estimates \\\hat{\eta}(X_i)\\ used in the Neyman
-orthogonal scores of all `ddml_*` estimators.
+`crosspred` implements cross-fitting combined with stacking to estimate
+\\f_0(X) = \arg\min_f E\[L(y, f(X))\]\\ (\\f_0(X) = E\[y \mid X\]\\
+under default squared-error loss, a component of the nuisance vector
+\\\eta_0\\ in
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md))
+from data \\\\(y_i, X_i)\\\_{i=1}^{n}\\ under loss \\L\\ (`loss`).
 
-Let \\\\I_1, \ldots, I_S\\\\ be an \\S\\-fold partition of \\\\1,
-\ldots, n\\\\, and denote the training set for fold \\s\\ by
-\\\mathcal{T}\_s = \\1, \ldots, n\\ \setminus I_s\\. Given \\J\\ base
-learners, the procedure operates on each cross-fitting fold \\s\\ in
-three steps:
+Let \\\\I_k\\\_{k=1}^{K}\\ be a \\K\\-fold partition of \\\\1, \ldots,
+n\\\\ (`sample_folds`), with training complement \\I_k^c = \\1, \ldots,
+n\\ \setminus I_k\\. Given \\M\\ base learners (`length(learners)`)
+producing \\d\\-dimensional predictions (\\d = 1\\ for scalar outcomes),
+the procedure operates on each cross-fitting fold \\k\\ in three steps:
 
-**Step 1 (Stacking weights).** Run \\K\\-fold cross-validation on
-\\\mathcal{T}\_s\\ (via
-[`crossval`](https://www.thomaswiemann.com/ddml/reference/crossval.md))
-to estimate the MSPE of each base learner, and solve for fold-specific
-stacking weights \\\hat{w}\_s = (\hat{w}\_{1,s}, \ldots,
-\hat{w}\_{J,s})'\\.
+**Step 1 (Stacking weights).** Partition \\I_k^c\\ into
+\\K\_{\mathrm{cv}}\\ inner folds
+\\\\I\_{k,v}\\\_{v=1}^{K\_{\mathrm{cv}}}\\ (`cv_folds`) and run
+[`crossval`](https://thomaswiemann.com/ddml/reference/crossval.md) on
+\\I_k^c\\ to obtain inner out-of-fold predictions
+\\\hat{f}\_{j,-(k,v)}(X_i)\\ for \\i \in I\_{k,v}\\. Solve for
+fold-specific stacking weights \\\hat{w}\_k = (\hat{w}\_{1,k}, \ldots,
+\hat{w}\_{M,k})^\top\\ minimizing \\\vert I_k^c\vert^{-1}
+\sum\_{v=1}^{K\_{\mathrm{cv}}} \sum\_{i \in I\_{k,v}} L(y_i,
+\sum\_{j=1}^{M} w_j \hat{f}\_{j,-(k,v)}(X_i))\\ subject to the
+constraint selected by `ensemble_type` (see
+[`ensemble_weights`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md);
+under default squared-error loss, this minimizes inner cross-validated
+mean squared prediction error, MSPE).
 
-**Step 2 (Fit).** Fit each base learner \\j\\ on the full training set
-\\\mathcal{T}\_s\\, yielding \\\hat{f}\_{j,s}(\cdot)\\.
+**Step 2 (Fit).** Fit each base learner \\j \in \\1, \ldots, M\\\\ on
+the full training set \\I_k^c\\, yielding \\\hat{f}\_{j,-k}(\cdot)\\.
 
-**Step 3 (Predict).** For each \\i \in I_s\\, compute the ensemble
-cross-fitted prediction
+**Step 3 (Predict).** For each \\i \in I_k\\, form the cross-fitted
+ensemble prediction
 
-\\\hat{\eta}(X_i) = \sum\_{j=1}^{J} \hat{w}\_{j,s}
-\hat{f}\_{j,s}(X_i).\\
+\$\$\hat{\eta}\_{-k}(X_i) = \sum\_{j=1}^{M}
+\hat{w}\_{j,k}\\\hat{f}\_{j,-k}(X_i).\$\$
 
-Since every observation belongs to exactly one fold, the result is a
-complete \\n\\-vector of out-of-sample predictions. Crucially, both the
-stacking weights \\\hat{w}\_s\\ and the base learner fits
-\\\hat{f}\_{j,s}\\ depend only on \\\mathcal{T}\_s\\, which does not
-contain observation \\i\\.
+When \\E \ge 1\\ ensemble specifications are requested (via
+`ensemble_type` and optional `custom_ensemble_weights`), Steps 1 and 3
+are evaluated for each specification, assembling an \\n \times E\\
+matrix (or \\n \times d \times E\\ 3D array when \\d \> 1\\). Both
+\\\hat{w}\_k\\ and \\\hat{f}\_{j,-k}\\ depend only on \\I_k^c\\,
+excluding observation \\i\\.
 
-When a single learner is used (\\J = 1\\), no stacking or inner
-cross-validation is performed: the learner is simply fitted on
-\\\mathcal{T}\_s\\ and predictions are made for \\I_s\\.
+When a single learner is used (\\M = 1\\), no stacking or inner
+cross-validation is performed: the learner is fitted on \\I_k^c\\ and
+evaluated on \\I_k\\.
 
 ## References
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "Model Averaging
-and Double Machine Learning." Journal of Applied Econometrics, 40(3):
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). "Model averaging
+and double machine learning." Journal of Applied Econometrics, 40(3):
 249-269.
 
 Wolpert D H (1992). "Stacked generalization." Neural Networks, 5(2),
@@ -228,25 +283,25 @@ Wolpert D H (1992). "Stacked generalization." Neural Networks, 5(2),
 ## See also
 
 Other utilities:
-[`crossval()`](https://www.thomaswiemann.com/ddml/reference/crossval.md),
-[`ddml()`](https://www.thomaswiemann.com/ddml/reference/ddml.md),
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md),
-[`ensemble()`](https://www.thomaswiemann.com/ddml/reference/ensemble.md),
-[`ensemble_weights()`](https://www.thomaswiemann.com/ddml/reference/ensemble_weights.md),
-[`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+[`crossval()`](https://thomaswiemann.com/ddml/reference/crossval.md),
+[`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md),
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md),
+[`ensemble()`](https://thomaswiemann.com/ddml/reference/ensemble.md),
+[`ensemble_weights()`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md),
+[`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md),
+[`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-X = AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+X <- AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
 
 # Compute cross-predictions using stacking with base learners ols and lasso.
-#     Two stacking approaches are simultaneously computed: Equally
-#     weighted (ensemble_type = "average") and MSPE-minimizing with weights
-#     in the unit simplex (ensemble_type = "nnls1"). Predictions for each
-#     learner are also calculated.
+#     Three stacking approaches are simultaneously computed: equal weights
+#     ("average"), simplex-constrained ("nnls1"), and single-best
+#     ("singlebest"). Predictions for each learner are also calculated.
 crosspred_res <- crosspred(y, X,
                            learners = list(list(what = ols),
                                            list(what = mdl_glmnet)),

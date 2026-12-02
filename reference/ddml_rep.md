@@ -66,31 +66,31 @@ An object of class `c("ddml_rep", "ral_rep")` with fields:
 
 ## See also
 
-[`ddml_replicate()`](https://www.thomaswiemann.com/ddml/reference/ddml_replicate.md)
+[`ddml_replicate()`](https://thomaswiemann.com/ddml/reference/ddml_replicate.md)
 
 Other ddml replication:
-[`ddml_replicate()`](https://www.thomaswiemann.com/ddml/reference/ddml_replicate.md)
+[`ddml_replicate()`](https://thomaswiemann.com/ddml/reference/ddml_replicate.md)
 
 ## Examples
 
 ``` r
 # \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-fits = lapply(1:3, function(r) {
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+fits <- lapply(1:3, function(r) {
   ddml_plm(y, D, X,
            learners = list(what = ols),
            sample_folds = 2, silent = TRUE)
 })
-reps = ddml_rep(fits)
+reps <- ddml_rep(fits)
 summary(reps)
 #> DDML estimation: Partially Linear Model 
 #> Obs: 5000   Folds: 2   Resamples: 3   Aggregation: median
 #> 
 #>              Estimate Std. Error z value Pr(>|z|)    
-#> D1          -1.54e-01   1.48e-02  -10.43   <2e-16 ***
-#> (Intercept) -9.98e-05   6.91e-03   -0.01     0.99    
+#> D1          -0.153976   0.014717  -10.46   <2e-16 ***
+#> (Intercept) -0.000381   0.006906   -0.06     0.96    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 # }

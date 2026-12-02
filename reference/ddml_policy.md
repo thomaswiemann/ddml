@@ -21,7 +21,7 @@ ddml_policy(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_DX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -53,10 +53,9 @@ ddml_policy(
 
 - margins:
 
-  An optional numeric vector of length \\K\\ (the number of unique
-  values in `policy`) giving per-level multipliers \\c_k\\. If `NULL`
-  (the default), all margins are set to one, yielding the policy value
-  \\E\[Y(\pi(X))\]\\.
+  An optional numeric vector (one entry per sorted unique treatment
+  level in `policy`) giving per-level multipliers. If `NULL` (the
+  default), all multipliers equal one.
 
 - learners:
 
@@ -65,21 +64,31 @@ ddml_policy(
   conditional expectation functions. If a single learner is used,
   `learners` is a list with two named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
+
+  `args`
+
+  :   Optional arguments to be passed to `what`.
 
   If stacking with multiple learners is used, `learners` is a list of
   lists, each containing three named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    control variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to control
+      variables in `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -99,16 +108,27 @@ ddml_policy(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -125,8 +145,8 @@ ddml_policy(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - custom_ensemble_weights_DX:
 
@@ -142,7 +162,7 @@ ddml_policy(
 - stratify:
 
   Boolean for stratified cross-fitting: if `TRUE`, subsamples are
-  constructed to be balanced across treatment levels.
+  balanced across treatment levels. Default `FALSE`.
 
 - trim:
 
@@ -178,9 +198,7 @@ ddml_policy(
   typically obtained from a previous fit via `fit$fitted`. When supplied
   (together with `splits`), base learners are not re-fitted; only
   ensemble weights are recomputed. This allows fast re-estimation with a
-  different `ensemble_type`. See
-  [`ddml_plm`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md)
-  for an example.
+  different `ensemble_type`.
 
 - splits:
 
@@ -202,51 +220,54 @@ ddml_policy(
 
 ## Value
 
-`ddml_policy` returns an object of S3 class `ddml_policy` and `ddml`.
-See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-for the common output structure. Additional pass-through fields:
-`learners`, `learners_DX`, `policy`, `margins`.
+`ddml_policy` returns an object of S3 class
+`c("ddml_policy", "ddml", "ral")`. See
+[`ddml`](https://thomaswiemann.com/ddml/reference/ddml.md) for the
+common output structure. Additional pass-through fields: `learners`,
+`learners_DX`, `policy`, `margins`.
 
 ## Details
 
-**Parameter of Interest:** `ddml_policy` provides a Double/Debiased
-Machine Learning estimator for the expected value of a multi-action
-policy \\\pi:\operatorname{supp}(X) \to \\d_1, \ldots, d_K\\\\ that
-assigns each unit to one of \\K\\ treatment levels. The target parameter
-is
+**Parameter of Interest:** Given outcome \\Y\\, discrete treatment
+\\D\\, controls \\X\\, and potential outcomes \\Y(d)\\, `ddml_policy`
+provides a Double/Debiased Machine Learning estimator for the weighted
+expected value of a multi-action policy \\\pi:\operatorname{supp}(X) \to
+\\d_1, \ldots, d_K\\\\ assigning each unit to one of \\K\\ treatment
+levels. Under conditional unconfoundedness and overlap, the target
+parameter is
 
 \$\$\theta_0 = \sum\_{k=1}^{K} E\\\left\[\omega_k(X)\\ E\[Y \mid D =
 d_k, X\]\right\],\$\$
 
-where the known weight functions are \\\omega_k(X) = c_k
-\\\mathbf{1}\\\pi(X) = d_k\\\\, and \\c_1, \ldots, c_K\\ are
-user-supplied margins. When all margins equal one (`margins = NULL`),
-the parameter reduces to the policy value \\E\[Y(\pi(X))\]\\.
+where \\W \equiv (Y, D, X)\\ is the observed random vector,
+\\\omega_k(X) = c_k \\\mathbf{1}\\\pi(X) = d_k\\\\, and \\c_1, \ldots,
+c_K\\ are user-supplied margins. When all margins equal one
+(`margins = NULL`), \\\theta_0\\ reduces to the policy value
+\\E\[Y(\pi(X))\]\\.
 
 Each term in the sum is a weighted average potential outcome (wAPO),
 estimated internally via
-[`ddml_apo`](https://www.thomaswiemann.com/ddml/reference/ddml_apo.md).
+[`ddml_apo`](https://thomaswiemann.com/ddml/reference/ddml_apo.md).
 
-**Nuisance Parameters:** For each treatment level \\d_k\\, the nuisance
-parameters are \\\eta_k = (g_k, m_k)\\ taking true values \\g\_{k,0}(X)
-= E\[Y \mid D = d_k, X\]\\ and \\m\_{k,0}(X) = \Pr(D = d_k \mid X)\\.
-Only \\K-1\\ propensity models are estimated; the last is derived as
-\\m_K(X) = 1 - \sum\_{k=1}^{K-1} m_k(X)\\.
+**Nuisance Parameters:** The nuisance parameters are \\\eta = (\ell,
+r)\\ evaluated at each policy level \\d_k\\, taking true values
+\\\ell_0(d_k, X) = E\[Y \mid D = d_k, X\]\\ and \\r_0(d_k, X) = \Pr(D =
+d_k \mid X)\\. When the policy levels exhaust the observed values of
+\\D\\, only \\K - 1\\ propensity models are estimated and the last is
+derived as \\r(d_K, X) = 1 - \sum\_{k=1}^{K-1} r(d_k, X)\\.
 
-**Neyman Orthogonal Score / Moment Equation:** The Neyman orthogonal
-score is:
+**Neyman Orthogonal Score:** The Neyman orthogonal score is:
 
 \$\$m(W; \theta, \eta) = \sum\_{k=1}^{K} \omega_k(X) \left\[
-\frac{\mathbf{1}\\D = d_k\\\\(Y - g_k(X))}{m_k(X)} + g_k(X) \right\] -
-\theta\$\$
+\frac{\mathbf{1}\\D = d_k\\\\(Y - \ell(d_k, X))}{r(d_k, X)} + \ell(d_k,
+X) \right\] - \theta\$\$
 
 **Jacobian:**
 
 \$\$J = -1\$\$
 
 See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
 for how the influence function and inference are derived from these
 components.
 
@@ -262,22 +283,22 @@ Generalization and Optimization." Operations Research, 71(2), 698-722.
 ## See also
 
 Other ddml estimators:
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md),
-[`ddml_apo()`](https://www.thomaswiemann.com/ddml/reference/ddml_apo.md),
-[`ddml_ate()`](https://www.thomaswiemann.com/ddml/reference/ddml_ate.md),
-[`ddml_attgt()`](https://www.thomaswiemann.com/ddml/reference/ddml_attgt.md),
-[`ddml_fpliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md),
-[`ddml_late()`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md),
-[`ddml_pliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_pliv.md),
-[`ddml_plm()`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md),
+[`ddml_apo()`](https://thomaswiemann.com/ddml/reference/ddml_apo.md),
+[`ddml_ate()`](https://thomaswiemann.com/ddml/reference/ddml_ate.md),
+[`ddml_attgt()`](https://thomaswiemann.com/ddml/reference/ddml_attgt.md),
+[`ddml_fpliv()`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md),
+[`ddml_late()`](https://thomaswiemann.com/ddml/reference/ddml_late.md),
+[`ddml_pliv()`](https://thomaswiemann.com/ddml/reference/ddml_pliv.md),
+[`ddml_plm()`](https://thomaswiemann.com/ddml/reference/ddml_plm.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Define a simple policy: assign D=1 if age > median, else D=0
 policy <- ifelse(X[, "age"] > median(X[, "age"]), 1, 0)
@@ -293,7 +314,7 @@ summary(policy_fit)
 #> Obs: 5000   Folds: 2
 #> 
 #>              Estimate Std. Error z value Pr(>|z|)    
-#> Policy value   0.5257     0.0102    51.3   <2e-16 ***
+#> Policy value   0.5254     0.0102    51.5   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 ```

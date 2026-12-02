@@ -1,7 +1,7 @@
-# Estimator of the Mean Squared Prediction Error Using Cross-Validation
+# Cross-Validation for Base Learners
 
-Estimator of the mean squared prediction error of different learners
-using cross-validation.
+Computes out-of-sample predictions and evaluation losses for base
+learners via cross-validation.
 
 ## Usage
 
@@ -11,10 +11,11 @@ crossval(
   X,
   learners,
   cv_folds = 10,
-  cluster_variable = seq_along(y),
+  cluster_variable = seq_len(NROW(y)),
   cv_subsamples = NULL,
   silent = FALSE,
-  parallel = NULL
+  parallel = NULL,
+  loss = stack_loss_mse()
 )
 ```
 
@@ -22,23 +23,31 @@ crossval(
 
 - y:
 
-  The outcome variable.
+  Outcome vector of length \\n\\ (or an \\n\\-row numeric matrix for
+  vector-valued losses).
 
 - X:
 
-  A (sparse) matrix of predictive variables.
+  A (sparse) matrix of predictive variables with \\n\\ rows.
 
 - learners:
 
-  `learners` is a list of lists, each containing three named elements:
+  A single learner list with elements `what` and optional `args`, or a
+  list of learner lists, each containing:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to variables in
+      `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -79,75 +88,102 @@ crossval(
   :   Character vector of additional package names to load on workers
       (for custom learners that use packages not imported by `ddml`).
 
+- loss:
+
+  A
+  [`stack_loss`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
+  object specifying the evaluation loss. Default is
+  [`stack_loss_mse()`](https://thomaswiemann.com/ddml/reference/stack_loss.md).
+
 ## Value
 
 `crossval` returns a list containing the following components:
 
 - `mspe`:
 
-  A vector of MSPE estimates, each corresponding to a base learner (in
-  chronological order).
+  A numeric vector of cross-validated mean losses \\\bar{L}\_j\\ (mean
+  squared prediction errors under default `loss`), one per base learner.
 
 - `r2`:
 
-  A vector of cross-validated \\R^2\\ values, each corresponding to a
-  base learner (in chronological order).
+  A numeric vector of cross-validated out-of-sample \\R^2\\ values
+  \\\hat{R}^2_j\\, one per base learner (`NA` when `loss` takes negative
+  values).
+
+- `cv_fitted`:
+
+  An \\n \times M\\ matrix (or \\n \times d \times M\\ 3D array when
+  predictions have dimension \\d \> 1\\) of out-of-sample predictions
+  across the \\M\\ base learners.
 
 - `cv_resid`:
 
-  A matrix of out-of-sample residuals, each column corresponding to a
-  base learner (in chronological order).
+  An \\n \times M\\ matrix of out-of-sample residuals (`y - cv_fitted`),
+  or `NULL` when \\d \> 1\\.
+
+- `cv_loss`:
+
+  An \\n \times M\\ matrix of per-observation out-of-sample losses.
 
 - `cv_subsamples`:
 
-  Pass-through of `cv_subsamples`. See above.
+  List of fold index vectors used for cross-validation.
 
 ## Details
 
-`crossval` estimates the mean squared prediction error (MSPE) of \\J\\
-base learners via \\K\\-fold cross-validation. It is the inner workhorse
-of the stacking machinery used by
-[`ensemble_weights`](https://www.thomaswiemann.com/ddml/reference/ensemble_weights.md)
-to determine ensemble weights.
+`crossval` evaluates the out-of-sample loss of \\M\\ base learners
+(`length(learners)`) via \\K\_{\mathrm{cv}}\\-fold cross-validation
+(`cv_folds`). It is the inner workhorse used by
+[`ensemble_weights`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md)
+to determine stacking weights.
 
-Given a generic conditional expectation function \\f_0(\cdot)\\ (e.g.,
-\\E\[Y\vert X\]\\, \\E\[D\vert X\]\\), let \\\\I_1, \ldots, I_K\\\\ be a
-\\K\\-fold partition of \\\\1, \ldots, n\\\\ and let
-\\\hat{f}\_j^{(-k)}\\ denote learner \\j\\ trained on all observations
-outside fold \\I_k\\. The out-of-sample residual for observation \\i \in
-I_k\\ is
+Given data \\\\(y_i, X_i)\\\_{i=1}^{n}\\, loss function \\L(y, f)\\
+(`loss`), and target \\f_0(X) = \arg\min_f E\[L(y, f(X))\]\\ (so
+\\f_0(X) = E\[y \mid X\]\\ under default squared-error loss), let
+\\\\I_v\\\_{v=1}^{K\_{\mathrm{cv}}}\\ partition \\\\1, \ldots, n\\\\
+with training complements \\I_v^c = \\1, \ldots, n\\ \setminus I_v\\,
+and let \\\hat{f}\_{j,-v}(X_i) \in \mathbb{R}^d\\ (\\d \ge 1\\) denote
+base learner \\j \in \\1, \ldots, M\\\\ fit on \\I_v^c\\. The
+cross-validated mean loss for learner \\j\\ (returned in `mspe`) is
 
-\\\hat{e}\_{i,j} = y_i - \hat{f}\_j^{(-k)}(X_i).\\
+\$\$\bar{L}\_j = \frac{1}{n} \sum\_{v=1}^{K\_{\mathrm{cv}}} \sum\_{i \in
+I_v} L\\\left(y_i, \hat{f}\_{j,-v}(X_i)\right).\$\$
 
-Since every observation belongs to exactly one fold, this yields a
-complete \\n \times J\\ residual matrix. The cross-validated MSPE for
-learner \\j\\ is
+For scalar predictions (\\d = 1\\) under default squared-error loss
+\\L(y, f) = (y - f)^2\\, \\\hat{e}\_{i,j} = y_i - \hat{f}\_{j,-v}(X_i)\\
+(\\i \in I_v\\) is the out-of-sample residual (`cv_resid`) and
+\\\bar{L}\_j = \frac{1}{n} \sum\_{i=1}^{n} \hat{e}\_{i,j}^2\\ is the
+mean squared prediction error (MSPE).
 
-\\\widehat{\textrm{MSPE}}\_j = n^{-1} \sum\_{i=1}^{n}
-\hat{e}\_{i,j}^2,\\
+The cross-validated out-of-sample \\R^2\\ (`r2`) compares \\\bar{L}\_j\\
+against the cross-fitted constant predictor \\\hat{c}\_{-v} \in
+\arg\min\_{c} \vert I_v^c\vert^{-1} \sum\_{i' \in I_v^c} L(y\_{i'}, c)\\
+(which equals the training-fold mean \\\bar{y}\_{-v}\\ under squared
+error):
 
-and the cross-validated \\R^2\\ is
+\$\$\hat{R}^2_j = 1 - \frac{\bar{L}\_j}{\bar{L}\_0}, \qquad \bar{L}\_0 =
+\frac{1}{n} \sum\_{v=1}^{K\_{\mathrm{cv}}} \sum\_{i \in I_v} L(y_i,
+\hat{c}\_{-v}),\$\$
 
-\\\hat{R}^2_j = 1 - \widehat{\textrm{MSPE}}\_j \\/\\ \hat{\sigma}^2_y,\\
-
-where \\\hat{\sigma}^2_y\\ is the sample variance of \\y\\.
+returning `NA` when \\L\\ takes negative values.
 
 ## See also
 
 Other utilities:
-[`crosspred()`](https://www.thomaswiemann.com/ddml/reference/crosspred.md),
-[`ddml()`](https://www.thomaswiemann.com/ddml/reference/ddml.md),
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md),
-[`ensemble()`](https://www.thomaswiemann.com/ddml/reference/ensemble.md),
-[`ensemble_weights()`](https://www.thomaswiemann.com/ddml/reference/ensemble_weights.md),
-[`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+[`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+[`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md),
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md),
+[`ensemble()`](https://thomaswiemann.com/ddml/reference/ensemble.md),
+[`ensemble_weights()`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md),
+[`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md),
+[`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-X = AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+X <- AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
 
 # Compare ols, lasso, and ridge using 4-fold cross-validation
 cv_res <- crossval(y, X,
@@ -158,5 +194,5 @@ cv_res <- crossval(y, X,
                    cv_folds = 4,
                    silent = TRUE)
 cv_res$mspe
-#> [1] 0.2363514 0.2363506 0.2363641
+#> [1] 0.2361820 0.2361818 0.2361791
 ```

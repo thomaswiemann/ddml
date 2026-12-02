@@ -27,10 +27,10 @@ A named list of `ddml_rep` objects.
 
 ``` r
 # \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-reps = ddml_replicate(ddml_plm, y = y, D = D, X = X,
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+reps <- ddml_replicate(ddml_plm, y = y, D = D, X = X,
                       learners = list(what = ols),
                       resamples = 3,
                       sample_folds = 2,

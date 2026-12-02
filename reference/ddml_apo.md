@@ -21,7 +21,7 @@ ddml_apo(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_DX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -40,7 +40,7 @@ ddml_apo(
 
 - D:
 
-  The endogenous variable of interest. Can be discrete or continuous.
+  The treatment variable.
 
 - X:
 
@@ -48,7 +48,8 @@ ddml_apo(
 
 - d:
 
-  The treatment level of interest. The default is `d = 1`.
+  The supported treatment level of interest (a discrete mass point of
+  `D`). The default is `d = 1`.
 
 - weights:
 
@@ -63,21 +64,31 @@ ddml_apo(
   conditional expectation functions. If a single learner is used,
   `learners` is a list with two named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
+
+  `args`
+
+  :   Optional arguments to be passed to `what`.
 
   If stacking with multiple learners is used, `learners` is a list of
   lists, each containing three named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    control variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to control
+      variables in `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -97,16 +108,27 @@ ddml_apo(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -123,8 +145,8 @@ ddml_apo(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - custom_ensemble_weights_DX:
 
@@ -140,7 +162,7 @@ ddml_apo(
 - stratify:
 
   Boolean for stratified cross-fitting: if `TRUE`, subsamples are
-  constructed to be balanced across treatment levels.
+  balanced across treatment levels. Default `FALSE`.
 
 - trim:
 
@@ -176,16 +198,12 @@ ddml_apo(
   typically obtained from a previous fit via `fit$fitted`. When supplied
   (together with `splits`), base learners are not re-fitted; only
   ensemble weights are recomputed. This allows fast re-estimation with a
-  different `ensemble_type`. See
-  [`ddml_plm`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md)
-  for an example.
+  different `ensemble_type`.
 
 - splits:
 
-  An optional list of sample split objects. For `ddml_apo`, this must be
-  a list with elements `subsamples` and `cv_subsamples` (and optionally
-  `subsamples_byD` and `cv_subsamples_byD` for stratified splitting).
-  Typically obtained from a previous fit via `fit$splits`.
+  An optional list of sample split objects, keyed by equation name
+  (`y_X`, `D_X`), typically obtained from `fit$splits`.
 
 - save_crossval:
 
@@ -201,63 +219,63 @@ ddml_apo(
 
 ## Value
 
-`ddml_apo` returns an object of S3 class `ddml_apo` and `ddml`. See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-for the common output structure. Additional pass-through fields:
-`learners`, `learners_DX`.
+`ddml_apo` returns an object of S3 class `c("ddml_apo", "ddml", "ral")`.
+See [`ddml`](https://thomaswiemann.com/ddml/reference/ddml.md) for the
+common output structure. Additional pass-through fields: `learners`,
+`learners_DX`.
 
 ## Details
 
 **Parameter of Interest:** `ddml_apo` provides a Double/Debiased Machine
-Learning estimator for the average potential outcome. Under conditional
-unconfoundedness and overlap, the parameter is identified by the
-following reduced form conditional expectation:
+Learning estimator for the weighted average potential outcome at a
+discrete treatment level \\d\\ given outcome \\Y\\, treatment \\D\\, and
+controls \\X\\. Under conditional unconfoundedness and positive overlap
+\\\Pr(D = d \mid X) \> 0\\ on the covariate support where \\\omega(X)
+\neq 0\\, the parameter is identified by:
 
-\$\$\theta_0^{\textrm{APO}} = E\[\omega(X) E\[Y\|D=d, X\]\],\$\$
+\$\$\theta_0 = E\[\omega(X)\\ E\[Y \mid D = d, X\]\],\$\$
 
 where \\W \equiv (Y, D, X)\\ is the observed random vector and
-\\\omega(X)\\ is a known weighting function. If \\\omega(X) = 1\\, this
-parameter corresponds to the average potential outcome at treatment
-level \\d\\.
+\\\omega(X)\\ is a known weighting function. If \\\omega(X) = 1\\,
+\\\theta_0\\ is the average potential outcome at treatment level \\d\\.
 
 **Nuisance Parameters:** The nuisance parameters are \\\eta = (\ell,
-r)\\ taking true values \\\ell_0(X) = E\[Y\|D=d, X\]\\ and \\r_0(X) =
-\Pr(D=d\|X)\\.
+r)\\ evaluated at treatment level \\d\\, taking true values \\\ell_0(d,
+X) = E\[Y \mid D = d, X\]\\ and \\r_0(d, X) = \Pr(D = d \mid X)\\.
 
-**Neyman Orthogonal Score / Moment Equation:** The Neyman orthogonal
-score is:
+**Neyman Orthogonal Score:** The Neyman orthogonal score is:
 
-\$\$m(W; \theta, \eta) = \left( \frac{\mathbf{1}\\D=d\\ (Y -
-\ell(X))}{r(X)} + \ell(X) \right) \omega(X) - \theta\$\$
+\$\$m(W; \theta, \eta) = \left( \frac{\mathbf{1}\\D = d\\\\(Y - \ell(d,
+X))}{r(d, X)} + \ell(d, X) \right) \omega(X) - \theta\$\$
 
 **Jacobian:**
 
 \$\$J = -1\$\$
 
 See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
 for how the influence function and inference are derived from these
 components.
 
 ## See also
 
 Other ddml estimators:
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md),
-[`ddml_ate()`](https://www.thomaswiemann.com/ddml/reference/ddml_ate.md),
-[`ddml_attgt()`](https://www.thomaswiemann.com/ddml/reference/ddml_attgt.md),
-[`ddml_fpliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md),
-[`ddml_late()`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md),
-[`ddml_pliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_pliv.md),
-[`ddml_plm()`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md),
-[`ddml_policy()`](https://www.thomaswiemann.com/ddml/reference/ddml_policy.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md),
+[`ddml_ate()`](https://thomaswiemann.com/ddml/reference/ddml_ate.md),
+[`ddml_attgt()`](https://thomaswiemann.com/ddml/reference/ddml_attgt.md),
+[`ddml_fpliv()`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md),
+[`ddml_late()`](https://thomaswiemann.com/ddml/reference/ddml_late.md),
+[`ddml_pliv()`](https://thomaswiemann.com/ddml/reference/ddml_pliv.md),
+[`ddml_plm()`](https://thomaswiemann.com/ddml/reference/ddml_plm.md),
+[`ddml_policy()`](https://thomaswiemann.com/ddml/reference/ddml_policy.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Estimate the APO for d = 1 using a single base learner, ridge.
 apo_fit <- ddml_apo(y, D, X,
@@ -269,7 +287,7 @@ summary(apo_fit)
 #> Obs: 5000   Folds: 2
 #> 
 #>     Estimate Std. Error z value Pr(>|z|)    
-#> APO   0.4352     0.0125    34.8   <2e-16 ***
+#> APO   0.4348     0.0124      35   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 ```

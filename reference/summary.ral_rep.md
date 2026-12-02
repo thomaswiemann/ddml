@@ -50,19 +50,15 @@ An object of class `"summary.ral_rep"`.
 
 ## Details
 
-Let \\\hat\theta_s\\ and \\\hat\Sigma_s\\ denote the coefficient vector
-and sandwich covariance matrix from replication \\s\\.
-
-**Coefficient aggregation.** For `"mean"`: \\\tilde\theta = S^{-1}
-\sum\_{s=1}^{S} \hat\theta_s\\. For `"median"` and `"spectral"`:
-\\\tilde\theta_j = \mathrm{median}\_{s}(\hat\theta\_{s,j})\\.
-
-**Covariance aggregation.** Define the inflated per-replication
-covariance as \$\$V_s = \hat\Sigma_s + (\hat\theta_s - \tilde\theta)
-(\hat\theta_s - \tilde\theta)^\top.\$\$ For `"mean"`: \\\tilde\Sigma =
-S^{-1} \sum\_{s=1}^{S} V_s\\. For `"median"`: \\\tilde\Sigma\_{s,ij} =
-\mathrm{median}\_{s}(V\_{s,ij})\\. For `"spectral"`: solved via CVXR,
-guaranteeing PSD.
+Aggregates point estimates and covariance matrices across the \\S\\
+replications using
+[`coef.ral_rep`](https://thomaswiemann.com/ddml/reference/coef.ral_rep.md)
+and
+[`vcov.ral_rep`](https://thomaswiemann.com/ddml/reference/vcov.ral_rep.md);
+see
+[`vcov.ral_rep`](https://thomaswiemann.com/ddml/reference/vcov.ral_rep.md)
+for the aggregation formulas under `"median"`, `"mean"`, and
+`"spectral"`.
 
 ## References
 

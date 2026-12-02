@@ -3,20 +3,21 @@
 ## Introduction
 
 In Double/Debiased Machine Learning, the estimation of nuisance
-parameters (conditional expectation functions) can be substantially
-improved by adaptively combining multiple machine learners via stacking
-or short-stacking.
+parameters (e.g., conditional expectation functions) can be
+substantially improved by adaptively combining multiple machine learners
+via stacking or short-stacking.
 
 While stacking is primarily used to minimize the out-of-sample mean
 squared prediction error (MSPE) of the nuisance functions, it is often
-insightful for researchers to peek under the hood: Which machine learner
-performs the best? Are the differences in performance statistically
-significant, or just noise from the random cross-fitting splits?
+useful to inspect learner performance directly: Which machine learner
+performs best out of sample, and are the differences in loss
+statistically distinguishable from sample-splitting noise?
 
-This vignette demonstrates how to extract rich diagnostic information
-from `ddml` objects and how to perform statistical inference on base
-learner performance using Cross-Validation Criteria (CVC) (Ahrens et
-al., 2024).
+This article demonstrates
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md)
+for inspecting out-of-sample fit and stacking weights, and
+Cross-Validation Criteria (CVC; Lei, 2020; Ahrens et al., 2025) for
+testing equal predictive ability across base learners.
 
 *(Note: If you are interested in the computational benefits of the
 short-stacking approach used here compared to standard stacking, see
@@ -24,15 +25,15 @@ short-stacking approach used here compared to standard stacking, see
 
 ## Setup and Estimation
 
-For illustration, we use a random subsample of 5,000 observations from
-the Angrist & Evans (1998) dataset. We will estimate the local average
-treatment effect (LATE) of having more than two children (`morekids`) on
-the mother’s labor supply (`worked`), using the sex of the first two
-children (`samesex`) as an instrument. See
-[`?AE98`](https://www.thomaswiemann.com/ddml/reference/AE98.md) for
+We use the included random subsample of 5,000 observations from Angrist
+& Evans (1998) to estimate the local average treatment effect (LATE) of
+having more than two children (`morekids`) on mother’s labor supply
+(`worked`), instrumenting with same-sex first two children (`samesex`).
+See [`?AE98`](https://thomaswiemann.com/ddml/reference/AE98.md) for
 details.
 
 ``` r
+
 library(ddml)
 set.seed(84210)
 
@@ -43,12 +44,12 @@ Z <- AE98[, "samesex"]
 X <- AE98[, c("age", "agefst", "black", "hisp", "othrace", "educ")]
 ```
 
-First, we estimate the LATE using a combination of linear regression,
-lasso, and gradient boosting. We use the `ensemble_type = "nnls1"`
-scheme, which constructs a convex combination of the base learners
-(non-negative weights that sum to one) to minimize the MSPE.
+We estimate the LATE with linear regression, lasso, and two
+gradient-boosted tree specifications combined under
+`ensemble_type = "nnls1"` (non-negative weights summing to one):
 
 ``` r
+
 # Specify multiple base learners
 learners <- list(
   list(what = ols),
@@ -59,25 +60,24 @@ learners <- list(
 
 # Estimate LATE with short-stacking
 late_fit <- ddml_late(
-  y, D, Z, X, 
+  y, D, Z, X,
   learners = learners,
   ensemble_type = "nnls1",
   shortstack = TRUE,
   sample_folds = 5,
+  stratify = TRUE,
   silent = TRUE
 )
 ```
 
 ## Basic Diagnostics
 
-The
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md)
-function extracts the out-of-sample performance of each base learner for
-every conditional expectation function (reduced form) estimated during
-the procedure.
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md)
+summarizes out-of-sample performance for each reduced-form equation
+estimated during cross-fitting:
 
 ``` r
-# Extract stacking diagnostics
+
 diag <- diagnostics(late_fit)
 print(diag)
 #> Stacking diagnostics: Local Average Treatment Effect 
@@ -85,90 +85,83 @@ print(diag)
 #> 
 #>   y_X_Z0:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2408 0.0316        0.000
-#>  learner_2 0.2407 0.0319        0.901
-#>  learner_3 0.2446 0.0165        0.000
-#>  learner_4 0.2470 0.0067        0.099
-#>      nnls1 0.2407 0.0322           NA
+#>  learner_1 0.2412 0.0306       0.8551
+#>  learner_2 0.2413 0.0300       0.0000
+#>  learner_3 0.2449 0.0155       0.0408
+#>  learner_4 0.2472 0.0062       0.1041
+#>      nnls1 0.2411 0.0310           NA
 #> 
 #>   y_X_Z1:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2420 0.0309       0.0000
-#>  learner_2 0.2419 0.0314       0.8775
-#>  learner_3 0.2459 0.0155       0.0874
-#>  learner_4 0.2485 0.0049       0.0351
-#>      nnls1 0.2419 0.0316           NA
+#>  learner_1 0.2417 0.0326       0.8226
+#>  learner_2 0.2417 0.0324       0.0000
+#>  learner_3 0.2458 0.0161       0.0789
+#>  learner_4 0.2475 0.0095       0.0985
+#>      nnls1 0.2415 0.0331           NA
 #> 
 #>   D_X_Z0:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2095 0.0776       0.6868
-#>  learner_2 0.2095 0.0776       0.0000
-#>  learner_3 0.2150 0.0533       0.0693
-#>  learner_4 0.2130 0.0621       0.2439
-#>      nnls1 0.2090 0.0799           NA
+#>  learner_1 0.2091 0.0799       0.6555
+#>  learner_2 0.2091 0.0799       0.0000
+#>  learner_3 0.2144 0.0566       0.0999
+#>  learner_4 0.2125 0.0647       0.2446
+#>      nnls1 0.2085 0.0823           NA
 #> 
 #>   D_X_Z1:
 #>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.2239 0.0797       0.7212
-#>  learner_2 0.2239 0.0797       0.0000
-#>  learner_3 0.2297 0.0560       0.1049
-#>  learner_4 0.2288 0.0594       0.1739
-#>      nnls1 0.2235 0.0813           NA
+#>  learner_1 0.2233 0.0824       0.0000
+#>  learner_2 0.2232 0.0828       0.7243
+#>  learner_3 0.2296 0.0562       0.0440
+#>  learner_4 0.2266 0.0685       0.2317
+#>      nnls1 0.2228 0.0843           NA
 #> 
 #>   Z_X:
 #>    learner   mspe      r2 weight_nnls1
-#>  learner_1 0.2503 -0.0015            0
-#>  learner_2 0.2498  0.0002            1
-#>  learner_3 0.2501 -0.0010            0
-#>  learner_4 0.2551 -0.0209            0
-#>      nnls1 0.2498  0.0002           NA
+#>  learner_1 0.2502 -0.0014       0.0000
+#>  learner_2 0.2499 -0.0003       0.7551
+#>  learner_3 0.2500 -0.0008       0.2449
+#>  learner_4 0.2549 -0.0205       0.0000
+#>      nnls1 0.2499 -0.0003           NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.
 ```
 
-For each reduced form equation (e.g.,
-$E\left\lbrack Y|Z = 0,X \right\rbrack$), the diagnostics table
-reports: - **Learner:** The specific base learner. - **MSPE:** The
-out-of-sample mean squared prediction error. - **R2:** The out-of-sample
-$R^{2}$, computed as
-$1 - \text{MSPE}/\text{Var}\left( \text{Target} \right)$. - **Weight:**
-The weight assigned to the learner by the chosen `ensemble_type`.
+For each reduced form (e.g., $`E[Y|Z=0, X]`$), the table reports:
 
-For workflows integrated with the `broom` package, or when preparing
-publication-ready tables with `modelsummary`, the
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) method
-converts the rich diagnostic tables into a flat `data.frame`.
+- **learner:** Base learner or ensemble label.
+- **mspe:** Out-of-sample mean squared prediction error (or mean
+  evaluation loss for custom `stack_loss` specifications).
+- **r2:** Out-of-sample $`R^2`$ relative to a cross-fitted constant
+  (intercept-only) benchmark under the active loss.
+- **weight:** Stacking weight assigned by the active `ensemble_type`.
+
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) converts the
+diagnostic tables into a flat `data.frame` suitable for programmatic
+inspection or LaTeX table generation:
 
 ``` r
+
 head(tidy(diag))
 #>   equation   learner      mspe          r2 weight_nnls1
-#> 1   y_X_Z0 learner_1 0.2408175 0.031591434 4.234957e-17
-#> 2   y_X_Z0 learner_2 0.2407379 0.031911480 9.010382e-01
-#> 3   y_X_Z0 learner_3 0.2445764 0.016475863 0.000000e+00
-#> 4   y_X_Z0 learner_4 0.2470071 0.006701109 9.896183e-02
-#> 5   y_X_Z0     nnls1 0.2406614 0.032219302           NA
-#> 6   y_X_Z1 learner_1 0.2420426 0.030906416 0.000000e+00
+#> 1   y_X_Z0 learner_1 0.2411523 0.030607150   0.85514148
+#> 2   y_X_Z0 learner_2 0.2413031 0.030000676   0.00000000
+#> 3   y_X_Z0 learner_3 0.2449094 0.015504224   0.04080846
+#> 4   y_X_Z0 learner_4 0.2472246 0.006197443   0.10405005
+#> 5   y_X_Z0     nnls1 0.2410521 0.031009841           NA
+#> 6   y_X_Z1 learner_1 0.2416671 0.032627401   0.82255734
 ```
 
-## Inference on Base Learners (Cross-Validation Criteria)
+## Testing Equal Predictive Ability via CVC
 
-It is common for researchers to wonder if the base learner assigned the
-highest weight is *statistically significantly* better than the
-alternatives. Because cross-fitting creates randomly partitioned
-hold-out sets, differences in MSPE could simply be due to sample
-splitting noise.
-
-`ddml` implements the Cross-Validation Criteria (CVC) methodology to
-formally test for equal predictive ability across base learners. Setting
-`cvc = TRUE` in the
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md)
-function engages a multiplier bootstrap on the out-of-sample fold
-residuals to test whether each learner performs equally well as the
-single-best learner.
+To test whether differences in out-of-sample loss are statistically
+distinguishable from sample-splitting noise, set `cvc = TRUE` in
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md).
+This runs a multiplier bootstrap over out-of-sample learner loss
+differentials following Lei (2020):
 
 ``` r
-# Run diagnostics with Cross-Validation Criteria tests
+
 diag_cvc <- diagnostics(late_fit, cvc = TRUE, bootnum = 1000)
 print(diag_cvc)
 #> Stacking diagnostics: Local Average Treatment Effect 
@@ -176,43 +169,43 @@ print(diag_cvc)
 #> 
 #>   y_X_Z0:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2408 0.0316        0.000    0.505
-#>  learner_2 0.2407 0.0319        0.901    0.996
-#>  learner_3 0.2446 0.0165        0.000    0.000
-#>  learner_4 0.2470 0.0067        0.099    0.001
-#>      nnls1 0.2407 0.0322           NA       NA
+#>  learner_1 0.2412 0.0306       0.8551    0.992
+#>  learner_2 0.2413 0.0300       0.0000    0.300
+#>  learner_3 0.2449 0.0155       0.0408    0.003
+#>  learner_4 0.2472 0.0062       0.1041    0.001
+#>      nnls1 0.2411 0.0310           NA       NA
 #> 
 #>   y_X_Z1:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2420 0.0309       0.0000    0.221
-#>  learner_2 0.2419 0.0314       0.8775    1.000
-#>  learner_3 0.2459 0.0155       0.0874    0.004
-#>  learner_4 0.2485 0.0049       0.0351    0.000
-#>      nnls1 0.2419 0.0316           NA       NA
+#>  learner_1 0.2417 0.0326       0.8226    0.982
+#>  learner_2 0.2417 0.0324       0.0000    0.437
+#>  learner_3 0.2458 0.0161       0.0789    0.005
+#>  learner_4 0.2475 0.0095       0.0985    0.001
+#>      nnls1 0.2415 0.0331           NA       NA
 #> 
 #>   D_X_Z0:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2095 0.0776       0.6868    0.833
-#>  learner_2 0.2095 0.0776       0.0000    0.875
-#>  learner_3 0.2150 0.0533       0.0693    0.000
-#>  learner_4 0.2130 0.0621       0.2439    0.018
-#>      nnls1 0.2090 0.0799           NA       NA
+#>  learner_1 0.2091 0.0799       0.6555    0.725
+#>  learner_2 0.2091 0.0799       0.0000    0.970
+#>  learner_3 0.2144 0.0566       0.0999    0.001
+#>  learner_4 0.2125 0.0647       0.2446    0.026
+#>      nnls1 0.2085 0.0823           NA       NA
 #> 
 #>   D_X_Z1:
 #>    learner   mspe     r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2239 0.0797       0.7212    0.879
-#>  learner_2 0.2239 0.0797       0.0000    0.809
-#>  learner_3 0.2297 0.0560       0.1049    0.000
-#>  learner_4 0.2288 0.0594       0.1739    0.006
-#>      nnls1 0.2235 0.0813           NA       NA
+#>  learner_1 0.2233 0.0824       0.0000    0.329
+#>  learner_2 0.2232 0.0828       0.7243    0.999
+#>  learner_3 0.2296 0.0562       0.0440    0.000
+#>  learner_4 0.2266 0.0685       0.2317    0.013
+#>      nnls1 0.2228 0.0843           NA       NA
 #> 
 #>   Z_X:
 #>    learner   mspe      r2 weight_nnls1 cvc_pval
-#>  learner_1 0.2503 -0.0015            0    0.076
-#>  learner_2 0.2498  0.0002            1    0.994
-#>  learner_3 0.2501 -0.0010            0    0.253
-#>  learner_4 0.2551 -0.0209            0    0.000
-#>      nnls1 0.2498  0.0002           NA       NA
+#>  learner_1 0.2502 -0.0014       0.0000    0.253
+#>  learner_2 0.2499 -0.0003       0.7551    0.945
+#>  learner_3 0.2500 -0.0008       0.2449    0.609
+#>  learner_4 0.2549 -0.0205       0.0000    0.000
+#>      nnls1 0.2499 -0.0003           NA       NA
 #> 
 #> Note: CVC compares individual base learners.
 #>        Shortstacked ensemble CVC is not available.
@@ -220,27 +213,24 @@ print(diag_cvc)
 #>        and represent in-sample fit over cross-fitted base predictions.
 ```
 
-A new column is added to the table: - **CVC p-value:** The p-value
-testing the null hypothesis that the learner has the same true MSPE as
-the absolute best-performing learner. A small p-value (e.g., $< 0.05$)
-indicates that the learner performs significantly worse than the best
-learner. Conversely, a large p-value means the learner belongs to the
-“model confidence set” of learners whose performance is not
-statistically distinguishable from the best.
+The additional `cvc_pval` column reports the p-value for the null
+hypothesis that a given learner’s population risk is no larger than that
+of every competing learner. Learners with `cvc_pval` above a chosen
+level $`\alpha`$ form a $`(1 - \alpha)`$ model confidence set.
 
 ## References
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T
-(2026). “An Introduction to Double/Debiased Machine Learning.” *Journal
-of Economic Literature*, forthcoming.
+(2026). “An Introduction to Double/Debiased Machine Learning.” Journal
+of Economic Literature, 64(4), 1263-1313.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). “Model Averaging
-and Double Machine Learning.” *Journal of Applied Econometrics*, 40(3):
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). “Model averaging
+and double machine learning.” Journal of Applied Econometrics, 40(3):
 249-269.
 
 Angrist J, Evans W (1998). “Children and Their Parents’ Labor Supply:
-Evidence from Exogenous Variation in Family Size.” *American Economic
-Review*, 88(3), 450-477.
+Evidence from Exogenous Variation in Family Size.” American Economic
+Review, 88(3), 450-477.
 
-Lei J (2020). “Cross-Validation With Confidence.” *Journal of the
-American Statistical Association*, 115(532), 1978-1997.
+Lei J (2020). “Cross-Validation With Confidence.” Journal of the
+American Statistical Association, 115(532), 1978-1997.

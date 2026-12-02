@@ -3,8 +3,8 @@
 Computes a coefficient table with estimates, standard errors, z-values,
 and p-values for all ensemble types. Standard errors are based on a
 heteroskedasticity-robust sandwich variance; see
-[`vcov.ral`](https://www.thomaswiemann.com/ddml/reference/vcov.ral.md)
-for the HC0/HC1/HC3 formulas.
+[`vcov.ral`](https://thomaswiemann.com/ddml/reference/vcov.ral.md) for
+the HC0/HC1/HC3 formulas.
 
 ## Usage
 
@@ -44,8 +44,9 @@ An object of class `summary.ddml` with:
 
 - `coefficients`:
 
-  A 3-dimensional array (\\p \times 4 \times\\ nensb) of estimates,
-  standard errors, z-values, and p-values.
+  A 3-dimensional array (\\p \times 4 \times\\ `nfit`, where `nfit` is
+  the number of ensemble specifications) of estimates, standard errors,
+  z-values, and p-values.
 
 - `type`:
 
@@ -65,37 +66,37 @@ An object of class `summary.ddml` with:
 
 ## See also
 
-[`vcov.ral`](https://www.thomaswiemann.com/ddml/reference/vcov.ral.md)
+[`vcov.ral`](https://thomaswiemann.com/ddml/reference/vcov.ral.md)
 
 Other ddml inference:
-[`lincom()`](https://www.thomaswiemann.com/ddml/reference/lincom.md)
+[`lincom()`](https://thomaswiemann.com/ddml/reference/lincom.md)
 
 ## Examples
 
 ``` r
 # \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-plm_fit = ddml_plm(y, D, X,
-                learners = list(what = ols),
-                sample_folds = 2, silent = TRUE)
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+plm_fit <- ddml_plm(y, D, X,
+                    learners = list(what = ols),
+                    sample_folds = 2, silent = TRUE)
 summary(plm_fit)
 #> DDML estimation: Partially Linear Model 
 #> Obs: 5000   Folds: 2
 #> 
-#>             Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.15376    0.01471  -10.45   <2e-16 ***
-#> (Intercept) -0.00011    0.00690   -0.02     0.99    
+#>              Estimate Std. Error z value Pr(>|z|)    
+#> D1          -1.53e-01   1.47e-02  -10.44   <2e-16 ***
+#> (Intercept)  7.07e-05   6.91e-03    0.01     0.99    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 summary(plm_fit, type = "HC3")
 #> DDML estimation: Partially Linear Model 
 #> Obs: 5000   Folds: 2  SE: HC3
 #> 
-#>             Estimate Std. Error z value Pr(>|z|)    
-#> D1          -0.15376    0.01472  -10.45   <2e-16 ***
-#> (Intercept) -0.00011    0.00690   -0.02     0.99    
+#>              Estimate Std. Error z value Pr(>|z|)    
+#> D1          -1.53e-01   1.47e-02  -10.43   <2e-16 ***
+#> (Intercept)  7.07e-05   6.91e-03    0.01     0.99    
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 # }

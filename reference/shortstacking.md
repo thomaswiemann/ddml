@@ -12,11 +12,12 @@ shortstacking(
   sample_folds = 2,
   ensemble_type = "average",
   custom_ensemble_weights = NULL,
-  cluster_variable = seq_along(y),
+  cluster_variable = seq_len(NROW(y)),
   subsamples = NULL,
   silent = FALSE,
   auxiliary_X = NULL,
-  parallel = NULL
+  parallel = NULL,
+  loss = stack_loss_mse()
 )
 ```
 
@@ -24,23 +25,31 @@ shortstacking(
 
 - y:
 
-  The outcome variable.
+  Outcome vector of length \\n\\ (or an \\n\\-row numeric matrix for
+  vector-valued losses).
 
 - X:
 
-  A (sparse) matrix of predictive variables.
+  A (sparse) matrix of predictive variables with \\n\\ rows.
 
 - learners:
 
-  `learners` is a list of lists, each containing three named elements:
+  A single learner list with elements `what` and optional `args`, or a
+  list of learner lists, each containing:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to variables in
+      `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -55,16 +64,27 @@ shortstacking(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -73,8 +93,8 @@ shortstacking(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - cluster_variable:
 
@@ -112,28 +132,38 @@ shortstacking(
   :   Character vector of additional package names to load on workers
       (for custom learners that use packages not imported by `ddml`).
 
+- loss:
+
+  A
+  [`stack_loss`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
+  object specifying the stacking loss. Default is
+  [`stack_loss_mse()`](https://thomaswiemann.com/ddml/reference/stack_loss.md).
+
 ## Value
 
-`shortstack` returns a list containing the following components:
+`shortstacking` returns a list containing the following components:
 
 - `cf_fitted`:
 
-  A matrix of out-of-sample predictions, each column corresponding to an
-  ensemble type (in chronological order).
+  A matrix (or 3D array) of out-of-sample predictions, one column/slice
+  per ensemble type (in chronological order).
 
 - `weights`:
 
-  An array, providing the weight assigned to each base learner (in
+  A matrix providing the weight assigned to each base learner (in
   chronological order) by the ensemble procedures.
 
 - `mspe`:
 
-  A numeric vector of per-learner out-of-sample MSPEs, computed from
-  cross-fitted residuals.
+  A numeric vector of out-of-sample mean losses (mean squared prediction
+  errors under default `loss`) for each base learner and ensemble.
 
 - `r2`:
 
-  A numeric vector of per-learner out-of-sample R-squared values.
+  A numeric vector of out-of-sample \\R^2\\ values for each base learner
+  and ensemble (see
+  [`crossval`](https://thomaswiemann.com/ddml/reference/crossval.md) for
+  the definition; `NA` when `loss` takes negative values).
 
 - `auxiliary_fitted`:
 
@@ -142,26 +172,47 @@ shortstacking(
 
 - `cf_fitted_bylearner`:
 
-  A matrix of out-of-sample predictions, each column corresponding to a
-  base learner (in chronological order).
+  A matrix (or 3D array) of out-of-sample predictions, one column/slice
+  per base learner (in chronological order).
+
+- `cf_loss_bylearner`:
+
+  A matrix of per-observation out-of-sample losses, each column
+  corresponding to a base learner.
 
 - `cf_resid_bylearner`:
 
-  A matrix of per-learner out-of-sample residuals used for weight
-  estimation.
+  A matrix of per-learner out-of-sample residuals
+  (`y - cf_fitted_bylearner`), or `NULL` when predictions are
+  vector-valued (\\d \> 1\\).
 
 - `auxiliary_fitted_bylearner`:
 
   When `auxiliary_X` is not `NULL`, a list of matrices with additional
   predictions for each learner.
 
-Note that unlike `crosspred`, `shortstack` always computes out-of-sample
-predictions for each base learner (at no additional computational cost).
+## Details
+
+Given data \\\\(y_i, X_i)\\\_{i=1}^{n}\\, a \\K\\-fold partition
+\\\\I_k\\\_{k=1}^{K}\\ (`sample_folds`) with training complements
+\\I_k^c = \\1, \ldots, n\\ \setminus I_k\\, and \\M\\ base learners
+(`length(learners)`), each learner \\j \in \\1, \ldots, M\\\\ is fitted
+once per training set \\I_k^c\\ to form pooled out-of-fold predictions
+\\\hat{f}\_{j,-k(i)}(X_i)\\, where \\k(i)\\ denotes the fold containing
+\\i\\. Unlike
+[`crosspred`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+which runs inner cross-validation inside every \\I_k^c\\,
+`shortstacking` solves a single pooled weight problem minimizing
+\\n^{-1}\sum\_{i=1}^{n} L(y_i, \sum\_{j=1}^{M} w_j
+\hat{f}\_{j,-k(i)}(X_i))\\ under `loss` \\L\\ and `ensemble_type` (see
+[`ensemble_weights`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md)),
+and forms \\\hat\eta\_{-k(i)}(X_i) = \sum\_{j=1}^{M} \hat{w}\_j
+\hat{f}\_{j,-k(i)}(X_i)\\.
 
 ## References
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). "Model Averaging
-and Double Machine Learning." Journal of Applied Econometrics, 40(3):
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). "Model averaging
+and double machine learning." Journal of Applied Econometrics, 40(3):
 249-269.
 
 Wolpert D H (1992). "Stacked generalization." Neural Networks, 5(2),
@@ -170,25 +221,25 @@ Wolpert D H (1992). "Stacked generalization." Neural Networks, 5(2),
 ## See also
 
 Other utilities:
-[`crosspred()`](https://www.thomaswiemann.com/ddml/reference/crosspred.md),
-[`crossval()`](https://www.thomaswiemann.com/ddml/reference/crossval.md),
-[`ddml()`](https://www.thomaswiemann.com/ddml/reference/ddml.md),
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md),
-[`ensemble()`](https://www.thomaswiemann.com/ddml/reference/ensemble.md),
-[`ensemble_weights()`](https://www.thomaswiemann.com/ddml/reference/ensemble_weights.md)
+[`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+[`crossval()`](https://thomaswiemann.com/ddml/reference/crossval.md),
+[`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md),
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md),
+[`ensemble()`](https://thomaswiemann.com/ddml/reference/ensemble.md),
+[`ensemble_weights()`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md),
+[`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-X = AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+X <- AE98[, c("morekids", "age","agefst","black","hisp","othrace","educ")]
 
 # Compute predictions using shortstacking with base learners ols and lasso.
-#     Two stacking approaches are simultaneously computed: Equally
-#     weighted (ensemble_type = "average") and MSPE-minimizing with weights
-#     in the unit simplex (ensemble_type = "nnls1"). Predictions for each
-#     learner are also calculated.
+#     Three stacking approaches are simultaneously computed: equal weights
+#     ("average"), simplex-constrained ("nnls1"), and single-best
+#     ("singlebest"). Predictions for each learner are also calculated.
 shortstack_res <- shortstacking(y, X,
                                 learners = list(list(what = ols),
                                                 list(what = mdl_glmnet)),

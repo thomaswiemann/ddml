@@ -19,7 +19,7 @@ ddml_ate(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_DX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -42,7 +42,7 @@ ddml_att(
   custom_ensemble_weights = NULL,
   custom_ensemble_weights_DX = custom_ensemble_weights,
   cluster_variable = seq_along(y),
-  stratify = TRUE,
+  stratify = FALSE,
   trim = 0.01,
   silent = FALSE,
   parallel = NULL,
@@ -74,21 +74,31 @@ ddml_att(
   conditional expectation functions. If a single learner is used,
   `learners` is a list with two named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
+
+  `args`
+
+  :   Optional arguments to be passed to `what`.
 
   If stacking with multiple learners is used, `learners` is a list of
   lists, each containing three named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    control variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to control
+      variables in `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -108,16 +118,27 @@ ddml_att(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -134,8 +155,8 @@ ddml_att(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - custom_ensemble_weights_DX:
 
@@ -151,7 +172,7 @@ ddml_att(
 - stratify:
 
   Boolean for stratified cross-fitting: if `TRUE`, subsamples are
-  constructed to be balanced across treatment levels.
+  balanced across treatment levels. Default `FALSE`.
 
 - trim:
 
@@ -187,15 +208,13 @@ ddml_att(
   typically obtained from a previous fit via `fit$fitted`. When supplied
   (together with `splits`), base learners are not re-fitted; only
   ensemble weights are recomputed. This allows fast re-estimation with a
-  different `ensemble_type`. See
-  [`ddml_plm`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md)
-  for an example.
+  different `ensemble_type`.
 
 - splits:
 
-  An optional list of sample split objects. For `ddml_ate`/`ddml_att`,
-  recommended keys are `subsamples`, `subsamples_byD`, `cv_subsamples`,
-  and `cv_subsamples_byD`.
+  An optional list of sample split objects, keyed by equation name
+  (`y_X_D0`, `y_X_D1`, `D_X` for `ddml_ate`; `y_X_D0`, `D_X`, `D` for
+  `ddml_att`), typically obtained from `fit$splits`.
 
 - save_crossval:
 
@@ -212,39 +231,44 @@ ddml_att(
 ## Value
 
 `ddml_ate` and `ddml_att` return objects of S3 class
-`ddml_ate`/`ddml_att` and `ddml`. See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-for the common output structure. Additional pass-through fields:
-`learners`, `learners_DX`.
+`c("ddml_ate", "ddml", "ral")` and `c("ddml_att", "ddml", "ral")`,
+respectively. See
+[`ddml`](https://thomaswiemann.com/ddml/reference/ddml.md) for the
+common output structure. Additional pass-through fields: `learners`,
+`learners_DX`.
 
 ## Details
 
-**Parameter of Interest:** `ddml_ate` and `ddml_att` provide
-Double/Debiased Machine Learning estimators for the average treatment
-effect and the average treatment effect on the treated, respectively.
-Under conditional unconfoundedness and overlap, the parameters are
-identified by the following reduced form parameters:
+**Parameter of Interest:** Given outcome \\Y\\, binary treatment \\D \in
+\\0, 1\\\\, and controls \\X\\, `ddml_ate` and `ddml_att` estimate the
+average treatment effect (ATE) and the average treatment effect on the
+treated (ATT), respectively. Under conditional unconfoundedness and
+overlap, the ATE is identified by
 
-\$\$\theta_0^{\textrm{ATE}} = E\[E\[Y\|D=1, X\] - E\[Y\|D=0, X\]\]\$\$
+\$\$\theta_0^{\textrm{ATE}} = E\[E\[Y \mid D = 1, X\] - E\[Y \mid D = 0,
+X\]\],\$\$
 
-and the average treatment effect on the treated (ATT) is defined as
+and the ATT is identified by
 
-\$\$\theta_0^{\textrm{ATT}} = E\[Y\|D=1\] - E\[E\[Y\|D=0, X\]\|D =
-1\].\$\$
+\$\$\theta_0^{\textrm{ATT}} = E\[Y \mid D = 1\] - E\[E\[Y \mid D = 0,
+X\] \mid D = 1\],\$\$
 
 where \\W \equiv (Y, D, X)\\ is the observed random vector.
 
+**Nuisance Parameters:** The nuisance parameters are \\\eta = (\ell, r,
+\pi)\\ taking true values \\\ell_0(d, X) = E\[Y \mid D = d, X\]\\ for
+\\d \in \\0, 1\\\\, \\r_0(X) = \Pr(D = 1 \mid X)\\, and \\\pi_0 = \Pr(D
+= 1)\\.
+
 **Neyman Orthogonal Score:** The Neyman orthogonal scores are:
 
-\$\$m^{\textrm{ATE}}(W; \theta, \eta) = \frac{D(Y - \ell_1(X))}{r(X)} -
-\frac{(1-D)(Y-\ell_0(X))}{1-r(X)} + \ell_1(X) - \ell_0(X) - \theta\$\$
+\$\$m^{\textrm{ATE}}(W; \theta, \eta) = \frac{D(Y - \ell(1, X))}{r(X)} -
+\frac{(1 - D)(Y - \ell(0, X))}{1 - r(X)} + \ell(1, X) - \ell(0, X) -
+\theta\$\$
 
-\$\$m^{\textrm{ATT}}(W; \theta, \eta) = \frac{D(Y - \ell_0(X))}{\pi} -
-\frac{r(X)(1-D)(Y-\ell_0(X))}{\pi(1-r(X))} - \frac{D}{\pi}\theta\$\$
-
-where the nuisance parameters are \\\eta = (\ell_0, \ell_1, r, \pi)\\
-taking true values \\\ell\_{d,0}(X) = E\[Y\|D=d, X\]\\, \\r_0(X) =
-\Pr(D=1\|X)\\, and \\\pi_0 = \Pr(D=1)\\.
+\$\$m^{\textrm{ATT}}(W; \theta, \eta) = \frac{D(Y - \ell(0, X))}{\pi} -
+\frac{r(X)(1 - D)(Y - \ell(0, X))}{\pi(1 - r(X))} -
+\frac{D}{\pi}\theta\$\$
 
 **Jacobian:**
 
@@ -253,29 +277,29 @@ taking true values \\\ell\_{d,0}(X) = E\[Y\|D=d, X\]\\, \\r_0(X) =
 \$\$J^{\textrm{ATT}} = -1\$\$
 
 See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
 for how the influence function and inference are derived from these
 components.
 
 ## See also
 
 Other ddml estimators:
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md),
-[`ddml_apo()`](https://www.thomaswiemann.com/ddml/reference/ddml_apo.md),
-[`ddml_attgt()`](https://www.thomaswiemann.com/ddml/reference/ddml_attgt.md),
-[`ddml_fpliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md),
-[`ddml_late()`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md),
-[`ddml_pliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_pliv.md),
-[`ddml_plm()`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md),
-[`ddml_policy()`](https://www.thomaswiemann.com/ddml/reference/ddml_policy.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md),
+[`ddml_apo()`](https://thomaswiemann.com/ddml/reference/ddml_apo.md),
+[`ddml_attgt()`](https://thomaswiemann.com/ddml/reference/ddml_attgt.md),
+[`ddml_fpliv()`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md),
+[`ddml_late()`](https://thomaswiemann.com/ddml/reference/ddml_late.md),
+[`ddml_pliv()`](https://thomaswiemann.com/ddml/reference/ddml_pliv.md),
+[`ddml_plm()`](https://thomaswiemann.com/ddml/reference/ddml_plm.md),
+[`ddml_policy()`](https://thomaswiemann.com/ddml/reference/ddml_policy.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Estimate the average treatment effect using a single base learner, ridge.
 ate_fit <- ddml_ate(y, D, X,
@@ -288,7 +312,7 @@ summary(ate_fit)
 #> Obs: 5000   Folds: 2
 #> 
 #>     Estimate Std. Error z value Pr(>|z|)    
-#> ATE  -0.1422     0.0152   -9.35   <2e-16 ***
+#> ATE  -0.1446     0.0153   -9.46   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -313,25 +337,25 @@ summary(ate_fit)
 #> 
 #> Ensemble type: nnls
 #>     Estimate Std. Error z value Pr(>|z|)    
-#> ATE  -0.1431     0.0152   -9.39   <2e-16 ***
+#> ATE  -0.1424     0.0157   -9.08   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Ensemble type: mdl:ols
 #>     Estimate Std. Error z value Pr(>|z|)    
-#> ATE  -0.1427     0.0153   -9.31   <2e-16 ***
+#> ATE   -0.141      0.016   -8.86   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Ensemble type: mdl:lasso
 #>     Estimate Std. Error z value Pr(>|z|)    
-#> ATE  -0.1429     0.0153   -9.37   <2e-16 ***
+#> ATE  -0.1423     0.0159   -8.97   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Ensemble type: mdl:ridge
 #>     Estimate Std. Error z value Pr(>|z|)    
-#> ATE  -0.1433     0.0152   -9.46   <2e-16 ***
+#> ATE  -0.1421     0.0157   -9.07   <2e-16 ***
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 ```

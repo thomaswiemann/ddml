@@ -16,7 +16,8 @@ ensemble(
   cv_subsamples = NULL,
   cv_results = NULL,
   custom_weights = NULL,
-  silent = FALSE
+  silent = FALSE,
+  loss = stack_loss_mse()
 )
 ```
 
@@ -38,8 +39,8 @@ ensemble(
 - learners:
 
   A list of base learners. See
-  [`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-  for the full specification.
+  [`ddml_plm`](https://thomaswiemann.com/ddml/reference/ddml_plm.md) for
+  the full specification.
 
 - cv_folds:
 
@@ -60,6 +61,13 @@ ensemble(
 - silent:
 
   A boolean indicating whether to suppress progress messages.
+
+- loss:
+
+  A
+  [`stack_loss`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
+  object specifying the stacking loss. Default is
+  [`stack_loss_mse()`](https://thomaswiemann.com/ddml/reference/stack_loss.md).
 
 ## Value
 
@@ -92,36 +100,37 @@ An object of class `ensemble` containing:
 ## See also
 
 Other utilities:
-[`crosspred()`](https://www.thomaswiemann.com/ddml/reference/crosspred.md),
-[`crossval()`](https://www.thomaswiemann.com/ddml/reference/crossval.md),
-[`ddml()`](https://www.thomaswiemann.com/ddml/reference/ddml.md),
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md),
-[`ensemble_weights()`](https://www.thomaswiemann.com/ddml/reference/ensemble_weights.md),
-[`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+[`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+[`crossval()`](https://thomaswiemann.com/ddml/reference/crossval.md),
+[`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md),
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md),
+[`ensemble_weights()`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md),
+[`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md),
+[`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
 
 ## Examples
 
 ``` r
 # \donttest{
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
+y <- AE98[, "worked"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
 
 # Fit an ensemble of ols, lasso, and ridge
-ens_fit = ensemble(y, X,
-                   type = "nnls",
-                   learners = list(list(what = ols),
-                                  list(what = mdl_glmnet),
-                                  list(what = mdl_glmnet,
-                                       args = list(alpha = 0))),
-                   cv_folds = 5,
-                   silent = TRUE)
+ens_fit <- ensemble(y, X,
+                    type = "nnls",
+                    learners = list(list(what = ols),
+                                    list(what = mdl_glmnet),
+                                    list(what = mdl_glmnet,
+                                         args = list(alpha = 0))),
+                    cv_folds = 5,
+                    silent = TRUE)
 ens_fit$weights
 #>           nnls
-#> [1,] 0.0000000
-#> [2,] 0.9994217
-#> [3,] 0.0000000
+#> [1,] 0.3712906
+#> [2,] 0.0000000
+#> [3,] 0.6278839
 predict(ens_fit, newdata = X)[1:5]
-#> [1] 0.5202216 0.5770087 0.5512930 0.6168059 0.5401202
+#> [1] 0.5200674 0.5757307 0.5505163 0.6147424 0.5395733
 # }
 ```

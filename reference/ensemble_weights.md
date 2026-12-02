@@ -8,14 +8,15 @@ cross-validated out-of-sample predictions.
 ``` r
 ensemble_weights(
   y,
-  X,
+  X = NULL,
   type = "average",
   learners = NULL,
   cv_folds = 5,
   cv_subsamples = NULL,
   cv_results = NULL,
   custom_weights = NULL,
-  silent = FALSE
+  silent = FALSE,
+  loss = stack_loss_mse()
 )
 ```
 
@@ -40,8 +41,8 @@ ensemble_weights(
   supplied (learners are needed to run cross-validation). When
   `cv_results` is supplied, `learners` may be omitted; the number of
   learners is inferred from the cross-validation residuals. See
-  [`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-  for the full specification.
+  [`ddml_plm`](https://thomaswiemann.com/ddml/reference/ddml_plm.md) for
+  the full specification.
 
 - cv_folds:
 
@@ -63,6 +64,13 @@ ensemble_weights(
 
   A boolean indicating whether to suppress progress messages.
 
+- loss:
+
+  A
+  [`stack_loss`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
+  object specifying the stacking loss. Default is
+  [`stack_loss_mse()`](https://thomaswiemann.com/ddml/reference/stack_loss.md).
+
 ## Value
 
 A list containing:
@@ -75,33 +83,46 @@ A list containing:
 
   Cross-validation results used for computing weights.
 
+## Details
+
+Given \\M\\ base learners and cross-validated out-of-fold predictions
+\\\hat{f}\_{j,-v}(X_i)\\ (\\j = 1, \ldots, M\\; \\i \in I_v\\, \\v = 1,
+\ldots, K\_{\mathrm{cv}}\\), solves \\\min\_{w} n^{-1}
+\sum\_{v=1}^{K\_{\mathrm{cv}}} \sum\_{i \in I_v} L(y_i, \sum\_{j=1}^{M}
+w_j \hat{f}\_{j,-v}(X_i))\\ under `loss` \\L\\ subject to the constraint
+selected by `type`: `"average"` (\\w_j = 1/M\\), `"singlebest"` (unit
+weight on the minimum-loss learner), `"ols"` (unconstrained \\w \in
+\mathbb{R}^M\\), `"nnls"` (\\w_j \ge 0\\), or `"nnls1"` (\\w_j \ge 0\\,
+\\\sum\_{j=1}^{M} w_j = 1\\).
+
 ## See also
 
 Other utilities:
-[`crosspred()`](https://www.thomaswiemann.com/ddml/reference/crosspred.md),
-[`crossval()`](https://www.thomaswiemann.com/ddml/reference/crossval.md),
-[`ddml()`](https://www.thomaswiemann.com/ddml/reference/ddml.md),
-[`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md),
-[`ensemble()`](https://www.thomaswiemann.com/ddml/reference/ensemble.md),
-[`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+[`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+[`crossval()`](https://thomaswiemann.com/ddml/reference/crossval.md),
+[`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md),
+[`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md),
+[`ensemble()`](https://thomaswiemann.com/ddml/reference/ensemble.md),
+[`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md),
+[`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md)
 
 ## Examples
 
 ``` r
 # \donttest{
-y = AE98[, "worked"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
+y <- AE98[, "worked"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
 
 # Compute stacking weights via NNLS
-ew = ensemble_weights(y, X,
-                      type = "nnls",
-                      learners = list(list(what = ols),
-                                     list(what = mdl_glmnet)),
-                      cv_folds = 5,
-                      silent = TRUE)
+ew <- ensemble_weights(y, X,
+                       type = "nnls",
+                       learners = list(list(what = ols),
+                                       list(what = mdl_glmnet)),
+                       cv_folds = 5,
+                       silent = TRUE)
 ew$weights
-#>          nnls
-#> [1,] 0.000000
-#> [2,] 0.999721
+#>           nnls
+#> [1,] 0.0000000
+#> [2,] 0.9983013
 # }
 ```

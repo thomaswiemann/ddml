@@ -8,6 +8,7 @@ with sparse matrices using the prominent study of Angrist and Krueger
 (1991) (AK91, hereafter) on returns to education.
 
 ``` r
+
 library(ddml)
 library(Matrix) # for sparse matrix operations
 set.seed(900837)
@@ -24,7 +25,7 @@ school. Since children born in later quarters achieve the age cut-off
 after more years of schooling, higher QOB should imply more years of
 schooling.
 
-Although the data is quite large ($n = 329509$), a need for sparse
+Although the data is quite large ($`n = 329509`$), a need for sparse
 matrices only arises when the QOB instrument is interacted with other
 variables. Popular control variables are place of birth (POB) and year
 of birth (YOB). Depending on whether these are separately or jointly
@@ -35,15 +36,16 @@ instruments as well as the matrix of controls. We use
 to construct sparse matrix objects as supported by the `Matrix` package.
 
 ``` r
+
 # Load data
 AK91 <- readRDS("data/AK91.rds")
 
-# Obtain instument matrix for 180 IVs
+# Obtain instrument matrix for 180 IVs
 dat_IV180 <- sparse.model.matrix(~ YOB*POB +  QOB*YOB + QOB*POB, data = AK91)
 which_instrument <- which(grepl("QOB", colnames(dat_IV180), fixed = TRUE))
 Z_IV180 <- dat_IV180[, which_instrument]
 
-# Obtain instument matrix for 1530 IVs
+# Obtain instrument matrix for 1530 IVs
 dat_IV1530 <- sparse.model.matrix(~ QOB * YOB * POB, data = AK91)
 which_instrument <-  which(grepl("QOB", colnames(dat_IV1530), fixed = TRUE))
 Z_IV1530 <- dat_IV1530[, which_instrument]
@@ -54,12 +56,13 @@ X <- dat_IV1530[, -which_instrument]
 
 To illustrate the need for sparse matrices when working with the data of
 AK91, consider differences in memory needed to hold the control matrix
-alone. For the $329509 \times 510$ matrix of control variables, the
+alone. For the $`329509 \times 510`$ matrix of control variables, the
 sparse version requires only 34.3Mb while the dense version requires
-1.3Gb(=1300Mb)! The instrument matrix with 1530 instrument requires even
-more space and regularly fails to load into memory.
+1.3Gb(=1300Mb)! The instrument matrix with 1530 instruments requires
+even more space and regularly fails to load into memory.
 
 ``` r
+
 # Memory needed for the sparse control matrix
 format(object.size(X), units = "Mb")
 #> [1] "34.3 Mb"
@@ -78,15 +81,16 @@ AK91 using the simplified set of instruments and controls.
 We begin with estimating the returns to schooling using the set of 180
 instruments. Following the convention of the returns to
 education-literature, our estimator selects only among the instruments
-but does regularize the coefficients corresponding to the control
+and does not regularize the coefficients corresponding to the control
 variables. This is achieved by formulating different base learners for
 the first and second stage reduced forms (see
-[`?ddml_fpliv`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md)),
+[`?ddml_fpliv`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md)),
 and by setting the `penalty.factor` of the control variables to zero
 (see
-[`?mdl_glmnet`](https://www.thomaswiemann.com/ddml/reference/mdl_glmnet.md)).
+[`?mdl_glmnet`](https://thomaswiemann.com/ddml/reference/mdl_glmnet.md)).
 
 ``` r
+
 learners_XZ <- list(list(what = ols),
                     list(what = mdl_glmnet,
                          args = list(cv = FALSE,
@@ -107,8 +111,8 @@ summary(stacking_180IV_fit)
 #> Obs: 329509   Folds: 2  Stacking: short-stack
 #> 
 #>              Estimate Std. Error z value Pr(>|z|)    
-#> D1           1.12e-01   2.15e-02    5.23  1.7e-07 ***
-#> (Intercept) -6.14e-05   1.13e-03   -0.05     0.96    
+#> D1           0.127040   0.017952    7.08  1.5e-12 ***
+#> (Intercept) -0.000125   0.001154   -0.11     0.91    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -118,6 +122,7 @@ well. Without support for sparse matrices, this estimation step would
 not be possible without very large memory.
 
 ``` r
+
 learners_XZ <- list(list(what = ols),
                     list(what = mdl_glmnet,
                          args = list(cv = FALSE,
@@ -138,8 +143,8 @@ summary(stacking_1530IV_fit)
 #> Obs: 329509   Folds: 2  Stacking: short-stack
 #> 
 #>             Estimate Std. Error z value Pr(>|z|)
-#> D1          0.046151   0.051943    0.89     0.37
-#> (Intercept) 0.000064   0.001112    0.06     0.95
+#> D1          8.46e-02   5.15e-02    1.64     0.10
+#> (Intercept) 6.22e-05   1.11e-03    0.06     0.96
 ```
 
 The coefficients corresponding to the two sets of instruments are quite
@@ -149,6 +154,7 @@ stacking estimator that considers both first stage regressions
 simultaneously.
 
 ``` r
+
 # Construct column indices for combined control and instrument sets
 Z_c <- cbind(Z_IV180, Z_IV1530); colnames(Z_c) <- 1:(180 + 1530)
 set_IV180 <- 1:180; set_IV1530 <- 181:(180 + 1530)
@@ -180,9 +186,9 @@ summary(stacking_fit)
 #> DDML estimation: Flexible Partially Linear IV Model 
 #> Obs: 329509   Folds: 2  Stacking: short-stack
 #> 
-#>              Estimate Std. Error z value Pr(>|z|)    
-#> D1           0.105040   0.015673    6.70  2.1e-11 ***
-#> (Intercept) -0.000196   0.001125   -0.17     0.86    
+#>             Estimate Std. Error z value Pr(>|z|)    
+#> D1          1.01e-01   1.77e-02    5.73    1e-08 ***
+#> (Intercept) 6.77e-06   1.12e-03    0.01        1    
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -194,25 +200,26 @@ final estimate, suggesting that the expansion to 1530 instruments has
 little benefit for the ols or lasso-based first stage fits.
 
 ``` r
+
 diagnostics(stacking_fit)
 #> Stacking diagnostics: Flexible Partially Linear IV Model 
 #> Obs: 329509 
 #> 
 #>   y_X:
-#>    learner   mspe     r2 weight_nnls1
-#>  learner_1 0.4489 0.0258            1
+#>  learner   mspe     r2 weight
+#>   single 0.4491 0.0254      1
 #> 
 #>   D1_X:
-#>    learner   mspe     r2 weight_nnls1
-#>  learner_1 10.187 0.0538            1
+#>  learner    mspe     r2 weight
+#>   single 10.1842 0.0541      1
 #> 
 #>   D1_XZ:
 #>    learner    mspe     r2 weight_nnls1
-#>  learner_1 10.1851 0.0540       0.5874
-#>  learner_2 10.2699 0.0461       0.0000
-#>  learner_3 10.1852 0.0540       0.4126
-#>  learner_4 10.2673 0.0464       0.0000
-#>      nnls1 10.1850 0.0540           NA
+#>  learner_1 10.1860 0.0539        0.198
+#>  learner_2 10.2793 0.0453        0.000
+#>  learner_3 10.1856 0.0540        0.802
+#>  learner_4 10.2759 0.0456        0.000
+#>      nnls1 10.1856 0.0540           NA
 #> 
 #> Note: Ensemble MSPE and R2 for short-stacking rely on full-sample weights
 #>        and represent in-sample fit over cross-fitted base predictions.

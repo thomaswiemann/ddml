@@ -1,5 +1,5 @@
-pandoc: 3.1.11
-pkgdown: 2.2.0
+pandoc: 3.8.3
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   ddml: ddml.html
@@ -13,7 +13,7 @@ articles:
   articles/sparse: sparse.html
   articles/stacking_diagnostics: stacking_diagnostics.html
   articles/stacking: stacking.html
-last_built: 2026-04-16T20:50Z
+last_built: 2026-12-02T14:06Z
 urls:
-  reference: https://www.thomaswiemann.com/ddml/reference
-  article: https://www.thomaswiemann.com/ddml/articles
+  reference: https://thomaswiemann.com/ddml/reference
+  article: https://thomaswiemann.com/ddml/articles

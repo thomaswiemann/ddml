@@ -1,37 +1,60 @@
 # Changelog
 
-## ddml 0.9.0
+## ddml 1.0.0
+
+CRAN release: 2026-12-01
 
 - Adds
-  [`ddml_attgt()`](https://www.thomaswiemann.com/ddml/reference/ddml_attgt.md)
+  [`ddml_attgt()`](https://thomaswiemann.com/ddml/reference/ddml_attgt.md)
   for staggered DiD and
-  [`ddml_apo()`](https://www.thomaswiemann.com/ddml/reference/ddml_apo.md)
+  [`ddml_apo()`](https://thomaswiemann.com/ddml/reference/ddml_apo.md)
   for average potential outcomes.
 - Adds
-  [`ddml_policy()`](https://www.thomaswiemann.com/ddml/reference/ddml_policy.md)
+  [`ddml_policy()`](https://thomaswiemann.com/ddml/reference/ddml_policy.md)
   for multi-action policy value estimation.
-- Adds [`ddml()`](https://www.thomaswiemann.com/ddml/reference/ddml.md)
+- Adds [`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md)
   constructor for custom DML estimators with user-supplied scores.
-- Adds
-  [`lincom()`](https://www.thomaswiemann.com/ddml/reference/lincom.md)
+- Adds [`lincom()`](https://thomaswiemann.com/ddml/reference/lincom.md)
   for inference on linear combinations. Supports computation of dynamic
   average treatment effects via
-  [`lincom_weights_did()`](https://www.thomaswiemann.com/ddml/reference/lincom_weights_did.md).
+  [`lincom_weights_did()`](https://thomaswiemann.com/ddml/reference/lincom_weights_did.md).
 - Influence-function-based inference via the `ral` class; all estimators
   now inherit from `ral`.
 - Adds
-  [`ddml_rep()`](https://www.thomaswiemann.com/ddml/reference/ddml_rep.md)
+  [`ddml_rep()`](https://thomaswiemann.com/ddml/reference/ddml_rep.md)
   and
-  [`ddml_replicate()`](https://www.thomaswiemann.com/ddml/reference/ddml_replicate.md)
+  [`ddml_replicate()`](https://thomaswiemann.com/ddml/reference/ddml_replicate.md)
   for repeated cross-fitting with median, mean, or spectral-norm
   aggregation.
 - Adds
-  [`diagnostics()`](https://www.thomaswiemann.com/ddml/reference/diagnostics.md)
+  [`diagnostics()`](https://thomaswiemann.com/ddml/reference/diagnostics.md)
   for MSPE, R-squared, stacking weights, and CVC tests.
+- Adds
+  [`stack_loss()`](https://thomaswiemann.com/ddml/reference/stack_loss.md),
+  [`stack_loss_mse()`](https://thomaswiemann.com/ddml/reference/stack_loss.md),
+  [`stack_predictions()`](https://thomaswiemann.com/ddml/reference/stack_predictions.md),
+  [`get_sample_splits()`](https://thomaswiemann.com/ddml/reference/get_sample_splits.md),
+  [`get_pair_splits()`](https://thomaswiemann.com/ddml/reference/get_pair_splits.md),
+  and
+  [`with_parallel()`](https://thomaswiemann.com/ddml/reference/with_parallel.md)
+  for general smooth convex stacking and custom nuisance pipelines; adds
+  `loss` argument to
+  [`crossval()`](https://thomaswiemann.com/ddml/reference/crossval.md),
+  [`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md),
+  [`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md),
+  [`ensemble()`](https://thomaswiemann.com/ddml/reference/ensemble.md),
+  [`ensemble_weights()`](https://thomaswiemann.com/ddml/reference/ensemble_weights.md),
+  and [`ddml()`](https://thomaswiemann.com/ddml/reference/ddml.md).
+- Defaults
+  [`mdl_xgboost()`](https://thomaswiemann.com/ddml/reference/mdl_xgboost.md)
+  and
+  [`mdl_ranger()`](https://thomaswiemann.com/ddml/reference/mdl_ranger.md)
+  to single-threaded execution (`nthreads = 1L` and `num.threads = 1L`).
 - Adds `fitted`/`splits` pass-through to all `ddml_*()` estimators.
 - New S3 methods:
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
   [`as.list()`](https://rdrr.io/r/base/list.html),
+  [`dfbeta()`](https://rdrr.io/r/stats/influence.measures.html),
   [`hatvalues()`](https://rdrr.io/r/stats/influence.measures.html),
   [`nobs()`](https://rdrr.io/r/stats/nobs.html), multi-ensemble
   [`tidy()`](https://generics.r-lib.org/reference/tidy.html)/[`glance()`](https://generics.r-lib.org/reference/glance.html).
@@ -41,7 +64,7 @@
   cross-fitting, cluster-aware splitting, and input validation.
 - Adds `broom` compatibility.
 - Fixes
-  [`ddml_fpliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md)
+  [`ddml_fpliv()`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md)
   with custom weights.
 - Breaking changes:
   - Inference internals use `$inf_func` instead of
@@ -49,13 +72,13 @@
   - Utility functions (`crosspred`, `crossval`, `ensemble`,
     `ensemble_weights`, `shortstacking`) no longer accept `Z`/`newZ`.
     Pre-concatenate instruments with covariates (e.g., `cbind(X, Z)`).
-  - [`crosspred()`](https://www.thomaswiemann.com/ddml/reference/crosspred.md)
+  - [`crosspred()`](https://thomaswiemann.com/ddml/reference/crosspred.md)
     and
-    [`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+    [`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md)
     drop `compute_insample_predictions` and `insample_fitted` output.
-  - [`ddml_fpliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_fpliv.md)
+  - [`ddml_fpliv()`](https://thomaswiemann.com/ddml/reference/ddml_fpliv.md)
     drops the `enforce_LIE` argument.
-  - [`shortstacking()`](https://www.thomaswiemann.com/ddml/reference/shortstacking.md)
+  - [`shortstacking()`](https://thomaswiemann.com/ddml/reference/shortstacking.md)
     drops `shortstack_y`.
   - `ddml_*()` estimators drop `subsamples`, `cv_subsamples`,
     `subsamples_byD`, `cv_subsamples_byD`. Use the new `splits`
@@ -74,15 +97,15 @@ CRAN release: 2024-10-02
 CRAN release: 2024-06-26
 
 - Changes
-  [`ddml::ols()`](https://www.thomaswiemann.com/ddml/reference/ols.md)
+  [`ddml::ols()`](https://thomaswiemann.com/ddml/reference/ols.md)
   default to `const=TRUE`.
 - Adds probability forest compatibility to
-  [`ddml::mdl_ranger()`](https://www.thomaswiemann.com/ddml/reference/mdl_ranger.md).
+  [`ddml::mdl_ranger()`](https://thomaswiemann.com/ddml/reference/mdl_ranger.md).
 - Adds propensity score trimming option to
-  [`ddml::ddml_ate()`](https://www.thomaswiemann.com/ddml/reference/ddml_ate.md),
-  [`ddml::ddml_att()`](https://www.thomaswiemann.com/ddml/reference/ddml_ate.md),
+  [`ddml::ddml_ate()`](https://thomaswiemann.com/ddml/reference/ddml_ate.md),
+  [`ddml::ddml_att()`](https://thomaswiemann.com/ddml/reference/ddml_ate.md),
   and
-  [`ddml::ddml_late()`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md).
+  [`ddml::ddml_late()`](https://thomaswiemann.com/ddml/reference/ddml_late.md).
 - Fixes ATE and LATE scores.
 - Fixes output of `ddml::print.summary.ddml_plm` and
   `ddml::print.summary.ddml_ate`
@@ -93,7 +116,7 @@ CRAN release: 2024-06-26
 CRAN release: 2024-05-26
 
 - Fixes permuted residuals returned by
-  [`ddml::crossval`](https://www.thomaswiemann.com/ddml/reference/crossval.md)
+  [`ddml::crossval`](https://thomaswiemann.com/ddml/reference/crossval.md)
   ([\#54](https://github.com/thomaswiemann/ddml/issues/54)).
 
 ## ddml 0.2.0
@@ -108,7 +131,7 @@ CRAN release: 2024-01-09
 - Adds article on integration with the
   [`did`](https://bcallaway11.github.io/did/) package.
 - Adds
-  [`ddml::mdl_glm`](https://www.thomaswiemann.com/ddml/reference/mdl_glm.md)
+  [`ddml::mdl_glm`](https://thomaswiemann.com/ddml/reference/mdl_glm.md)
   wrapper for [`stats::glm()`](https://rdrr.io/r/stats/glm.html).
 
 ## ddml 0.1.0

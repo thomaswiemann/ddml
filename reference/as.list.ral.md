@@ -27,5 +27,5 @@ A named list of `ral` objects, each with `nfit = 1`.
 
 ## See also
 
-[`ral`](https://www.thomaswiemann.com/ddml/reference/ral.md),
-[`lincom`](https://www.thomaswiemann.com/ddml/reference/lincom.md)
+[`ral`](https://thomaswiemann.com/ddml/reference/ral.md),
+[`lincom`](https://thomaswiemann.com/ddml/reference/lincom.md)

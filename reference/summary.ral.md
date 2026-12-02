@@ -41,7 +41,7 @@ An object of class `summary.ral` with:
 
 - `coefficients`:
 
-  A 3-dimensional array (\\p \times 4 \times\\ nfit).
+  A 3-dimensional array (\\p \times 4 \times\\ `nfit`).
 
 - `type`:
 

@@ -26,6 +26,7 @@ and we assume parallel trends hold conditional on log county population
 (`lpop`).
 
 ``` r
+
 library(ddml)
 library(did)
 set.seed(588239)
@@ -34,10 +35,11 @@ set.seed(588239)
 data(mpdta)
 ```
 
-`ddml_attgt` takes data in wide format: an $n \times T$ outcome matrix,
-a time-invariant covariate matrix, and a group vector:
+`ddml_attgt` takes data in wide format: an $`n \times T`$ outcome
+matrix, a time-invariant covariate matrix, and a group vector:
 
 ``` r
+
 # Reshape to wide format
 ids <- sort(unique(mpdta$countyreal))
 times <- sort(unique(mpdta$year))
@@ -68,6 +70,7 @@ with linear controls. We set `base_period = "universal"` to match the
 base period convention used by `ddml_attgt`:
 
 ``` r
+
 attgt_lm <- att_gt(yname = "lemp",
                    gname = "first.treat",
                    idname = "countyreal",
@@ -86,19 +89,19 @@ summary(dyn_lm)
 #> 
 #> Overall summary of ATT's based on event-study/dynamic aggregation:  
 #>      ATT    Std. Error     [ 95%  Conf. Int.]  
-#>  -0.0804        0.0209    -0.1213     -0.0394 *
+#>  -0.0804        0.0196    -0.1187      -0.042 *
 #> 
 #> 
 #> Dynamic Effects:
 #>  Event time Estimate Std. Error [95% Simult.  Conf. Band]  
-#>          -4   0.0063     0.0234       -0.0517      0.0643  
-#>          -3   0.0269     0.0183       -0.0186      0.0724  
-#>          -2   0.0232     0.0150       -0.0140      0.0605  
+#>          -4   0.0063     0.0242       -0.0540      0.0666  
+#>          -3   0.0269     0.0183       -0.0188      0.0725  
+#>          -2   0.0232     0.0147       -0.0135      0.0600  
 #>          -1   0.0000         NA            NA          NA  
-#>           0  -0.0211     0.0124       -0.0518      0.0096  
-#>           1  -0.0530     0.0163       -0.0935     -0.0125 *
-#>           2  -0.1404     0.0393       -0.2379     -0.0430 *
-#>           3  -0.1069     0.0355       -0.1950     -0.0188 *
+#>           0  -0.0211     0.0119       -0.0507      0.0086  
+#>           1  -0.0530     0.0160       -0.0928     -0.0132 *
+#>           2  -0.1404     0.0357       -0.2296     -0.0513 *
+#>           3  -0.1069     0.0338       -0.1911     -0.0227 *
 #> ---
 #> Signif. codes: `*' confidence band does not cover 0
 #> 
@@ -112,66 +115,70 @@ We estimate GT-ATTs using `ddml_attgt`. To validate against the `did`
 baseline, we start with OLS:
 
 ``` r
+
 fit_ols <- ddml_attgt(y, X, t = times, G = G,
                       learners = list(what = ols),
                       learners_qX = list(what = mdl_glm),
                       sample_folds = 10,
+                      stratify = TRUE,
                       silent = TRUE)
 summary(fit_ols)
 #> DDML estimation: Group-Time Average Treatment Effects on the Treated 
 #> Obs: 500   Folds: 10
 #> 
 #>                Estimate Std. Error z value Pr(>|z|)    
-#> ATT(2004,2004) -0.02329    0.02200   -1.06   0.2899    
-#> ATT(2004,2005) -0.08196    0.02871   -2.85   0.0043 ** 
-#> ATT(2004,2006) -0.14114    0.03434   -4.11    4e-05 ***
-#> ATT(2004,2007) -0.10817    0.03346   -3.23   0.0012 ** 
-#> ATT(2006,2003)  0.01463    0.03026    0.48   0.6286    
-#> ATT(2006,2004)  0.00572    0.01818    0.31   0.7531    
-#> ATT(2006,2006)  0.00913    0.01716    0.53   0.5949    
-#> ATT(2006,2007) -0.04021    0.01993   -2.02   0.0436 *  
-#> ATT(2007,2003)  0.00527    0.02499    0.21   0.8331    
-#> ATT(2007,2004)  0.03271    0.02152    1.52   0.1284    
-#> ATT(2007,2005)  0.02758    0.01855    1.49   0.1370    
-#> ATT(2007,2007) -0.02853    0.01647   -1.73   0.0831 .  
+#> ATT(2004,2004) -0.01983    0.02178   -0.91   0.3625    
+#> ATT(2004,2005) -0.07902    0.02859   -2.76   0.0057 ** 
+#> ATT(2004,2006) -0.13679    0.03456   -3.96  7.5e-05 ***
+#> ATT(2004,2007) -0.10552    0.03365   -3.14   0.0017 ** 
+#> ATT(2006,2003)  0.01488    0.03018    0.49   0.6220    
+#> ATT(2006,2004)  0.00646    0.01819    0.35   0.7226    
+#> ATT(2006,2006)  0.00966    0.01715    0.56   0.5733    
+#> ATT(2006,2007) -0.04163    0.02000   -2.08   0.0374 *  
+#> ATT(2007,2003)  0.00433    0.02509    0.17   0.8631    
+#> ATT(2007,2004)  0.03288    0.02165    1.52   0.1289    
+#> ATT(2007,2005)  0.02737    0.01864    1.47   0.1421    
+#> ATT(2007,2007) -0.03011    0.01650   -1.83   0.0679 .  
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
 ## Dynamic Aggregation via `lincom`
 
-The `lincom_weights_did` function constructs the contrast matrix $R$ and
-the influence function for the estimated weights. The output is passed
-directly to `lincom` for inference. For the dynamic type, both
-pre-treatment (placebo) and post-treatment event times are included:
+The `lincom_weights_did` function constructs aggregation weights and
+weight influence functions for standard difference-in-differences target
+parameters, and its output passes directly to `lincom`. Setting
+`type = "dynamic"` aggregates group-time effects by event time
+$`e = t - g`$ across both pre-treatment (placebo) and post-treatment
+horizons:
 
 ``` r
+
 w_dyn <- lincom_weights_did(fit_ols, type = "dynamic")
-lc_dyn <- lincom(fit_ols, R = w_dyn$R,
-                 inf_func_R = w_dyn$inf_func_R,
-                 labels = w_dyn$labels)
+lc_dyn <- lincom(fit_ols, w_dyn)
 summary(lc_dyn)
 #> RAL estimation: Linear Combination 
 #> Obs: 500
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)    
-#> e=-4  0.00527    0.02487    0.21   0.8323    
-#> e=-3  0.02848    0.01783    1.60   0.1102    
-#> e=-2  0.02247    0.01479    1.52   0.1287    
-#> e=0  -0.02010    0.01172   -1.71   0.0864 .  
-#> e=1  -0.05413    0.01652   -3.28   0.0011 ** 
-#> e=2  -0.14114    0.03417   -4.13  3.6e-05 ***
-#> e=3  -0.10817    0.03329   -3.25   0.0012 ** 
+#> e=-4  0.00433    0.02497    0.17   0.8624    
+#> e=-3  0.02867    0.01792    1.60   0.1097    
+#> e=-2  0.02247    0.01484    1.51   0.1298    
+#> e=0  -0.02071    0.01175   -1.76   0.0779 .  
+#> e=1  -0.05410    0.01652   -3.27   0.0011 ** 
+#> e=2  -0.13679    0.03438   -3.98  6.9e-05 ***
+#> e=3  -0.10552    0.03348   -3.15   0.0016 ** 
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
-Pre-treatment event times (e \< 0) serve as placebo tests: under the
+Pre-treatment event times ($`e < 0`$) serve as placebo tests: under the
 parallel trends assumption, these should be close to zero.
 
 The `plot` method produces an event-study style coefficient plot:
 
 ``` r
+
 plot(lc_dyn, uniform = TRUE, ylab = "ATT", main = "Dynamic ATT (OLS)")
 ```
 
@@ -182,22 +189,19 @@ Dynamic Treatment Effect Estimates (OLS).
 
 ## Stacking-based Estimation
 
-We next leverage (short-)stacking to combine multiple base learners.
-Including OLS and logit ensures that the simpler specifications are
-never spuriously discarded:
+We next leverage (short-)stacking to combine multiple base learners,
+including baseline OLS and logit specifications alongside boosted trees
+and random forests:
 
 ``` r
+
 # Outcome learners
 learners_y <- list(
   list(what = ols),
   list(what = mdl_xgboost,
-       args = list(nrounds = 50,
-                   params = list(eta = 0.1, max_depth = 1),
-                   early_stopping_rounds = 1)),
+       args = list(nrounds = 50, learning_rate = 0.1, max_depth = 1)),
   list(what = mdl_xgboost,
-       args = list(nrounds = 50,
-                   params = list(eta = 0.1, max_depth = 3),
-                   early_stopping_rounds = 1)),
+       args = list(nrounds = 50, learning_rate = 0.1, max_depth = 3)),
   list(what = mdl_ranger,
        args = list(num.trees = 100, max.depth = 5)),
   list(what = mdl_ranger,
@@ -207,13 +211,9 @@ learners_y <- list(
 learners_ps <- list(
   list(what = mdl_glm),
   list(what = mdl_xgboost,
-       args = list(nrounds = 50,
-                   params = list(eta = 0.1, max_depth = 1),
-                   early_stopping_rounds = 1)),
+       args = list(nrounds = 50, learning_rate = 0.1, max_depth = 1)),
   list(what = mdl_xgboost,
-       args = list(nrounds = 50,
-                   params = list(eta = 0.1, max_depth = 3),
-                   early_stopping_rounds = 1)),
+       args = list(nrounds = 50, learning_rate = 0.1, max_depth = 3)),
   list(what = mdl_ranger,
        args = list(num.trees = 100, max.depth = 5)),
   list(what = mdl_ranger,
@@ -224,33 +224,34 @@ fit_stack <- ddml_attgt(y, X, t = times, G = G,
                         learners = learners_y,
                         learners_qX = learners_ps,
                         sample_folds = 5,
+                        stratify = TRUE,
                         ensemble_type = "nnls",
                         shortstack = TRUE,
                         silent = TRUE)
 ```
 
 ``` r
+
 w_dyn_s <- lincom_weights_did(fit_stack, type = "dynamic")
-lc_dyn_s <- lincom(fit_stack, R = w_dyn_s$R,
-                   inf_func_R = w_dyn_s$inf_func_R,
-                   labels = w_dyn_s$labels)
+lc_dyn_s <- lincom(fit_stack, w_dyn_s)
 summary(lc_dyn_s)
 #> RAL estimation: Linear Combination 
 #> Obs: 500
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)    
-#> e=-4  0.00588    0.02457    0.24  0.81096    
-#> e=-3  0.02752    0.01776    1.55  0.12113    
-#> e=-2  0.02371    0.01457    1.63  0.10356    
-#> e=0  -0.02131    0.01177   -1.81  0.07027 .  
-#> e=1  -0.05714    0.01628   -3.51  0.00045 ***
-#> e=2  -0.14076    0.03499   -4.02  5.7e-05 ***
-#> e=3  -0.10395    0.03332   -3.12  0.00181 ** 
+#> e=-4  0.00793    0.02433    0.33  0.74450    
+#> e=-3  0.02715    0.01766    1.54  0.12416    
+#> e=-2  0.02314    0.01448    1.60  0.10990    
+#> e=0  -0.02033    0.01161   -1.75  0.07993 .  
+#> e=1  -0.05389    0.01647   -3.27  0.00107 ** 
+#> e=2  -0.14102    0.03374   -4.18  2.9e-05 ***
+#> e=3  -0.10921    0.03180   -3.43  0.00059 ***
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
 ``` r
+
 plot(lc_dyn_s, uniform = TRUE, ylab = "ATT", main = "Dynamic ATT (Stacking)")
 ```
 
@@ -266,6 +267,7 @@ estimates. We summarize the NNLS weights across all group-time cells for
 both the outcome and propensity score reduced forms:
 
 ``` r
+
 # Extract diagnostics
 diag_stack <- diagnostics(fit_stack)
 
@@ -276,7 +278,7 @@ summarize_weights <- function(diag, pattern) {
                  value = TRUE)[1]
   w_mat <- sapply(eqs, function(eq) diag$tables[[eq]][[w_col]])
   learner_names <- diag$tables[[eqs[1]]]$learner
-  keep <- !is.na(w_mat[, 1]) # exclude nnls1 from weights
+  keep <- !is.na(w_mat[, 1]) # exclude ensemble row
   w_mat <- w_mat[keep, , drop = FALSE]
   learner_names <- learner_names[keep]
   data.frame(
@@ -290,23 +292,23 @@ summarize_weights <- function(diag, pattern) {
 cat("Outcome reduced form---stacking weights:\n")
 #> Outcome reduced form---stacking weights:
 print(summarize_weights(diag_stack, ":y_X_D0$"), row.names = FALSE)
-#>    learner    min   mean    max
-#>  learner_1 0.1962 0.6213 0.9516
-#>  learner_2 0.0000 0.0330 0.1629
-#>  learner_3 0.0000 0.0000 0.0000
-#>  learner_4 0.0000 0.0036 0.0434
-#>  learner_5 0.0000 0.0118 0.1030
+#>    learner min   mean    max
+#>  learner_1   0 0.6552 0.9416
+#>  learner_2   0 0.0564 0.4833
+#>  learner_3   0 0.0083 0.0662
+#>  learner_4   0 0.0205 0.2464
+#>  learner_5   0 0.0102 0.0864
 
 cat("\nPropensity score---stacking weights:\n")
 #> 
 #> Propensity score---stacking weights:
 print(summarize_weights(diag_stack, ":D_X$"), row.names = FALSE)
 #>    learner    min   mean    max
-#>  learner_1 0.8434 0.9128 0.9516
-#>  learner_2 0.0000 0.0475 0.1071
-#>  learner_3 0.0000 0.0000 0.0000
-#>  learner_4 0.0000 0.0004 0.0045
-#>  learner_5 0.0000 0.0046 0.0551
+#>  learner_1 0.7454 0.8910 0.9950
+#>  learner_2 0.0000 0.0000 0.0000
+#>  learner_3 0.0000 0.0021 0.0132
+#>  learner_4 0.0000 0.0291 0.1800
+#>  learner_5 0.0000 0.0402 0.1902
 ```
 
 In this application with a single covariate, the parametric learners
@@ -319,6 +321,7 @@ We compare the dynamic treatment effects from the OLS, stacking, and
 `did` baseline estimators:
 
 ``` r
+
 # Build comparison with all event times; base period e=-1 is 0 by definition
 ols_full <- setNames(rep(0, length(dyn_lm$egt)), paste0("e=", dyn_lm$egt))
 ols_full[w_dyn$labels] <- coef(lc_dyn)
@@ -333,14 +336,14 @@ comparison <- data.frame(
 comparison$did[is.na(comparison$did)] <- 0
 print(comparison, row.names = FALSE)
 #>  event_time     did     ols stacking
-#>        e=-4  0.0063  0.0053   0.0059
-#>        e=-3  0.0269  0.0285   0.0275
-#>        e=-2  0.0232  0.0225   0.0237
+#>        e=-4  0.0063  0.0043   0.0079
+#>        e=-3  0.0269  0.0287   0.0272
+#>        e=-2  0.0232  0.0225   0.0231
 #>        e=-1  0.0000  0.0000   0.0000
-#>         e=0 -0.0211 -0.0201  -0.0213
-#>         e=1 -0.0530 -0.0541  -0.0571
-#>         e=2 -0.1404 -0.1411  -0.1408
-#>         e=3 -0.1069 -0.1082  -0.1040
+#>         e=0 -0.0211 -0.0207  -0.0203
+#>         e=1 -0.0530 -0.0541  -0.0539
+#>         e=2 -0.1404 -0.1368  -0.1410
+#>         e=3 -0.1069 -0.1055  -0.1092
 ```
 
 ## Repeated Resampling with Uniform Inference
@@ -351,12 +354,14 @@ provides this functionality. Combined with `lincom`, we obtain
 aggregated dynamic treatment effects with uniform confidence bands:
 
 ``` r
+
 fit_rep <- ddml_replicate(
   ddml_attgt,
   y = y, X = X, t = times, G = G,
   learners = learners_y,
   learners_qX = learners_ps,
   sample_folds = 5,
+  stratify = TRUE,
   ensemble_type = "nnls",
   shortstack = TRUE,
   resamples = 5,
@@ -365,23 +370,22 @@ fit_rep <- ddml_replicate(
 ```
 
 ``` r
+
 # lincom on replicated fits
 w_dyn_r <- lincom_weights_did(fit_rep, type = "dynamic")
-lc_dyn_r <- lincom(fit_rep, R = w_dyn_r$R,
-                   inf_func_R = w_dyn_r$inf_func_R,
-                   labels = w_dyn_r$labels)
+lc_dyn_r <- lincom(fit_rep, w_dyn_r)
 summary(lc_dyn_r)
 #> RAL estimation: Linear Combination 
 #> Obs: 500   Resamples: 5   Aggregation: median
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)    
-#> e=-4  0.00713    0.02429    0.29  0.76917    
-#> e=-3  0.02957    0.01759    1.68  0.09282 .  
-#> e=-2  0.02405    0.01446    1.66  0.09629 .  
-#> e=0  -0.01985    0.01164   -1.71  0.08811 .  
-#> e=1  -0.05498    0.01655   -3.32  0.00089 ***
-#> e=2  -0.14143    0.03446   -4.10  4.1e-05 ***
-#> e=3  -0.10858    0.03288   -3.30  0.00096 ***
+#> e=-4  0.00543    0.02434    0.22  0.82338    
+#> e=-3  0.02593    0.01779    1.46  0.14514    
+#> e=-2  0.02258    0.01469    1.54  0.12413    
+#> e=0  -0.01938    0.01169   -1.66  0.09728 .  
+#> e=1  -0.05526    0.01659   -3.33  0.00087 ***
+#> e=2  -0.14227    0.03490   -4.08  4.6e-05 ***
+#> e=3  -0.10785    0.03341   -3.23  0.00125 ** 
 #> ---
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
@@ -391,6 +395,7 @@ estimates with confidence bands. We can request uniform bands via
 `uniform = TRUE`:
 
 ``` r
+
 plot(lc_dyn_r, uniform = TRUE,
      ylab = "ATT", main = "Dynamic ATT (Median, Uniform CI)")
 ```
@@ -408,10 +413,10 @@ available for reference via `uniform = FALSE` (the default).
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T
 (2026). “An Introduction to Double/Debiased Machine Learning.” Journal
-of Economic Literature, forthcoming.
+of Economic Literature, 64(4), 1263-1313.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). “Model Averaging
-and Double Machine Learning.” Journal of Applied Econometrics, 40(3):
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). “Model averaging
+and double machine learning.” Journal of Applied Econometrics, 40(3):
 249-269.
 
 Callaway B, Sant’Anna P (2021). “Difference-in-differences with multiple

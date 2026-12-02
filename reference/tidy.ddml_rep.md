@@ -66,33 +66,33 @@ A `data.frame` with columns `term`, `estimate`, `std.error`,
 
 ## See also
 
-[`summary.ddml_rep`](https://www.thomaswiemann.com/ddml/reference/summary.ddml_rep.md)
+[`summary.ddml_rep`](https://thomaswiemann.com/ddml/reference/summary.ddml_rep.md)
 for the aggregation equations.
 
 ## Examples
 
 ``` r
 # \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-reps = ddml_replicate(ddml_plm, y = y, D = D, X = X,
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+reps <- ddml_replicate(ddml_plm, y = y, D = D, X = X,
                       learners = list(what = ols),
                       sample_folds = 2,
                       resamples = 3, silent = TRUE)
 tidy(reps)
-#>          term      estimate   std.error     statistic      p.value
-#> 1          D1 -1.538460e-01 0.014767084 -10.418174102 2.048480e-25
-#> 2 (Intercept) -4.980567e-05 0.006910411  -0.007207337 9.942494e-01
-#>   ensemble_type aggregation
-#> 1          nnls      median
-#> 2          nnls      median
+#>          term      estimate   std.error    statistic      p.value ensemble_type
+#> 1          D1 -0.1546916173 0.014768590 -10.47436608 1.132941e-25          nnls
+#> 2 (Intercept)  0.0003530139 0.006917549   0.05103165 9.593003e-01          nnls
+#>   aggregation
+#> 1      median
+#> 2      median
 tidy(reps, conf.int = TRUE)
-#>          term      estimate   std.error     statistic      p.value
-#> 1          D1 -1.538460e-01 0.014767084 -10.418174102 2.048480e-25
-#> 2 (Intercept) -4.980567e-05 0.006910411  -0.007207337 9.942494e-01
-#>   ensemble_type aggregation    conf.low   conf.high
-#> 1          nnls      median -0.18278900 -0.12490310
-#> 2          nnls      median -0.01359396  0.01349435
+#>          term      estimate   std.error    statistic      p.value ensemble_type
+#> 1          D1 -0.1546916173 0.014768590 -10.47436608 1.132941e-25          nnls
+#> 2 (Intercept)  0.0003530139 0.006917549   0.05103165 9.593003e-01          nnls
+#>   aggregation    conf.low   conf.high
+#> 1      median -0.18363752 -0.12574571
+#> 2      median -0.01320513  0.01391116
 # }
 ```

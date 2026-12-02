@@ -11,6 +11,7 @@ ral(
   coefficients,
   inf_func,
   dinf_dtheta = NULL,
+  dfbeta = NULL,
   nobs,
   coef_names,
   cluster_variable = NULL,
@@ -35,8 +36,22 @@ ral(
 - dinf_dtheta:
 
   Optional 4D array of dimension \\n \times p \times p \times\\ `nfit`.
-  The derivative of the influence function with respect to \\\theta\\,
-  used for HC3 leverage. If `NULL`, HC3 is unavailable.
+  The derivative \\\hat{A}\_i = \partial \hat\phi_i / \partial
+  \theta^\top\\, used by
+  [`hatvalues.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md)
+  and
+  [`dfbeta.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md).
+
+- dfbeta:
+
+  Optional pre-computed 3D array of dimension \\n \times p \times\\
+  `nfit` containing one-step leave-one-out coefficient changes
+  \\\Delta_i\hat\theta\\ (used when `dinf_dtheta` is not available,
+  e.g., after non-invertible
+  [`lincom`](https://thomaswiemann.com/ddml/reference/lincom.md)
+  projections). When `NULL` (default),
+  [`dfbeta()`](https://rdrr.io/r/stats/influence.measures.html) computes
+  these on demand from `dinf_dtheta`.
 
 - nobs:
 
@@ -69,24 +84,29 @@ An object of class `ral` (or `c(subclass, "ral")`).
 
 ## Details
 
-A regular asymptotically linear (RAL) estimator \\\hat\theta\\ satisfies
+Given an observed sample \\\\W_i\\\_{i=1}^{n}\\ and a \\p\\-dimensional
+target parameter \\\theta_0 \in \mathbb{R}^p\\, a regular asymptotically
+linear (RAL) estimator \\\hat\theta\\ satisfies
 
 \$\$\hat\theta - \theta_0 = \frac{1}{n} \sum\_{i=1}^{n} \phi(W_i;
 \theta_0) + o_p(n^{-1/2}),\$\$
 
-where \\\phi(W_i; \theta_0)\\ is the *influence function*. This package
-stores the estimated influence function \\\hat\phi_i \equiv \phi(W_i;
-\hat\theta)\\ in the `inf_func` slot.
-
-When an observation-level derivative \\\partial \hat\phi_i / \partial
-\theta\\ is available (stored in `dinf_dtheta`), the estimator supports
-HC3 inference via leverage; see
-[`hatvalues.ral`](https://www.thomaswiemann.com/ddml/reference/hatvalues.ral.md).
+where \\\phi(W_i; \theta_0) \in \mathbb{R}^p\\ is the *influence
+function*. This package stores the estimated influence function
+\\\hat\phi_i \equiv \phi(W_i; \hat\theta)\\ in the `inf_func` slot
+across `nfit = ncol(coefficients)` fits.
 
 The RAL framework is estimator-agnostic: it consumes pre-computed
 influence functions and does not prescribe how they are obtained. For
 the specific construction under cross-fitting and Neyman-orthogonal
 scores, see
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md).
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md).
 For linear combinations of `ddml` estimators, see
-[`lincom`](https://www.thomaswiemann.com/ddml/reference/lincom.md).
+[`lincom`](https://thomaswiemann.com/ddml/reference/lincom.md).
+
+## See also
+
+[`dfbeta.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md),
+[`hatvalues.ral`](https://thomaswiemann.com/ddml/reference/hatvalues.ral.md),
+[`vcov.ral`](https://thomaswiemann.com/ddml/reference/vcov.ral.md),
+[`lincom`](https://thomaswiemann.com/ddml/reference/lincom.md)

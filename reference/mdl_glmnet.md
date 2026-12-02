@@ -9,6 +9,9 @@ and
 
 ``` r
 mdl_glmnet(y, X, cv = TRUE, ...)
+
+# S3 method for class 'mdl_glmnet'
+predict(object, newdata = NULL, ...)
 ```
 
 ## Arguments
@@ -27,11 +30,19 @@ mdl_glmnet(y, X, cv = TRUE, ...)
 
 - ...:
 
-  Additional arguments passed to `glmnet`. See
-  [`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html)
-  and
-  [`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html)
-  for a complete list of arguments.
+  Additional arguments passed to
+  [`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html),
+  [`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html),
+  or
+  [`predict.glmnet`](https://glmnet.stanford.edu/reference/predict.glmnet.html).
+
+- object:
+
+  A fitted `mdl_glmnet` object.
+
+- newdata:
+
+  A (sparse) feature matrix for prediction.
 
 ## Value
 
@@ -40,6 +51,8 @@ of the return object of
 [`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html)
 or
 [`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html).
+
+`predict.mdl_glmnet` returns a numeric matrix of predicted values.
 
 ## References
 
@@ -56,16 +69,25 @@ Journal of Statistical Software, 39(5), 1-13.
 [`glmnet::glmnet()`](https://glmnet.stanford.edu/reference/glmnet.html),[`glmnet::cv.glmnet()`](https://glmnet.stanford.edu/reference/cv.glmnet.html)
 
 Other ml_wrapper:
-[`mdl_bigGlm()`](https://www.thomaswiemann.com/ddml/reference/mdl_bigGLM.md),
-[`mdl_glm()`](https://www.thomaswiemann.com/ddml/reference/mdl_glm.md),
-[`mdl_ranger()`](https://www.thomaswiemann.com/ddml/reference/mdl_ranger.md),
-[`mdl_xgboost()`](https://www.thomaswiemann.com/ddml/reference/mdl_xgboost.md),
-[`ols()`](https://www.thomaswiemann.com/ddml/reference/ols.md)
+[`mdl_bigGlm()`](https://thomaswiemann.com/ddml/reference/mdl_bigGlm.md),
+[`mdl_glm()`](https://thomaswiemann.com/ddml/reference/mdl_glm.md),
+[`mdl_ranger()`](https://thomaswiemann.com/ddml/reference/mdl_ranger.md),
+[`mdl_xgboost()`](https://thomaswiemann.com/ddml/reference/mdl_xgboost.md),
+[`ols()`](https://thomaswiemann.com/ddml/reference/ols.md)
 
 ## Examples
 
 ``` r
-glmnet_fit <- mdl_glmnet(rnorm(100), matrix(rnorm(1000), 100, 10))
+X <- matrix(rnorm(1000), 100, 10)
+glmnet_fit <- mdl_glmnet(rnorm(100), X)
 class(glmnet_fit)
 #> [1] "mdl_glmnet" "cv.glmnet" 
+head(predict(glmnet_fit, newdata = X))
+#>      s=0.06174453
+#> [1,]   -0.3093533
+#> [2,]    0.3133955
+#> [3,]   -0.1756139
+#> [4,]    0.2719398
+#> [5,]   -0.1509730
+#> [6,]   -0.3728769
 ```

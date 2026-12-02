@@ -55,21 +55,31 @@ ddml_fpliv(
   conditional expectation functions. If a single learner is used,
   `learners` is a list with two named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
+
+  `args`
+
+  :   Optional arguments to be passed to `what`.
 
   If stacking with multiple learners is used, `learners` is a list of
   lists, each containing three named elements:
 
-  - `what` The base learner function. The function must be such that it
-    predicts a named input `y` using a named input `X`.
+  `what`
 
-  - `args` Optional arguments to be passed to `what`.
+  :   The base learner function. The function must be such that it
+      predicts a named input `y` using a named input `X`.
 
-  - `assign_X` An optional vector of column indices corresponding to
-    control variables in `X` that are passed to the base learner.
+  `args`
+
+  :   Optional arguments to be passed to `what`.
+
+  `assign_X`
+
+  :   An optional vector of column indices corresponding to control
+      variables in `X` that are passed to the base learner.
 
   Omission of the `args` element results in default arguments being used
   in `what`. Omission of `assign_X` results in inclusion of all
@@ -90,16 +100,27 @@ ddml_fpliv(
   Ensemble method to combine base learners into final estimate of the
   conditional expectation functions. Possible values are:
 
-  - `"nnls"` Non-negative least squares.
+  `"nnls"`
 
-  - `"nnls1"` Non-negative least squares with the constraint that all
-    weights sum to one.
+  :   Non-negative least squares.
 
-  - `"singlebest"` Select base learner with minimum MSPE.
+  `"nnls1"`
 
-  - `"ols"` Ordinary least squares.
+  :   Non-negative least squares with the constraint that all weights
+      sum to one.
 
-  - `"average"` Simple average over base learners.
+  `"singlebest"`
+
+  :   Select base learner with minimum mean squared prediction error
+      (MSPE, or evaluation loss).
+
+  `"ols"`
+
+  :   Ordinary least squares.
+
+  `"average"`
+
+  :   Simple average over base learners.
 
   Multiple ensemble types may be passed as a vector of strings.
 
@@ -116,8 +137,8 @@ ddml_fpliv(
   A numerical matrix with user-specified ensemble weights. Each column
   corresponds to a custom ensemble specification, each row corresponds
   to a base learner in `learners` (in chronological order). Optional
-  column names are used to name the estimation results corresponding the
-  custom ensemble specification.
+  column names are used to name the estimation results corresponding to
+  the custom ensemble specification.
 
 - custom_ensemble_weights_DXZ, custom_ensemble_weights_DX:
 
@@ -160,9 +181,7 @@ ddml_fpliv(
   typically obtained from a previous fit via `fit$fitted`. When supplied
   (together with `splits`), base learners are not re-fitted; only
   ensemble weights are recomputed. This allows fast re-estimation with a
-  different `ensemble_type`. See
-  [`ddml_plm`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md)
-  for an example.
+  different `ensemble_type`.
 
 - splits:
 
@@ -185,63 +204,64 @@ ddml_fpliv(
 
 ## Value
 
-`ddml_fpliv` returns an object of S3 class `ddml_fpliv` and `ddml`. See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
-for the common output structure. Additional pass-through fields:
-`learners`, `learners_DXZ`, `learners_DX`.
+`ddml_fpliv` returns an object of S3 class
+`c("ddml_fpliv", "ddml", "ral")`. See
+[`ddml`](https://thomaswiemann.com/ddml/reference/ddml.md) for the
+common output structure. Additional pass-through fields: `learners`,
+`learners_DXZ`, `learners_DX`.
 
 ## Details
 
 **Parameter of Interest:** `ddml_fpliv` provides a Double/Debiased
 Machine Learning estimator for the flexible partially linear
-instrumental variable (IV) coefficient \\\theta_0\\, defined by the
-partially linear IV model:
+instrumental variable (IV) coefficient \\\theta_0\\ given outcome \\Y\\,
+endogenous variables \\D\\, controls \\X\\, and instruments \\Z\\:
 
-\$\$Y = \theta_0 D + g_0(X) + \varepsilon, \quad E\[\varepsilon\|X, Z\]
-= 0,\$\$
+\$\$Y = D^\top \theta_0 + g_0(X) + \varepsilon, \quad E\[\varepsilon
+\mid X, Z\] = 0,\$\$
 
-where \\W \equiv (Y, D, X, Z, \varepsilon)\\ is a random vector such
-that \\E\[Var(E\[D\|X, Z\]\|X)\] \neq 0\\, and \\g_0(X)\\ is an unknown
-nuisance function.
+where \\W \equiv (Y, D, X, Z)\\ is the observed random vector such that
+\\E\[\mathrm{Var}(E\[D \mid X, Z\] \mid X)\]\\ is positive definite, and
+\\g_0(X)\\ is an unknown nuisance function.
+
+**Nuisance Parameters:** The nuisance parameters are \\\eta = (\ell, r,
+v)\\ taking true values \\\ell_0(X) = E\[Y \mid X\]\\, \\r_0(X) = E\[D
+\mid X\]\\, and \\v_0(X, Z) = E\[D \mid X, Z\]\\.
 
 **Neyman Orthogonal Score:** The Neyman orthogonal score is:
 
-\$\$m(W; \theta, \eta) = \[(Y - \ell(X)) - \theta(D - r(X))\](v(X, Z) -
-r(X))\$\$
-
-where the nuisance parameters are \\\eta = (\ell, r, v)\\ taking true
-values \\\ell_0(X) = E\[Y\|X\]\\, \\r_0(X) = E\[D\|X\]\\, and \\v_0(X,
-Z) = E\[D\|X, Z\]\\.
+\$\$m(W; \theta, \eta) = (v(X, Z) - r(X))\[(Y - \ell(X)) - (D -
+r(X))^\top \theta\]\$\$
 
 **Jacobian:**
 
-\$\$J = -E\[(D - r(X))(v(X, Z) - r(X))^\top\]\$\$
+\$\$J = -E\[(v_0(X, Z) - r_0(X))(D - r_0(X))^\top\]\$\$
 
 See
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md)
 for how the influence function and inference are derived from these
 components.
 
 ## See also
 
 Other ddml estimators:
-[`ddml-intro`](https://www.thomaswiemann.com/ddml/reference/ddml-intro.md),
-[`ddml_apo()`](https://www.thomaswiemann.com/ddml/reference/ddml_apo.md),
-[`ddml_ate()`](https://www.thomaswiemann.com/ddml/reference/ddml_ate.md),
-[`ddml_attgt()`](https://www.thomaswiemann.com/ddml/reference/ddml_attgt.md),
-[`ddml_late()`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md),
-[`ddml_pliv()`](https://www.thomaswiemann.com/ddml/reference/ddml_pliv.md),
-[`ddml_plm()`](https://www.thomaswiemann.com/ddml/reference/ddml_plm.md),
-[`ddml_policy()`](https://www.thomaswiemann.com/ddml/reference/ddml_policy.md)
+[`ddml-intro`](https://thomaswiemann.com/ddml/reference/ddml-intro.md),
+[`ddml_apo()`](https://thomaswiemann.com/ddml/reference/ddml_apo.md),
+[`ddml_ate()`](https://thomaswiemann.com/ddml/reference/ddml_ate.md),
+[`ddml_attgt()`](https://thomaswiemann.com/ddml/reference/ddml_attgt.md),
+[`ddml_late()`](https://thomaswiemann.com/ddml/reference/ddml_late.md),
+[`ddml_pliv()`](https://thomaswiemann.com/ddml/reference/ddml_pliv.md),
+[`ddml_plm()`](https://thomaswiemann.com/ddml/reference/ddml_plm.md),
+[`ddml_policy()`](https://thomaswiemann.com/ddml/reference/ddml_policy.md)
 
 ## Examples
 
 ``` r
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-Z = AE98[, "samesex", drop = FALSE]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+Z <- AE98[, "samesex", drop = FALSE]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 
 # Estimate the partially linear IV model using a single base learner, ridge.
 fpliv_fit <- ddml_fpliv(y, D, Z, X,
@@ -254,6 +274,6 @@ summary(fpliv_fit)
 #> Obs: 5000   Folds: 2
 #> 
 #>              Estimate Std. Error z value Pr(>|z|)
-#> D1          -2.56e-01   1.88e-01   -1.36     0.17
-#> (Intercept) -8.48e-05   6.92e-03   -0.01     0.99
+#> D1          -2.72e-01   2.38e-01   -1.14     0.25
+#> (Intercept)  2.35e-05   6.92e-03    0.00     1.00
 ```

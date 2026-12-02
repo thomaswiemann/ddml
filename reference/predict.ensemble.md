@@ -31,5 +31,6 @@ predict(object, newdata, ..., type = "ensemble")
 
 ## Value
 
-A matrix of predictions. When `type = "ensemble"`, one column per
-ensemble type; when `type = "bylearner"`, one column per base learner.
+A matrix (or 3D array for multi-column outcomes) of predictions. When
+`type = "ensemble"`, one column/slice per ensemble type; when
+`type = "bylearner"`, one column/slice per base learner.

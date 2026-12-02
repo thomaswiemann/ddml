@@ -64,25 +64,25 @@ A `data.frame` with columns `term`, `estimate`, `std.error`,
 
 ``` r
 # \donttest{
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-X = AE98[, c("age","agefst","black","hisp","othrace")]
-plm_fit = ddml_plm(y, D, X,
-                learners = list(what = ols),
-                sample_folds = 2, silent = TRUE)
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+X <- AE98[, c("age","agefst","black","hisp","othrace")]
+plm_fit <- ddml_plm(y, D, X,
+                    learners = list(what = ols),
+                    sample_folds = 2, silent = TRUE)
 tidy(plm_fit)
 #>          term      estimate   std.error    statistic      p.value
-#> 1          D1 -0.1545738155 0.014698010 -10.51664935 7.240272e-26
-#> 2 (Intercept) -0.0001075169 0.006908269  -0.01556351 9.875826e-01
+#> 1          D1 -0.1552568455 0.014746188 -10.52860865 6.377006e-26
+#> 2 (Intercept)  0.0001395681 0.006925166   0.02015375 9.839207e-01
 #>         ensemble_type
 #> 1 single base learner
 #> 2 single base learner
 tidy(plm_fit, conf.int = TRUE)
 #>          term      estimate   std.error    statistic      p.value
-#> 1          D1 -0.1545738155 0.014698010 -10.51664935 7.240272e-26
-#> 2 (Intercept) -0.0001075169 0.006908269  -0.01556351 9.875826e-01
+#> 1          D1 -0.1552568455 0.014746188 -10.52860865 6.377006e-26
+#> 2 (Intercept)  0.0001395681 0.006925166   0.02015375 9.839207e-01
 #>         ensemble_type    conf.low   conf.high
-#> 1 single base learner -0.18338139 -0.12576625
-#> 2 single base learner -0.01364748  0.01343244
+#> 1 single base learner -0.18415884 -0.12635485
+#> 2 single base learner -0.01343351  0.01371264
 # }
 ```

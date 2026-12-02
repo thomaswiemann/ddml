@@ -1,21 +1,20 @@
 # ddml
 
 `ddml` is an implementation of double/debiased machine learning
-estimators as proposed by Chernozhukov et al. (2018). The key feature of
-`ddml` is the straightforward estimation of nuisance parameters using
-(short-)stacking (Wolpert, 1992), which allows for multiple machine
-learners to increase robustness to the underlying data generating
-process. See also [Ahrens et
-al. (2024b)](https://arxiv.org/abs/2401.01645) for a detailed
-illustration of the practical benefits of combining DDML with
-(short-)stacking.
+estimators (see, e.g., Chernozhukov et al. (2018), Ahrens et al.
+(2026)). The key feature of `ddml` is the straightforward estimation of
+nuisance parameters using (short-)stacking (Wolpert, 1992), which allows
+for multiple machine learners to increase robustness to the underlying
+data generating process. See also [Ahrens et al.
+(2025)](https://doi.org/10.1002/jae.3103) for a detailed illustration of
+the practical benefits of combining DDML with (short-)stacking.
 
 `ddml` is the sister R package to our
 [Stata](https://github.com/aahrens1/ddml/) package, mirroring its key
 features while also leveraging R to simplify estimation with
 user-provided machine learners and/or sparse matrices. See also [Ahrens
-et al. (2024a)](https://arxiv.org/abs/2301.09397) with additional
-discussion of the supported causal models and benefits of
+et al. (2024)](https://doi.org/10.1177/1536867X241233641) with
+additional discussion of the supported estimands and benefits of
 (short)-stacking.
 
 ## Installation
@@ -24,6 +23,7 @@ Install the latest development version from GitHub (requires
 [devtools](https://github.com/r-lib/devtools) package):
 
 ``` r
+
 if (!require("devtools")) {
   install.packages("devtools")
 }
@@ -33,6 +33,7 @@ devtools::install_github("thomaswiemann/ddml", dependencies = TRUE)
 Install the latest public release from CRAN:
 
 ``` r
+
 install.packages("ddml")
 ```
 
@@ -42,24 +43,24 @@ To illustrate `ddml` on a simple example, consider the included random
 subsample of 5,000 observations from the data of Angrist & Evans (1998).
 The data contains information on the labor supply of mothers, their
 children, as well as demographic data. See
-[`?AE98`](https://www.thomaswiemann.com/ddml/reference/AE98.md) for
-details.
+[`?AE98`](https://thomaswiemann.com/ddml/reference/AE98.md) for details.
 
 ``` r
+
 # Load ddml and set seed
 library(ddml)
 set.seed(75523)
 
 # Construct variables from the included Angrist & Evans (1998) data
-y = AE98[, "worked"]
-D = AE98[, "morekids"]
-Z = AE98[, "samesex"]
-X = AE98[, c("age","agefst","black","hisp","othrace","educ")]
+y <- AE98[, "worked"]
+D <- AE98[, "morekids"]
+Z <- AE98[, "samesex"]
+X <- AE98[, c("age","agefst","black","hisp","othrace","educ")]
 ```
 
 `ddml_late` estimates the local average treatment effect (LATE) using
 double/debiased machine learning (see
-[`?ddml_late`](https://www.thomaswiemann.com/ddml/reference/ddml_late.md)).
+[`?ddml_late`](https://thomaswiemann.com/ddml/reference/ddml_late.md)).
 Since the statistical properties of machine learners depend heavily on
 the underlying (unknown!) structure of the data, adaptive combination of
 multiple machine learners can increase robustness. In the below snippet,
@@ -67,13 +68,14 @@ multiple machine learners can increase robustness. In the below snippet,
 learners:
 
 - linear regression (see
-  [`?ols`](https://www.thomaswiemann.com/ddml/reference/ols.md))
+  [`?ols`](https://thomaswiemann.com/ddml/reference/ols.md))
 - lasso (see
-  [`?mdl_glmnet`](https://www.thomaswiemann.com/ddml/reference/mdl_glmnet.md))
+  [`?mdl_glmnet`](https://thomaswiemann.com/ddml/reference/mdl_glmnet.md))
 - gradient boosting (see
-  [`?mdl_xgboost`](https://www.thomaswiemann.com/ddml/reference/mdl_xgboost.md))
+  [`?mdl_xgboost`](https://thomaswiemann.com/ddml/reference/mdl_xgboost.md))
 
 ``` r
+
 # Estimate the local average treatment effect using short-stacking with base
 #     learners ols, lasso, and xgboost.
 late_fit_short <- ddml_late(y, D, Z, X,
@@ -85,22 +87,26 @@ late_fit_short <- ddml_late(y, D, Z, X,
                             ensemble_type = 'nnls1',
                             shortstack = TRUE,
                             sample_folds = 10,
+                            stratify = TRUE,
                             silent = TRUE)
 summary(late_fit_short)
 #> DDML estimation: Local Average Treatment Effect 
 #> Obs: 5000   Folds: 10  Stacking: short-stack
 #> 
 #>      Estimate Std. Error z value Pr(>|z|)
-#> LATE   -0.220      0.187   -1.18     0.24
+#> LATE   -0.221      0.187   -1.18     0.24
 ```
 
 ## Learn More about `ddml`
 
-Check out our articles to learn more:
+Start with
+[`vignette("ddml")`](https://thomaswiemann.com/ddml/articles/ddml.md),
+or browse the online articles on the [package
+website](https://thomaswiemann.com/ddml/):
 
 - `vignette("neyman_orthogonality")` introduces Neyman orthogonality in
   simple linear regression
-- [`vignette("ddml")`](https://www.thomaswiemann.com/ddml/articles/ddml.md)
+- [`vignette("ddml")`](https://thomaswiemann.com/ddml/articles/ddml.md)
   is a more detailed introduction to `ddml`
 - `vignette("stacking")` discusses computational benefits of
   short-stacking
@@ -148,16 +154,16 @@ AI-generated content. All errors are our own.
 
 Ahrens A, Chernozhukov V, Hansen C B, Kozbur D, Schaffer M E, Wiemann T
 (2026). “An Introduction to Double/Debiased Machine Learning.” Journal
-of Economic Literature, forthcoming.
+of Economic Literature, 64(4), 1263-1313.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024a). “ddml:
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024). “ddml:
 Double/debiased machine learning in Stata.” Stata Journal, 24(1): 3-45.
 
-Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2024b). “Model averaging
+Ahrens A, Hansen C B, Schaffer M E, Wiemann T (2025). “Model averaging
 and double machine learning.” Journal of Applied Econometrics, 40(3):
 249-269.
 
-Angrist J, Evans W, (1998). “Children and Their Parents’ Labor Supply:
+Angrist J, Evans W (1998). “Children and Their Parents’ Labor Supply:
 Evidence from Exogenous Variation in Family Size.” American Economic
 Review, 88(3), 450-477.
 
